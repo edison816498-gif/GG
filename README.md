@@ -30,3 +30,5 @@ Package: `com.kafka.steelfrontier.idle`
 - Fixed malformed JavaScript separators that blocked game initialization
 - Enabled sensorLandscape so the game can rotate between both landscape orientations
 - Added touch drag handling for turret placement in the hangar
+
+Build trigger: v0.3.1 hotfix APK.
