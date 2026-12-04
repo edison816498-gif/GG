@@ -37,7 +37,7 @@ function buy(cost,fn){if(scrap<cost)return; scrap-=cost;fn();refreshGarage();doc
 const SAVE_KEY='steel-frontier-save-v1';
 function saveGame(){
  try{
-  const data={version:1,scrap,wave,level,hp,damage,armor,engine,baseWeight,hullLevel,armorKits,engineKits,selectedSlot,speed,turretParts};
+  const data={version:1,scrap,wave,level,hp,damage,armor,engine,baseWeight,hullLevel,armorKits,engineKits,selectedSlot,speed,t,turretParts};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
   const msg=document.getElementById('garageMsg');if(msg)msg.textContent='설계 및 성장 데이터 저장 완료 · 자동 저장 중';
  }catch(err){console.warn('Save failed',err)}
@@ -46,11 +46,11 @@ function loadGame(){
  try{
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const d=JSON.parse(raw);if(!d||d.version!==1)return;
-  const numericKeys=['scrap','wave','level','hp','damage','armor','engine','baseWeight','hullLevel','armorKits','engineKits','selectedSlot','speed'];
+  const numericKeys=['scrap','wave','level','hp','damage','armor','engine','baseWeight','hullLevel','armorKits','engineKits','selectedSlot','speed','t'];
   for(const k of numericKeys)if(!Number.isFinite(d[k]))return;
   scrap=d.scrap;wave=d.wave;level=d.level;hp=d.hp;damage=d.damage;armor=d.armor;engine=d.engine;
   baseWeight=d.baseWeight;hullLevel=d.hullLevel;armorKits=d.armorKits;engineKits=d.engineKits;
-  selectedSlot=Math.max(0,Math.min(2,Math.floor(d.selectedSlot)));speed=d.speed===2?2:1;
+  selectedSlot=Math.max(0,Math.min(2,Math.floor(d.selectedSlot)));speed=d.speed===2?2:1;t=Math.max(0,d.t);
   if(Array.isArray(d.turretParts))turretParts=d.turretParts.filter(p=>p&&specs[p.type]&&Number.isFinite(p.slot)&&p.slot>=0&&p.slot<=2).map(p=>({...p,cd:0,angle:Number.isFinite(p.angle)?p.angle:0}));
   document.getElementById('scrap').textContent=scrap;
   document.getElementById('wave').textContent=wave;
