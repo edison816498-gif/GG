@@ -22,7 +22,9 @@ const specs={light:{name:'경량포탑',weight:20,power:.65,cool:1.05,color:'#85
 function totalWeight(){return baseWeight+hullLevel*25+armorKits*12+engineKits*5+turretParts.reduce((a,p)=>a+specs[p.type].weight,0)}
 function mobility(){return Math.max(28,Math.round((engine+engineKits*8)/(1+(totalWeight()-42)/125)))}
 function resize(){const r=c.getBoundingClientRect();W=c.width=Math.max(1,r.width*devicePixelRatio);H=c.height=Math.max(1,r.height*devicePixelRatio)}new ResizeObserver(resize).observe(c);resize();
-const ground=()=>H*.79;\nfunction hullLength(){return 150+hullLevel*26}\nfunction canPlaceX(x,slot){const min=.14,max=.86,sep=.13;return x>=min&&x<=max&&!turretParts.some(p=>p.slot!==slot&&Math.abs((p.x??(.25+p.slot*.25))-x)<sep)}
+const ground=()=>H*.79;
+function hullLength(){return 150+hullLevel*26}
+function canPlaceX(x,slot){const min=.14,max=.86,sep=.13;return x>=min&&x<=max&&!turretParts.some(p=>p.slot!==slot&&Math.abs((p.x??(.25+p.slot*.25))-x)<sep)}
 function enemy(){const y=ground()-25*Math.random();enemies.push({x:W+40,y,hp:35+wave*9,max:35+wave*9,s:Math.max(8,25+Math.random()*10-wave*.12),kind:Math.random()<.25?'heavy':'scout',cd:0})}
 let spawn=0;
 function drawTurret(x,y,p,scale){ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);const sp=specs[p.type];ctx.fillStyle=sp.color;ctx.fillRect(-15*scale,-12*scale,30*scale,13*scale);ctx.fillStyle='#c0b58a';ctx.fillRect(0,-9*scale,34*scale,4*scale);if(p.type==='missile'){ctx.fillStyle='#b6a16d';ctx.fillRect(-7*scale,-20*scale,18*scale,8*scale);ctx.fillRect(9*scale,-19*scale,4*scale,6*scale)}ctx.restore()}
@@ -46,4 +48,11 @@ document.getElementById('motor').onclick=()=>buy(30,()=>{engine+=15;refreshGarag
 document.getElementById('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'계속':'일시정지'};
 document.getElementById('boost').onclick=e=>{speed=speed===1?2:1;e.target.textContent=speed===1?'배속 ×2':'배속 ×1';const s=document.getElementById('speed');if(s)s.textContent='×'+speed};
 refreshGarage();
+
+function canvasPoint(ev){const r=c.getBoundingClientRect();return {x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
+c.addEventListener('pointerdown',ev=>{if(!garageOpen)return;const pt=canvasPoint(ev),scale=Math.min(1.15,W/760),tankX=W*.22,gy=ground();const p=turretParts.find(q=>q.slot===selectedSlot);if(!p)return;const px=tankX+(-hullLength()/2+hullLength()*(p.x??(.25+selectedSlot*.25)))*scale;if(Math.abs(pt.x-px)<45*scale&&pt.y>gy-110*scale&&pt.y<gy-18*scale){dragTurret=p;c.setPointerCapture(ev.pointerId)}});
+c.addEventListener('pointermove',ev=>{if(!dragTurret)return;const pt=canvasPoint(ev),scale=Math.min(1.15,W/760),tankX=W*.22;const nx=((pt.x-tankX)/scale+hullLength()/2)/hullLength();if(canPlaceX(nx,dragTurret.slot)){dragTurret.x=nx;refreshGarage()}});
+c.addEventListener('pointerup',()=>{dragTurret=null;refreshGarage()});
+c.addEventListener('pointercancel',()=>{dragTurret=null});
+
 </script></body></html>
