@@ -85,7 +85,7 @@ function equipTurret(type){
 }
 document.querySelectorAll('[data-part]').forEach(b=>{
  b.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();equipTurret(b.dataset.part)});
- b.addEventListener('pointerup',ev=>{if(ev.pointerType==='touch'){ev.preventDefault();equipTurret(b.dataset.part)}});
+
 });
 document.getElementById('hull').onclick=()=>buy(50,()=>{hullLevel++;document.getElementById('hull').textContent=(50+hullLevel*35)+' SCRAP'});
 document.getElementById('armorKit').onclick=()=>buy(35,()=>{armorKits++;armor+=18;hp=Math.min(100,hp+10);document.getElementById('armorKit').textContent=(35+armorKits*20)+' SCRAP'});
