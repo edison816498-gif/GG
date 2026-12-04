@@ -33,7 +33,34 @@ function draw(){ctx.clearRect(0,0,W,H);const gy=ground();let grad=ctx.createLine
 function fireFrom(p,dt){const gy=ground(),x=W*.22+(-hullLength()/2+hullLength()*(p.x??(.25+p.slot*.25)))*Math.min(1.15,W/760),y=gy-50;const target=enemies.reduce((best,e)=>!best||e.x<best.x?e:best,null);let angle=target?Math.atan2(target.y-y,target.x-x):0;p.angle=angle;if(target){shots.push({x:x+12,y:y-5,vx:Math.cos(angle)*W*.85,vy:Math.sin(angle)*W*.85,type:p.type,damage:damage*specs[p.type].power});}}
 function update(dt){if(paused)return;t+=dt*speed;spawn-=dt*speed;if(spawn<=0){enemy();spawn=Math.max(.8,2.6-wave*.04)}turretParts.forEach(p=>{p.cd=(p.cd||0)-dt*speed;if(p.cd<=0){fireFrom(p,dt);p.cd=specs[p.type].cool/(Math.max(.55,mobility()/100))}});shots.forEach(s=>{s.x+=s.vx*dt*speed;s.y+=s.vy*dt*speed});enemies.forEach(e=>{e.x-=e.s*dt*speed;e.cd-=dt*speed;if(e.x<W*.32&&e.cd<=0){hp=Math.max(0,hp-(e.kind==='heavy'?4:2));e.cd=1.2}});for(const s of shots){const e=enemies.find(e=>Math.abs(e.x-s.x)<29&&Math.abs(e.y-s.y)<36);if(e){e.hp-=s.damage;s.x=W+100;if(e.hp<=0){scrap+=e.kind==='heavy'?16:8;level=Math.floor(scrap/100)+1}}}shots=shots.filter(s=>s.x<W+30&&s.y>-30&&s.y<H+30);enemies=enemies.filter(e=>e.hp>0&&e.x>-50);wave=Math.floor(t/30)+1;document.getElementById('scrap').textContent=scrap;document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;document.getElementById('hp').textContent=hp;document.getElementById('hp').parentElement.style.color=hp<35?'#ff755e':'#e8e6d8';}
 function loop(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-function buy(cost,fn){if(scrap<cost)return; scrap-=cost;fn();refreshGarage();document.getElementById('scrap').textContent=scrap}
+function buy(cost,fn){if(scrap<cost)return; scrap-=cost;fn();refreshGarage();document.getElementById('scrap').textContent=scrap;saveGame()}
+const SAVE_KEY='steel-frontier-save-v1';
+function saveGame(){
+ try{
+  const data={version:1,scrap,wave,level,hp,damage,armor,engine,baseWeight,hullLevel,armorKits,engineKits,selectedSlot,speed,turretParts};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  const msg=document.getElementById('garageMsg');if(msg)msg.textContent='설계 및 성장 데이터 저장 완료 · 자동 저장 중';
+ }catch(err){console.warn('Save failed',err)}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+  const d=JSON.parse(raw);if(!d||d.version!==1)return;
+  for(const k of ['scrap','wave','level','hp','damage','armor','engine','baseWeight','hullLevel','armorKits','engineKits','selectedSlot','speed']){
+   if(Number.isFinite(d[k]))window[k]=d[k];
+  }
+  if(Array.isArray(d.turretParts))turretParts=d.turretParts.filter(p=>p&&specs[p.type]&&Number.isFinite(p.slot)&&p.slot>=0&&p.slot<=2).map(p=>({...p,cd:0,angle:Number.isFinite(p.angle)?p.angle:0}));
+  document.getElementById('scrap').textContent=scrap;
+  document.getElementById('wave').textContent=wave;
+  document.getElementById('level').textContent=level;
+  document.getElementById('hp').textContent=hp;
+  document.getElementById('dmg').textContent=damage;
+  document.getElementById('dbar').style.width=Math.min(100,damage)+'%';
+  document.getElementById('abar').style.width=Math.min(100,armor)+'%';
+  document.getElementById('pause').textContent='일시정지';
+  document.getElementById('boost').textContent=speed===1?'배속 ×2':'배속 ×1';
+ }catch(err){console.warn('Load failed',err)}
+}
 function refreshGarage(){const w=totalWeight(),m=mobility();document.getElementById('weight').textContent=w+' t';document.getElementById('garageWeight').textContent=w+' t';document.getElementById('garagePower').textContent=engine+engineKits*8;document.getElementById('mobility').textContent=m+'%';document.getElementById('engine').textContent=engine+engineKits*8;document.getElementById('armor').textContent=armor+armorKits*18;for(let i=0;i<3;i++){const p=turretParts.find(p=>p.slot===i);document.getElementById('slot'+i).textContent=p?specs[p.type].name+' '+Math.round((p.x??(.25+i*.25))*100)+'%':'비어 있음';document.querySelector('[data-slot="'+i+'"]').classList.toggle('selected',i===selectedSlot)}}
 function setTab(garage){garageOpen=garage;document.getElementById('garage').hidden=!garage;document.getElementById('battleStats').hidden=garage;document.getElementById('upgradePanel').hidden=garage;document.getElementById('battleTab').classList.toggle('active',!garage);document.getElementById('garageTab').classList.toggle('active',garage);document.getElementById('modeTag').innerHTML=garage?'HANGAR CONFIGURATION':'AUTO ENGAGEMENT <b id="speed">×'+speed+'</b>';document.getElementById('garageMsg').textContent='현재 설계가 전투 외형과 기동성에 반영됩니다.'}
 document.getElementById('battleTab').onclick=()=>setTab(false);document.getElementById('garageTab').onclick=()=>setTab(true);
@@ -45,14 +72,17 @@ document.getElementById('engineKit').onclick=()=>buy(45,()=>{engineKits++;engine
 document.getElementById('gun').onclick=()=>buy(25,()=>{damage+=6;document.getElementById('dmg').textContent=damage;document.getElementById('dbar').style.width=Math.min(100,damage)+'%'});
 document.getElementById('plate').onclick=()=>buy(20,()=>{armor+=8;hp=Math.min(100,hp+8);document.getElementById('armor').textContent=armor;document.getElementById('abar').style.width=Math.min(100,armor)+'%'});
 document.getElementById('motor').onclick=()=>buy(30,()=>{engine+=15;refreshGarage()});
-document.getElementById('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'계속':'일시정지'};
-document.getElementById('boost').onclick=e=>{speed=speed===1?2:1;e.target.textContent=speed===1?'배속 ×2':'배속 ×1';const s=document.getElementById('speed');if(s)s.textContent='×'+speed};
-refreshGarage();
+document.getElementById('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'계속':'일시정지';saveGame()};
+document.getElementById('boost').onclick=e=>{speed=speed===1?2:1;e.target.textContent=speed===1?'배속 ×2':'배속 ×1';const s=document.getElementById('speed');if(s)s.textContent='×'+speed;saveGame()};
+loadGame();refreshGarage();
+setInterval(saveGame,5000);
+window.addEventListener('pagehide',saveGame);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame()});
 
 function canvasPoint(ev){const r=c.getBoundingClientRect();return {x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 c.addEventListener('pointerdown',ev=>{if(!garageOpen)return;const pt=canvasPoint(ev),scale=Math.min(1.15,W/760),tankX=W*.22,gy=ground();const p=turretParts.find(q=>q.slot===selectedSlot);if(!p)return;const px=tankX+(-hullLength()/2+hullLength()*(p.x??(.25+selectedSlot*.25)))*scale;if(Math.abs(pt.x-px)<45*scale&&pt.y>gy-110*scale&&pt.y<gy-18*scale){dragTurret=p;c.setPointerCapture(ev.pointerId)}});
 c.addEventListener('pointermove',ev=>{if(!dragTurret)return;const pt=canvasPoint(ev),scale=Math.min(1.15,W/760),tankX=W*.22;const nx=((pt.x-tankX)/scale+hullLength()/2)/hullLength();if(canPlaceX(nx,dragTurret.slot)){dragTurret.x=nx;refreshGarage()}});
-c.addEventListener('pointerup',()=>{dragTurret=null;refreshGarage()});
+c.addEventListener('pointerup',()=>{if(dragTurret)saveGame();dragTurret=null;refreshGarage()});
 c.addEventListener('pointercancel',()=>{dragTurret=null});
 
 </script></body></html>
