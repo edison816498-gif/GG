@@ -2,6 +2,7 @@
 Side-view idle auto-combat modular tank game for Android.
 
 ## Prototype 0.3 — Freeform Modular Hangar
+- Build release 0.3.0: distinct install package to avoid conflict with earlier prototype
 - Turrets can be dragged along the hull in garage mode
 - Hull-edge limits and minimum spacing prevent invalid turret overlap
 - Each turret retains independent target tracking and firing cadence
