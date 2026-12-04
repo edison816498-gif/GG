@@ -24,3 +24,9 @@ Side-view idle auto-combat modular tank game for Android.
 ## Build
 GitHub Actions builds a debug APK on every push to main. Download the `steel-frontier-debug-apk` artifact from the Actions run.
 Package: `com.kafka.steelfrontier.idle`
+
+
+## v0.3.1 hotfix
+- Fixed malformed JavaScript separators that blocked game initialization
+- Enabled sensorLandscape so the game can rotate between both landscape orientations
+- Added touch drag handling for turret placement in the hangar
