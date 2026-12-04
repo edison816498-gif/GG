@@ -46,9 +46,11 @@ function loadGame(){
  try{
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
   const d=JSON.parse(raw);if(!d||d.version!==1)return;
-  for(const k of ['scrap','wave','level','hp','damage','armor','engine','baseWeight','hullLevel','armorKits','engineKits','selectedSlot','speed']){
-   if(Number.isFinite(d[k]))window[k]=d[k];
-  }
+  const numericKeys=['scrap','wave','level','hp','damage','armor','engine','baseWeight','hullLevel','armorKits','engineKits','selectedSlot','speed'];
+  for(const k of numericKeys)if(!Number.isFinite(d[k]))return;
+  scrap=d.scrap;wave=d.wave;level=d.level;hp=d.hp;damage=d.damage;armor=d.armor;engine=d.engine;
+  baseWeight=d.baseWeight;hullLevel=d.hullLevel;armorKits=d.armorKits;engineKits=d.engineKits;
+  selectedSlot=Math.max(0,Math.min(2,Math.floor(d.selectedSlot)));speed=d.speed===2?2:1;
   if(Array.isArray(d.turretParts))turretParts=d.turretParts.filter(p=>p&&specs[p.type]&&Number.isFinite(p.slot)&&p.slot>=0&&p.slot<=2).map(p=>({...p,cd:0,angle:Number.isFinite(p.angle)?p.angle:0}));
   document.getElementById('scrap').textContent=scrap;
   document.getElementById('wave').textContent=wave;
