@@ -24,7 +24,7 @@ function mobility(){return Math.max(28,Math.round((engine+engineKits*8)/(1+(tota
 function resize(){const r=c.getBoundingClientRect();W=c.width=Math.max(1,r.width*devicePixelRatio);H=c.height=Math.max(1,r.height*devicePixelRatio)}new ResizeObserver(resize).observe(c);resize();
 const ground=()=>H*.79;
 function hullLength(){return 150+hullLevel*26}
-function canPlaceX(x,slot){const min=.14,max=.86,sep=.105;return x>=min&&x<=max&&!turretParts.some(p=>p.slot!==slot&&Math.abs((p.x??(.25+p.slot*.25))-x)<sep)}
+function canPlaceX(x,slot){const min=.14,max=.86,sep=.105;return x>=min&&x<=max&&!turretParts.some(p=>p.slot!==slot&&Math.abs((p.x??(.16+p.slot*.136))-x)<sep)}
 function enemy(){const y=ground()-25*Math.random();enemies.push({x:W+40,y,hp:35+wave*9,max:35+wave*9,s:Math.max(8,25+Math.random()*10-wave*.12),kind:Math.random()<.25?'heavy':'scout',cd:0})}
 let spawn=0;
 function drawTurret(x,y,p,scale){ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);const sp=specs[p.type];ctx.fillStyle=sp.color;ctx.fillRect(-15*scale,-12*scale,30*scale,13*scale);ctx.fillStyle='#c0b58a';ctx.fillRect(0,-9*scale,34*scale,4*scale);if(p.type==='missile'){ctx.fillStyle='#b6a16d';ctx.fillRect(-7*scale,-20*scale,18*scale,8*scale);ctx.fillRect(9*scale,-19*scale,4*scale,6*scale)}ctx.restore()}
@@ -69,8 +69,9 @@ function refreshGarage(){
  const w=totalWeight(),m=mobility(),tier=chassisTier(),labels=['','MK-I · 기본형','MK-II · 확장형','MK-III · 중전투형','MK-IV · 초중전차형'],unlocks=[3,4,5,6];
  document.getElementById('weight').textContent=w+' t';document.getElementById('garageWeight').textContent=w+' t';document.getElementById('garagePower').textContent=engine+engineKits*8;document.getElementById('mobility').textContent=m+'%';document.getElementById('engine').textContent=engine+engineKits*8;document.getElementById('armor').textContent=armor+armorKits*18;
  document.getElementById('chassisTier').textContent=labels[tier]+' · 포탑 '+unlocks[tier]+'기';
- for(let i=0;i<6;i++){const btn=document.querySelector('[data-slot="'+i+'"]'),label=document.getElementById('slot'+i),p=turretParts.find(p=>p.slot===i),unlocked=i<unlocks[tier];btn.hidden=!unlocked;btn.classList.toggle('selected',i===selectedSlot);btn.classList.toggle('locked',!unlocked);label.textContent=p?specs[p.type].name+' '+Math.round((p.x??(.16+i*.136))*100)+'%':unlocked?'비어 있음':'프레임 해금 필요';}
  if(selectedSlot>=unlocks[tier])selectedSlot=0;
+ for(let i=0;i<6;i++){const btn=document.querySelector('[data-slot="'+i+'"]'),label=document.getElementById('slot'+i),p=turretParts.find(p=>p.slot===i),unlocked=i<unlocks[tier];btn.hidden=!unlocked;btn.classList.toggle('selected',i===selectedSlot);btn.classList.toggle('locked',!unlocked);label.textContent=p?specs[p.type].name+' '+Math.round((p.x??(.16+i*.136))*100)+'%':unlocked?'비어 있음':'프레임 해금 필요';}
+ document.getElementById('hull').textContent=(50+hullLevel*35)+' SCRAP';
  if(tier>lastChassisTier){document.getElementById('garageMsg').textContent=labels[tier]+' 자동 진화! 신규 포탑 장착 위치 '+(unlocks[tier]-unlocks[lastChassisTier])+'개 해금';lastChassisTier=tier;}
 }
 function setTab(garage){garageOpen=garage;document.getElementById('garage').hidden=!garage;document.getElementById('battleStats').hidden=garage;document.getElementById('upgradePanel').hidden=garage;document.getElementById('battleTab').classList.toggle('active',!garage);document.getElementById('garageTab').classList.toggle('active',garage);document.getElementById('modeTag').innerHTML=garage?'HANGAR CONFIGURATION':'AUTO ENGAGEMENT <b id="speed">×'+speed+'</b>';document.getElementById('garageMsg').textContent='현재 설계가 전투 외형과 기동성에 반영됩니다.'}
