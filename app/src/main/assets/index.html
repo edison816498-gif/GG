@@ -524,21 +524,29 @@ function selectAutoTarget(sp,originX,originY,owner){
  }
  return best;
 }
+function ballisticSolution(x,y,target,mode){
+ const dx=Math.max(18,target.x-x),dy=target.y-y;
+ const profiles={stone:{time:1.05,g:.78},sling:{time:.88,g:.72},catapult:{time:1.72,g:1.18},mortar:{time:1.48,g:1.35}};
+ const profile=profiles[mode]||profiles.stone;
+ const distance=dx/Math.max(1,W),time=profile.time*Math.max(.72,Math.min(1.5,distance/.62));
+ const gravity=H*profile.g,flight=Math.max(.48,time);
+ return {vx:dx/flight,vy:(dy-.5*gravity*flight*flight)/flight,gravity,life:flight+.45,ballistic:true};
+}
 function fireFrom(p,dt=1/60){
  const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return false;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=ground()-50;
  const target=selectAutoTarget(sp,x,y,p);if(!target)return false;p.lastTarget=target;
  const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;const diff=turnAngle(p.angle||0,angle);p.targetAngle=angle;p.angle=(p.angle||0)+Math.sign(diff)*Math.min(Math.abs(diff),turretTurnRate(sp.mode)*dt*speed);if(Math.abs(diff)>.075)return false;p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
  switch(sp.mode){
- case 'stone':fire(angle,{gravity:H*.92,life:2.8,damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
- case 'sling':for(let i=0;i<2;i++)fire(angle+(i?-.035:.035),{gravity:H*.72,life:2.1,damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
- case 'catapult':fire(angle,{vx:W*.34,vy:-H*.92,gravity:H*1.18,splash:sp.splash,life:3.6,damage:damage*(1+perks.fire*.1)*sp.power*1.25});break;
+ case 'stone':fire(angle,{...ballisticSolution(x+12,y-5,target,'stone'),damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
+ case 'sling':{const arc=ballisticSolution(x+12,y-5,target,'sling');for(let i=0;i<2;i++)fire(angle+(i?-.035:.035),{...arc,vx:arc.vx*(i?1.025:.975),damage:damage*(1+perks.fire*.1)*sp.power*.72});break;}
+ case 'catapult':fire(angle,{...ballisticSolution(x+12,y-5,target,'catapult'),splash:sp.splash,damage:damage*(1+perks.fire*.1)*sp.power*1.25});break;
  case 'machinegun':for(let i=0;i<2;i++)fire(angle+(i?-.025:.025),{damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
  case 'heavy':fire(angle,{damage:damage*(1+perks.fire*.1)*sp.power*1.12});break;
  case 'spread':for(let i=-3;i<=3;i++)fire(angle+i*.115,{damage:damage*(1+perks.fire*.1)*sp.power*.58});break;
  case 'flak':for(let i=-1;i<=1;i++)fire(angle+i*.035,{flak:true,gravity:H*.12,life:2.2,splash:sp.splash||42,damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
  case 'rocket':for(let i=0;i<4;i++)fire(angle+(i-1.5)*.055,{damage:damage*(1+perks.fire*.1)*sp.power*.78,splash:27,life:4.2});break;
  case 'mine':fire(angle,{vx:W*.25,vy:-H*.38,life:5,gravity:H*.95,armed:false});break;
- case 'mortar':fire(angle,{vx:W*.42,vy:-H*.8,gravity:H*1.35,splash:sp.splash,life:3.2});break;
+ case 'mortar':fire(angle,{...ballisticSolution(x+12,y-5,target,'mortar'),splash:sp.splash});break;
  case 'homing':fire(angle,{homing:true,splash:sp.splash||0});break;
  case 'drone':fire(angle,{homing:true,drone:true,splash:8,life:5});break;
  case 'laser':{fire(angle,{vx:0,vy:0,beam:true,endX:target.x,endY:target.y,pierce:99,life:.13});enemies.filter(e=>e.hp>0&&e.x>=x&&e.x<=target.x+5&&Math.abs(e.y-(y+Math.tan(angle)*(e.x-x)))<22).forEach(e=>{damageEnemy(e,damage*(1+perks.fire*.1)*sp.power*(1+(lv-1)*.16),{color:sp.color});burst(e.x,e.y,sp.color,8,.8)});break;}
