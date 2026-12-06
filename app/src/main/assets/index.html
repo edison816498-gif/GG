@@ -43,7 +43,17 @@ function resize(){const r=c.getBoundingClientRect();W=c.width=Math.max(1,r.width
 const ground=()=>H*.79;
 function hullLength(){return 150+hullLevel*26}
 function canPlaceX(x,slot){const min=.14,max=.86,sep=.105;return x>=min&&x<=max&&!turretParts.some(p=>p.slot!==slot&&Math.abs((p.x??(.16+p.slot*.136))-x)<sep)}
-function enemy(){const y=ground()-25*Math.random();enemies.push({x:W+40,y,hp:35+wave*9,max:35+wave*9,s:Math.max(8,25+Math.random()*10-wave*.12),kind:Math.random()<.25?'heavy':'scout',cd:0})}
+function enemy(){
+ const y=ground()-25*Math.random(),roll=Math.random();
+ const kind=roll<.16?'assault':roll<.30?'artillery':roll<.52?'heavy':'scout';
+ const profile={
+  scout:{hp:35+wave*9,speed:25+Math.random()*10-wave*.12,reward:8},
+  heavy:{hp:68+wave*14,speed:15+Math.random()*5-wave*.07,reward:18},
+  assault:{hp:48+wave*10,speed:34+Math.random()*8-wave*.1,reward:14},
+  artillery:{hp:92+wave*17,speed:10+Math.random()*4-wave*.05,reward:24}
+ }[kind];
+ enemies.push({x:W+50,y,hp:profile.hp,max:profile.hp,s:Math.max(7,profile.speed),kind,cd:0,reward:profile.reward});
+}
 function spawnFortress(){const max=700+wave*125;enemies.push({x:W+100,y:ground()-34,hp:max,max,s:Math.max(5,8-wave*.015),kind:'fortress',cd:1.6});nextFortressAt=t+90;document.getElementById('garageMsg').textContent='적 이동 요새 출현! 집중 포격하십시오.'}
 let spawn=0;
 function drawTurret(x,y,p,scale){
@@ -126,9 +136,23 @@ function drawTurret(x,y,p,scale){
    ctx.fillStyle='#151c17';ctx.fillRect(-65,-63,130,5);ctx.fillStyle='#d7a35b';ctx.fillRect(-65,-63,130*(e.hp/e.max),4);
    ctx.fillStyle='#f0bd70';ctx.font='bold 11px sans-serif';ctx.fillText('ENEMY FORTRESS',-49,-145);ctx.restore();
   }else{
-   const x=e.x,y=e.y,heavy=e.kind==='heavy';ctx.save();ctx.translate(x,y);
-   ctx.fillStyle='#111713';ctx.fillRect(-30,-3,61,11);for(let i=0;i<4;i++){ctx.fillStyle='#69705a';ctx.beginPath();ctx.arc(-21+i*14,2,5,0,Math.PI*2);ctx.fill()}
-   const eg=ctx.createLinearGradient(0,-42,0,-4);eg.addColorStop(0,heavy?'#9a8866':'#8b795a');eg.addColorStop(1,heavy?'#3c4034':'#4b4938');ctx.fillStyle=eg;ctx.fillRect(-27,-29,54,25);ctx.fillStyle='#a99b72';ctx.fillRect(-9,-40,29,12);ctx.fillStyle='#2b3329';ctx.fillRect(12,-38,25,4);ctx.fillStyle='#c2ad7a';ctx.fillRect(-21,-32,6,3);ctx.fillRect(8,-32,6,3);ctx.fillStyle='#bb553b';ctx.fillRect(-27,-34,54*(e.hp/e.max),3);ctx.restore();
+   const x=e.x,y=e.y,heavy=e.kind==='heavy',assault=e.kind==='assault',artillery=e.kind==='artillery';
+   ctx.save();ctx.translate(x,y);
+   const width=artillery?70:heavy?62:assault?58:52;
+   ctx.fillStyle='#101611';ctx.fillRect(-width/2,-3,width,12);
+   for(let i=0;i<(artillery?5:4);i++){const wx=-width*.36+i*width*.18;ctx.fillStyle='#6d755d';ctx.beginPath();ctx.arc(wx,2,artillery?6:5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#222a21';ctx.beginPath();ctx.arc(wx,2,2,0,Math.PI*2);ctx.fill()}
+   const top=artillery?-49:heavy?-44:assault?-37:-40;
+   const eg=ctx.createLinearGradient(0,top,0,-4);
+   eg.addColorStop(0,artillery?'#9c8d70':assault?'#9a7657':heavy?'#9a8866':'#8b795a');
+   eg.addColorStop(1,artillery?'#343c32':assault?'#4a3c30':heavy?'#3c4034':'#4b4938');
+   ctx.fillStyle=eg;ctx.fillRect(-width*.44,top+12,width*.88,-top-8);
+   ctx.strokeStyle=artillery?'#c2b28a':assault?'#c48a58':'#9e9b72';ctx.strokeRect(-width*.44,top+12,width*.88,-top-8);
+   if(artillery){ctx.fillStyle='#b2a27b';ctx.fillRect(-12,-58,29,18);ctx.fillStyle='#343c32';ctx.fillRect(7,-55,39,5);ctx.fillStyle='#d4c49a';ctx.fillRect(-7,-61,14,3)}
+   else if(assault){ctx.fillStyle='#a98b65';ctx.fillRect(-15,-45,27,10);ctx.fillStyle='#303a2e';ctx.fillRect(6,-43,31,4);ctx.fillStyle='#d17b43';ctx.fillRect(-width*.35,-27,8,6);ctx.fillRect(width*.22,-27,8,6)}
+   else{ctx.fillStyle='#a99b72';ctx.fillRect(-9,top+2,29,12);ctx.fillStyle='#2b3329';ctx.fillRect(12,top+4,25,4)}
+   ctx.fillStyle='#c2ad7a';ctx.fillRect(-width*.3,top+17,6,3);ctx.fillRect(width*.12,top+17,6,3);
+   ctx.fillStyle='#bb553b';ctx.fillRect(-width/2,top+7,width*(e.hp/e.max),3);
+   ctx.restore();
   }
  });
  shots.forEach(s=>{ctx.save();ctx.shadowColor=s.color||'#ffd98a';ctx.shadowBlur=9;ctx.fillStyle=s.color||'#ffd98a';if(s.mode==='laser'){ctx.globalAlpha=.85;ctx.fillRect(s.x-22,s.y-2,44,4)}else if(s.mode==='gravity'||s.mode==='splash'||s.mode==='cluster'||s.mode==='mine'){ctx.beginPath();ctx.arc(s.x,s.y,s.mode==='mine'?5:8,0,Math.PI*2);ctx.fill()}else{ctx.beginPath();ctx.arc(s.x,s.y,s.mode==='rocket'?4:3,0,Math.PI*2);ctx.fill()}ctx.restore()});
@@ -152,10 +176,10 @@ function resolveShot(s,e){damageEnemy(e,s.damage,s);if(s.mode==='siege'&&e.kind=
 function update(dt){if(paused||gameState!=='battle')return;t+=dt*speed;spawn-=dt*speed;if(spawn<=0){enemy();spawn=Math.max(.8,2.6-wave*.04)}if(t>=nextFortressAt&&!enemies.some(e=>e.kind==='fortress'))spawnFortress();
  turretParts.forEach(p=>{p.cd=(p.cd||0)-dt*speed;if(p.cd<=0){fireFrom(p,dt);p.cd=specs[p.type].cool/(Math.max(.55,mobility()/100))}});
  shots.forEach(s=>{if(s.homing){const target=enemies.filter(e=>e.hp>0&&!s.hitIds.includes(e)).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(target){const a=Math.atan2(target.y-s.y,target.x-s.x),v=Math.hypot(s.vx,s.vy);s.vx+=(Math.cos(a)*v-s.vx)*.09;s.vy+=(Math.sin(a)*v-s.vy)*.09}}s.x+=s.vx*dt*speed;s.y+=s.vy*dt*speed;if(s.gravity)s.vy+=s.gravity*dt*speed;if(s.mode==='mine'){s.life-=dt*speed;if(enemies.some(e=>e.hp>0&&Math.hypot(e.x-s.x,e.y-s.y)<65)){s.splash=72;s.damage*=1.35;s.mode='mine-explode';s.life=.08}}else s.life-=dt*speed});
- enemies.forEach(e=>{e.x-=e.s*(e.slowed>0?.42:1)*(e.pulled>0?.55:1)*dt*speed;e.cd-=dt*speed;if(e.burning>0){e.hp-=damage*.18*dt*speed;e.burning-=dt*speed}if(e.slowed>0)e.slowed-=dt*speed;if(e.pulled>0)e.pulled-=dt*speed;if(e.x<W*.32&&e.cd<=0){hp=Math.max(0,hp-(e.kind==='fortress'?12:e.kind==='heavy'?4:2));e.cd=e.kind==='fortress'?1.1:1.2}});
- for(const s of shots){if(s.life<=0)continue;const hit=enemies.find(e=>e.hp>0&&!s.hitIds.includes(e)&&Math.abs(e.x-s.x)<(e.kind==='fortress'?82:29)+(s.mode==='sonic'?30:0)&&Math.abs(e.y-s.y)<(e.kind==='fortress'?85:36)+(s.mode==='sonic'?25:0));if(hit)resolveShot(s,hit)}
+ enemies.forEach(e=>{e.x-=e.s*(e.slowed>0?.42:1)*(e.pulled>0?.55:1)*dt*speed;e.cd-=dt*speed;if(e.burning>0){e.hp-=damage*.18*dt*speed;e.burning-=dt*speed}if(e.slowed>0)e.slowed-=dt*speed;if(e.pulled>0)e.pulled-=dt*speed;if(e.x<W*.32&&e.cd<=0){const contact=e.kind==='fortress'?12:e.kind==='artillery'?6:e.kind==='heavy'?4:e.kind==='assault'?3:2;hp=Math.max(0,hp-contact);e.cd=e.kind==='fortress'?1.1:e.kind==='assault'?.75:1.2}});
+ for(const s of shots){if(s.life<=0)continue;const hit=enemies.find(e=>e.hp>0&&!s.hitIds.includes(e)&&Math.abs(e.x-s.x)<(e.kind==='fortress'?82:e.kind==='artillery'?38:e.kind==='heavy'?34:29)+(s.mode==='sonic'?30:0)&&Math.abs(e.y-s.y)<(e.kind==='fortress'?85:e.kind==='artillery'?44:e.kind==='heavy'?40:36)+(s.mode==='sonic'?25:0));if(hit)resolveShot(s,hit)}
  shots=shots.filter(s=>s.life>0&&s.x<W+130&&s.x>-50&&s.y>-100&&s.y<H+100);
- for(const e of enemies.filter(e=>e.hp<=0)){if(e.rewarded)continue;e.rewarded=true;if(e.kind==='fortress'){scrap+=(120+wave*8)*(1+perks.scrap*.1);fortressKills++;runEarnedPerks+=2;nextFortressAt=t+90}else scrap+=(e.kind==='heavy'?16:8)*(1+perks.scrap*.1);refreshUpgradeCosts();const oldLevel=level;level=Math.floor(scrap/100)+1;if(level!==oldLevel)refreshGarage();saveGame()}
+ for(const e of enemies.filter(e=>e.hp<=0)){if(e.rewarded)continue;e.rewarded=true;if(e.kind==='fortress'){scrap+=(120+wave*8)*(1+perks.scrap*.1);fortressKills++;runEarnedPerks+=2;nextFortressAt=t+90}else scrap+=(e.reward||8)*(1+perks.scrap*.1);refreshUpgradeCosts();const oldLevel=level;level=Math.floor(scrap/100)+1;if(level!==oldLevel)refreshGarage();saveGame()}
  enemies=enemies.filter(e=>e.hp>0&&e.x>-110);wave=Math.floor(t/30)+1;bestWave=Math.max(bestWave,wave);document.getElementById('scrap').textContent=Math.floor(scrap);document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;document.getElementById('hp').textContent=hp;document.getElementById('hp').parentElement.style.color=hp<35?'#ff755e':'#e8e6d8';if(hp<=0)endRun()}
 function loop(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 function upgradeCost(kind){const lv=upgradeLevels[kind]||0;const base={gun:25,plate:20,motor:30}[kind];const step={gun:15,plate:13,motor:18}[kind];return Math.floor(base+lv*step+lv*lv*2)}
