@@ -294,7 +294,7 @@ function fireFrom(p){
  default:fire(angle,{homing:sp.mode==='homing'});
  }
 }
-function damageEnemy(e,amount,s={}){e.hp-=amount;e.flash=.09;if(Math.random()<.35)burst(e.x,e.y-18,s.color||'#e7d49a',3,.35);if(s.burn){e.burning=Math.max(e.burning||0,s.burn);e.burnDamage=Math.max(e.burnDamage||0,(s.damage||amount)*.22)}if(s.slow)e.slowed=Math.max(e.slowed||0,2.5);if(s.gravityField)e.pulled=1.2}
+function damageEnemy(e,amount,s={}){e.hp-=amount;e.flash=.09;if(Math.random()<.35)burst(e.x,e.y-18,s.color||'#e7d49a',3,.35);if(s.burn&&s.mode!=='acid'){e.burning=Math.max(e.burning||0,s.burn);e.burnDamage=Math.max(e.burnDamage||0,(s.damage||amount)*.22)}if(s.slow)e.slowed=Math.max(e.slowed||0,2.5);if(s.gravityField)e.pulled=1.2}
 function resolveShot(s,e){
  damageEnemy(e,s.damage,s);
  if(s.splash>0&&['mortar','rocket','homing','cluster','splash','acid','gravity','cluster-fragment'].includes(s.mode)){const radius=s.splash;enemies.filter(q=>q!==e&&q.hp>0&&Math.hypot(q.x-e.x,q.y-e.y)<radius).forEach(q=>damageEnemy(q,s.damage*.58,s));explosion(e.x,e.y,true);burst(e.x,e.y,s.color,12,.9)}
@@ -317,6 +317,7 @@ function update(dt){if(paused||gameState!=='battle')return;particles.forEach(p=>
   s.age=(s.age||0)+dt*speed;
   if(s.homing){const target=enemies.filter(e=>e.hp>0&&!s.hitIds.includes(e)).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(target){const a=Math.atan2(target.y-s.y,target.x-s.x),v=Math.hypot(s.vx,s.vy),turn=s.drone ? .16 : .105;s.vx+=(Math.cos(a)*v-s.vx)*turn;s.vy+=(Math.sin(a)*v-s.vy)*turn}}
   if(!s.beam){s.x+=s.vx*dt*speed;s.y+=s.vy*dt*speed}if(s.gravity)s.vy+=s.gravity*dt*speed;
+  if(['mortar','catapult'].includes(s.mode)&&s.y>=ground()-12){const radius=s.splash||44;enemies.filter(e=>e.hp>0&&Math.hypot(e.x-s.x,e.y-s.y)<radius).forEach(e=>damageEnemy(e,s.damage*.72,s));explosion(s.x,ground()-8,true);burst(s.x,ground()-8,s.color,15,1);s.life=0}
   if(s.mode==='mine'){if(s.y>ground()-9){s.y=ground()-9;s.vx=0;s.vy=0;s.gravity=0;s.armed=true}if(s.armed){const caught=enemies.filter(e=>e.hp>0&&Math.hypot(e.x-s.x,e.y-s.y)<72);if(caught.length){s.splash=72;s.damage*=1.35;caught.forEach(e=>{damageEnemy(e,s.damage,s);s.hitIds.push(e)});s.mode='mine-detonate';s.life=.1;explosion(s.x,s.y,true)}}}else s.life-=dt*speed;
   if(s.mode==='cluster'&&s.age>1.15&&!s.split){s.split=true;for(let i=0;i<5;i++){const a=-.55+i*.275;shots.push({x:s.x,y:s.y,vx:Math.cos(a)*W*.68,vy:Math.sin(a)*W*.68,type:s.type,mode:'cluster-fragment',color:s.color,damage:s.damage*.42,life:1.2,splash:19,pierce:0,hitIds:[],age:0,split:true})}burst(s.x,s.y,'#f0c76a',16,1)}
   if(s.mode==='cluster-fragment'||s.mode==='mine-detonate')s.life-=dt*speed;
