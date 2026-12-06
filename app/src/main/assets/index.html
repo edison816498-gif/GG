@@ -12,8 +12,14 @@
 </aside></main>
 <footer class="bottom"><span>차고에서 모듈을 증축하십시오. 중량이 늘면 기동성이 감소합니다.</span><div class="actions"><button id="soundToggle" aria-label="사운드 음소거">SFX ON</button><input id="soundVolume" aria-label="효과음 볼륨" type="range" min="0" max="100" value="65" style="width:66px;accent-color:#d5a84b"><button id="pause">일시정지</button><button id="boost">배속 ×2</button></div></footer></div>
 <script>
-const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,upgradeLevels={gun:0,plate:0,motor:0},selectedSlot=0,shots=[],particles=[],enemies=[],turretParts=[{type:'light',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,dragTurret=null,gameState='menu',nextFortressAt=90,bossWaveSpawned=0,fortressKills=0,runEarnedPerks=0,perkPoints=0,bestWave=1,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['light','heavy','missile'];
+const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,upgradeLevels={gun:0,plate:0,motor:0},selectedSlot=0,shots=[],particles=[],enemies=[],turretParts=[{type:'light',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,dragTurret=null,gameState='menu',nextFortressAt=90,bossWaveSpawned=0,nextEraBossWave=5,fortressKills=0,runEarnedPerks=0,perkPoints=0,bestWave=1,eraIndex=0,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['stone_throw','sling','catapult'];
+const ERAS=[{name:'석기 시대',short:'STONE AGE',boss:'거대 맘모스',fortress:'돌과 통나무를 엮은 원시 이동 요새',weapons:['stone_throw','sling','catapult']},{name:'청동기 시대',short:'BRONZE AGE',boss:'청동 전쟁 골렘',fortress:'청동 장갑과 목재 망루를 갖춘 요새',weapons:['light','heavy','missile']},{name:'철기 시대',short:'IRON AGE',boss:'철갑 야수',fortress:'철제 외벽과 다층 포대를 갖춘 성채',weapons:['machinegun','shotgun','mortar']},{name:'중세 시대',short:'MEDIEVAL AGE',boss:'공성 괴수',fortress:'성루와 공성 포대를 갖춘 이동 성채',weapons:['railgun','flame','tesla']},{name:'산업 시대',short:'INDUSTRIAL AGE',boss:'증기 거신',fortress:'증기기관과 장갑 열차 구조의 요새',weapons:['rocketpod','laser','acid']},{name:'현대 시대',short:'MODERN AGE',boss:'초중장갑 병기',fortress:'복합 장갑과 자동 방어 체계의 요새',weapons:['cluster','siege','drone']},{name:'미래 시대',short:'FUTURE AGE',boss:'고대 차원 병기',fortress:'에너지 방벽과 반중력 추진의 요새',weapons:['plasma','gravity','cryo']}];
+function eraCanUse(type){const idx=ERAS.findIndex(e=>e.weapons.includes(type));return idx>=0&&idx<=eraIndex;}
+function eraName(){return ERAS[Math.min(eraIndex,ERAS.length-1)].name;}
 const specs={
+ stone_throw:{name:'돌 던지기',weight:9,power:.8,cool:1.25,color:'#b5a184',desc:'큰 돌을 직접 던지는 원시 무기',mode:'stone'},
+ sling:{name:'투석구',weight:7,power:.48,cool:.62,color:'#c3a66f',desc:'작은 돌을 빠르게 연속 투척',mode:'sling'},
+ catapult:{name:'원시 투석기',weight:24,power:2.25,cool:3.1,color:'#92714b',desc:'통나무 지렛대로 바위를 쏘는 공성 무기',mode:'catapult',splash:42},
  light:{name:'기관포',weight:20,power:.65,cool:1.05,color:'#858c69',desc:'빠른 연사 · 경장갑 제압',mode:'bullet'},
  heavy:{name:'중전차포',weight:38,power:1.5,cool:1.8,color:'#9a8965',desc:'느린 장전 · 강력한 직격',mode:'heavy'},
  missile:{name:'유도미사일',weight:27,power:1.15,cool:2.4,color:'#817b59',desc:'표적 추적 · 폭발 피해',mode:'homing',splash:34},
@@ -35,7 +41,7 @@ const specs={
  mine:{name:'지뢰 투척기',weight:35,power:2.0,cool:3.0,color:'#d0a35d',desc:'지연 설치 · 접근 적 폭발',mode:'mine',splash:72},
  gravity:{name:'중력 붕괴포',weight:55,power:1.35,cool:4.0,color:'#b58aff',desc:'적을 끌어모으는 중력장 · 범위 폭발',mode:'gravity',splash:88}
 };
-const weaponOrder=Object.keys(specs),starterWeapons=['light','heavy','missile'];
+const weaponOrder=Object.keys(specs),starterWeapons=['stone_throw','sling','catapult'];
 const weaponPerkCost={machinegun:1,shotgun:1,railgun:2,mortar:2,flame:1,tesla:2,cryo:1,plasma:2,rocketpod:2,laser:2,cluster:2,siege:3,acid:1,sonic:2,drone:2,mine:2,gravity:3};
 function totalWeight(){return baseWeight+hullLevel*25+armorKits*12+engineKits*5+turretParts.reduce((a,p)=>a+(specs[p.type]?.weight||0),0)}
 function mobility(){return Math.max(28,Math.round((engine*(1+perks.engine*.1)+engineKits*8)/(1+(totalWeight()-42)/125)))}
@@ -85,9 +91,9 @@ function enemy(){
 }
 function spawnFortress(){const max=700+wave*125;enemies.push({x:W+100,y:ground()-34,hp:max,max,s:Math.max(5,8-wave*.015),kind:'fortress',cd:1.6});nextFortressAt=t+90;document.getElementById('garageMsg').textContent='적 이동 요새 출현! 집중 포격하십시오.'}
 function spawnWarEngine(){
- const max=1150+wave*185;
- enemies.push({x:W+140,y:ground()-42,hp:max,max,s:Math.max(5,7.2-wave*.012),kind:'war_engine',cd:1.8,reward:260+wave*28});
- document.getElementById('garageMsg').textContent='경보: 적 초중장갑 병기 IRON REGENT 출현!';
+ const era=ERAS[Math.min(eraIndex,ERAS.length-1)],max=950+eraIndex*420+wave*115;
+ enemies.push({x:W+150,y:ground()-42,hp:max,max,s:Math.max(4.5,6.8-wave*.01),kind:'war_engine',cd:1.8,reward:300+wave*35,eraBoss:true});
+ document.getElementById('garageMsg').textContent='시대 보스 출현: '+era.boss+' · 격파하면 다음 시대로 진입합니다.';
 }
 let spawn=0;
 function drawTurret(x,y,p,scale){
@@ -113,6 +119,7 @@ function drawTurret(x,y,p,scale){
  ctx.fillStyle='#d7c99d';ctx.fillRect(-5*scale,-19*scale,10*scale,2*scale);
  ctx.restore();
 }function drawTank(x,y){
+ if(eraIndex===0){drawStoneFortress(x,y);return;}
  const scale=Math.min(1.15,W/760),length=Math.min(W*.82,hullLength()*scale),tier=chassisTier();
  ctx.save();ctx.translate(x,y);
  for(let i=0;i<Math.max(2,2+engineKits);i++){const drift=(t*10+i*17)%38,px=-length*.25+i*(length*.5/Math.max(1,1+engineKits));ctx.globalAlpha=.12+(1-drift/38)*.18;ctx.fillStyle=i%2?'#b7c0a0':'#d1b58a';ctx.beginPath();ctx.arc(px-drift*.2,-108*scale-drift,5*scale+drift*.1,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
@@ -136,9 +143,23 @@ function drawTurret(x,y,p,scale){
  ctx.strokeStyle='#c9bd8d';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-length*.42,-82*scale);ctx.lineTo(-length*.42,-116*scale);ctx.moveTo(-length*.42-10*scale,-116*scale);ctx.lineTo(-length*.42+10*scale,-116*scale);ctx.stroke();ctx.fillStyle='#d7a35b';ctx.shadowColor='#e7b45d';ctx.shadowBlur=10*scale;ctx.fillRect(length*.46,-51*scale,7*scale,6*scale);ctx.fillRect(-length*.47,-51*scale,7*scale,6*scale);ctx.shadowBlur=0;
  const glint=(t*35)%(length*.4);ctx.fillStyle='#b3a77a';ctx.fillRect(-length*.2+glint,-23*scale,12*scale,2*scale);
  ctx.restore();
-}function draw(){
+}
+function drawStoneFortress(x,y){
+ const sc=Math.min(1.12,W/760),len=Math.min(W*.76,(220+hullLevel*30)*sc);ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#38291d';ctx.fillRect(-len*.48,-19*sc,len*.96,25*sc);ctx.strokeStyle='#a17a4d';ctx.lineWidth=3*sc;ctx.strokeRect(-len*.48,-19*sc,len*.96,25*sc);
+ for(let i=0;i<Math.max(5,Math.floor(len/34));i++){const xx=-len*.43+i*(len*.86/Math.max(1,Math.floor(len/34)-1));ctx.fillStyle='#765333';ctx.beginPath();ctx.arc(xx,5*sc,10*sc,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c09258';ctx.lineWidth=2*sc;ctx.stroke()}
+ for(let row=0;row<2;row++)for(let i=0;i<Math.ceil(len/36);i++){const xx=-len*.48+i*34*sc+(row%2?9*sc:0);ctx.fillStyle=['#777365','#918775','#655f53'][(i+row)%3];ctx.beginPath();ctx.moveTo(xx,-27*sc-row*17*sc);ctx.lineTo(xx+5*sc,-39*sc-row*17*sc);ctx.lineTo(xx+27*sc,-40*sc-row*17*sc);ctx.lineTo(xx+34*sc,-27*sc-row*17*sc);ctx.closePath();ctx.fill();ctx.strokeStyle='#b4a58a';ctx.stroke()}
+ ctx.fillStyle='#60452b';ctx.fillRect(-len*.43,-92*sc,len*.86,42*sc);ctx.strokeStyle='#bd925a';ctx.lineWidth=3*sc;ctx.strokeRect(-len*.43,-92*sc,len*.86,42*sc);
+ for(let i=0;i<Math.ceil(len/24);i++){const xx=-len*.42+i*24*sc;ctx.fillStyle='#795432';ctx.fillRect(xx,-119*sc,8*sc,58*sc);ctx.fillStyle='#c59a61';ctx.beginPath();ctx.moveTo(xx,-119*sc);ctx.lineTo(xx+4*sc,-132*sc);ctx.lineTo(xx+8*sc,-119*sc);ctx.fill()}
+ ctx.fillStyle='#72502e';ctx.fillRect(-28*sc,-139*sc,56*sc,46*sc);ctx.fillStyle='#a17a4b';ctx.beginPath();ctx.moveTo(-39*sc,-137*sc);ctx.lineTo(0,-164*sc);ctx.lineTo(39*sc,-137*sc);ctx.closePath();ctx.fill();ctx.strokeStyle='#d0ad76';ctx.stroke();ctx.fillStyle='#24251e';ctx.fillRect(-8*sc,-121*sc,16*sc,28*sc);
+ for(let side of [-1,1]){ctx.fillStyle='#8b8370';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(side*(len*.31+k*8*sc),-55*sc-(k%2)*7*sc,9*sc,0,Math.PI*2);ctx.fill()}}
+ ctx.strokeStyle='#b88b55';ctx.lineWidth=7*sc;ctx.beginPath();ctx.moveTo(-len*.22,-93*sc);ctx.lineTo(-len*.12,-151*sc);ctx.lineTo(len*.03,-93*sc);ctx.stroke();ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(-len*.12,-151*sc);ctx.lineTo(len*.12,-151*sc);ctx.stroke();ctx.fillStyle='#a99a7f';ctx.beginPath();ctx.arc(-len*.12,-153*sc,8*sc,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<Math.min(6,Math.floor(hullLevel/2));i++){const xx=-len*.4+i*(len*.8/5);ctx.fillStyle='#9a907a';ctx.fillRect(xx,-48*sc,24*sc,9*sc);ctx.strokeStyle='#c4b69a';ctx.strokeRect(xx,-48*sc,24*sc,9*sc)}
+ turretParts.forEach(p=>{const px=-len/2+len*(p.x??.25);ctx.save();ctx.translate(px,-92*sc);ctx.fillStyle='#60472e';ctx.fillRect(-17*sc,-8*sc,34*sc,12*sc);ctx.fillStyle='#9a8d75';ctx.beginPath();ctx.arc(0,-16*sc,11*sc,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d2c1a0';ctx.stroke();if(p.type==='catapult'){ctx.strokeStyle='#a77a49';ctx.lineWidth=5*sc;ctx.beginPath();ctx.moveTo(-8*sc,-17*sc);ctx.lineTo(24*sc,-43*sc);ctx.stroke()}ctx.restore()});ctx.restore();
+}
+function draw(){
  ctx.clearRect(0,0,W,H);const gy=ground();
- const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#263b3b');sky.addColorStop(.42,'#596958');sky.addColorStop(.78,'#374438');sky.addColorStop(1,'#1c251f');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ const sky=ctx.createLinearGradient(0,0,0,H);if(eraIndex===0){sky.addColorStop(0,'#9a9b82');sky.addColorStop(.5,'#c1ad83');sky.addColorStop(1,'#655743')}else{sky.addColorStop(0,'#263b3b');sky.addColorStop(.42,'#596958');sky.addColorStop(.78,'#374438');sky.addColorStop(1,'#1c251f')}ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
  // Distant industrial skyline and smoke stacks
  for(let layer=0;layer<3;layer++){const par=(t*(5+layer*5))%(W*.7);ctx.fillStyle=['#3b493c','#303d32','#28352b'][layer];for(let i=-1;i<5;i++){const bx=i*W*.27-par*.35,base=gy-(layer*18);ctx.fillRect(bx,base-45-layer*12,48+layer*16,45+layer*12);ctx.fillRect(bx+9,base-75-layer*10,10,30);ctx.fillRect(bx+31,base-62-layer*8,8,17);ctx.fillStyle='#66715a';ctx.fillRect(bx+5,base-40,5,3);ctx.fillStyle=['#3b493c','#303d32','#28352b'][layer]}}
  // Searchlights / distant fires
@@ -168,7 +189,7 @@ function drawTurret(x,y,p,scale){
    ctx.fillStyle='#8b8b68';ctx.fillRect(-68,-91,42,22);ctx.fillRect(25,-91,42,22);ctx.fillStyle='#c0b18a';ctx.fillRect(-18,-119,42,31);
    ctx.fillStyle='#333d30';ctx.fillRect(-12,-138,30,22);ctx.fillStyle='#c8b98d';ctx.fillRect(-5,-137,18,4);
    ctx.fillStyle='#b5a77c';ctx.fillRect(-48,-84,22,5);ctx.fillRect(30,-84,22,5);ctx.fillRect(3,-105,53,7);
-   ctx.fillStyle='#f0bd70';ctx.font='bold 12px sans-serif';ctx.fillText('IRON REGENT',-43,-148);
+   ctx.fillStyle='#f0bd70';ctx.font='bold 12px sans-serif';ctx.fillText(e.eraBoss?ERAS[Math.min(eraIndex,ERAS.length-1)].boss.toUpperCase():'IRON REGENT',-Math.min(75,ERAS[Math.min(eraIndex,ERAS.length-1)].boss.length*3.2),-148);
    ctx.fillStyle='#111713';ctx.fillRect(-78,-158,156,5);ctx.fillStyle='#c44e3b';ctx.fillRect(-78,-158,156*(e.hp/e.max),5);ctx.restore();
   }else{
    const x=e.x,y=e.y,heavy=e.kind==='heavy',assault=e.kind==='assault',artillery=e.kind==='artillery';
@@ -198,7 +219,7 @@ function drawTurret(x,y,p,scale){
    ctx.fillStyle='#ff8a3d';ctx.beginPath();ctx.moveTo(-23,0);ctx.lineTo(-35,-5);ctx.lineTo(-28,0);ctx.lineTo(-35,5);ctx.fill();
    ctx.fillStyle='#465043';ctx.fillRect(-12,-4,21,8);ctx.fillStyle=col;ctx.fillRect(-3,-3,10,6);ctx.fillStyle='#c9c7a6';ctx.fillRect(7,-2,5,4);
    ctx.fillStyle='#a7a17d';ctx.beginPath();ctx.moveTo(-7,-4);ctx.lineTo(-14,-10);ctx.lineTo(-4,-4);ctx.moveTo(-7,4);ctx.lineTo(-14,10);ctx.lineTo(-4,4);ctx.fill();
-  }else if(s.mode==='mortar'||s.mode==='mine'){ctx.fillStyle=s.mode==='mine'?'#343b30':col;ctx.beginPath();ctx.arc(0,0,s.mode==='mine'?7:6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0bd';ctx.lineWidth=2;ctx.stroke()}
+  }else if(s.mode==='stone'||s.mode==='sling'||s.mode==='catapult'||s.mode==='mortar'||s.mode==='mine'){ctx.fillStyle=s.mode==='mine'?'#343b30':s.mode==='stone'||s.mode==='catapult'?'#9a8b75':col;ctx.beginPath();ctx.arc(0,0,s.mode==='catapult'?9:s.mode==='stone'?7:5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e1d4b7';ctx.lineWidth=1.5;ctx.stroke()}
   else if(s.mode==='laser'){ctx.strokeStyle='#ff9b9b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo((s.endX||s.x)-s.x,(s.endY||s.y)-s.y);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
   else if(s.mode==='flame'){ctx.fillStyle='#ff8a32';ctx.beginPath();ctx.moveTo(-5,-4);ctx.quadraticCurveTo(15,-12,34,0);ctx.quadraticCurveTo(15,12,-5,4);ctx.fill()}
   else if(s.mode==='splash'||s.mode==='gravity'){const r=s.mode==='gravity'?11:8;ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.stroke()}
@@ -215,8 +236,8 @@ function drawTurret(x,y,p,scale){
  if(garageOpen){ctx.fillStyle='#f0d58c';ctx.font='bold 12px sans-serif';ctx.fillText('GARAGE PREVIEW  ·  MODULE CONFIGURATION',14,H-14)}
 
 }function pushShot(x,y,angle,type,extra={}){
- const sp=specs[type],mode=sp.mode,velocity={machinegun:1.45,bullet:1.05,heavy:.78,siege:.72,spread:1.12,pierce:2.35,mortar:.43,flame:.52,chain:1,slow:.92,splash:.82,rocket:.88,laser:2.5,cluster:.82,acid:.72,sonic:1.12,drone:.95,mine:.28,gravity:.7,homing:.9}[mode]||1;
- const base={x,y,vx:Math.cos(angle)*W*velocity,vy:Math.sin(angle)*W*velocity,type,mode,color:sp.color,damage:damage*(1+perks.fire*.1)*sp.power,life:mode==='flame'?.24:mode==='mine'?5:mode==='laser'?.18:5,gravity:mode==='mortar'?H*1.35:mode==='mine'?H*.95:0,pierce:mode==='pierce'?5:mode==='laser'?7:mode==='sonic'?3:mode==='siege'?2:0,splash:sp.splash||0,burn:sp.burn||0,slow:mode==='slow'?.55:0,chain:sp.chain||0,hitIds:[],age:0,split:false,...extra};
+ const sp=specs[type],mode=sp.mode,velocity={stone:.58,sling:1.05,catapult:.36,machinegun:1.45,bullet:1.05,heavy:.78,siege:.72,spread:1.12,pierce:2.35,mortar:.43,flame:.52,chain:1,slow:.92,splash:.82,rocket:.88,laser:2.5,cluster:.82,acid:.72,sonic:1.12,drone:.95,mine:.28,gravity:.7,homing:.9}[mode]||1;
+ const base={x,y,vx:Math.cos(angle)*W*velocity,vy:Math.sin(angle)*W*velocity,type,mode,color:sp.color,damage:damage*(1+perks.fire*.1)*sp.power,life:mode==='flame'?.24:mode==='mine'?5:mode==='laser'?.18:5,gravity:mode==='mortar'?H*1.35:mode==='mine'?H*.95:(mode==='stone'||mode==='sling'||mode==='catapult')?H*(mode==='catapult'?1.18:.92):0,pierce:mode==='pierce'?5:mode==='laser'?7:mode==='sonic'?3:mode==='siege'?2:0,splash:sp.splash||0,burn:sp.burn||0,slow:mode==='slow'?.55:0,chain:sp.chain||0,hitIds:[],age:0,split:false,...extra};
  shots.push(base);burst(x,y,sp.color,mode==='heavy'||mode==='siege'?9:5,.48);
 }
 function fireFrom(p){
@@ -224,6 +245,9 @@ function fireFrom(p){
  const target=enemies.filter(e=>e.hp>0).reduce((best,e)=>!best||e.x<best.x?e:best,null);if(!target)return;
  const angle=Math.atan2(target.y-y,target.x-x);p.angle=angle;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,extra);playSfx(p.type);
  switch(sp.mode){
+ case 'stone':fire(angle,{gravity:H*.92,life:2.8,damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
+ case 'sling':for(let i=0;i<2;i++)fire(angle+(i?-.035:.035),{gravity:H*.72,life:2.1,damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
+ case 'catapult':fire(angle,{vx:W*.34,vy:-H*.92,gravity:H*1.18,splash:sp.splash,life:3.6,damage:damage*(1+perks.fire*.1)*sp.power*1.25});break;
  case 'machinegun':for(let i=0;i<2;i++)fire(angle+(i?-.025:.025),{damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
  case 'heavy':fire(angle,{damage:damage*(1+perks.fire*.1)*sp.power*1.12});break;
  case 'spread':for(let i=-3;i<=3;i++)fire(angle+i*.115,{damage:damage*(1+perks.fire*.1)*sp.power*.58});break;
@@ -261,7 +285,7 @@ function resolveShot(s,e){
 }
 
 
-function update(dt){if(paused||gameState!=='battle')return;particles.forEach(p=>{p.x+=p.vx*dt*speed;p.y+=p.vy*dt*speed;p.vy+=p.gravity*dt*speed;p.life-=dt*speed});particles=particles.filter(p=>p.life>0);t+=dt*speed;const waveNow=Math.floor(t/30)+1;if(waveNow>=5&&waveNow%5===0&&bossWaveSpawned<waveNow){bossWaveSpawned=waveNow;spawnWarEngine()}spawn-=dt*speed;if(spawn<=0){enemy();spawn=Math.max(.8,2.6-wave*.04)}if(t>=nextFortressAt&&!enemies.some(e=>e.kind==='fortress'))spawnFortress();
+function update(dt){if(paused||gameState!=='battle')return;particles.forEach(p=>{p.x+=p.vx*dt*speed;p.y+=p.vy*dt*speed;p.vy+=p.gravity*dt*speed;p.life-=dt*speed});particles=particles.filter(p=>p.life>0);t+=dt*speed;const waveNow=Math.floor(t/30)+1;if(waveNow>=nextEraBossWave&&bossWaveSpawned<nextEraBossWave&&!enemies.some(e=>e.eraBoss&&e.hp>0)){bossWaveSpawned=nextEraBossWave;spawnWarEngine()}spawn-=dt*speed;if(spawn<=0){enemy();spawn=Math.max(.8,2.6-wave*.04)}if(t>=nextFortressAt&&!enemies.some(e=>e.kind==='fortress'))spawnFortress();
  turretParts.forEach(p=>{p.cd=(p.cd||0)-dt*speed;if(p.cd<=0){fireFrom(p,dt);p.cd=specs[p.type].cool/(Math.max(.55,mobility()/100))}});
  shots.forEach(s=>{
   s.age=(s.age||0)+dt*speed;
@@ -271,12 +295,12 @@ function update(dt){if(paused||gameState!=='battle')return;particles.forEach(p=>
   if(s.mode==='cluster'&&s.age>1.15&&!s.split){s.split=true;for(let i=0;i<5;i++){const a=-.55+i*.275;shots.push({x:s.x,y:s.y,vx:Math.cos(a)*W*.68,vy:Math.sin(a)*W*.68,type:s.type,mode:'cluster-fragment',color:s.color,damage:s.damage*.42,life:1.2,splash:19,pierce:0,hitIds:[],age:0,split:true})}burst(s.x,s.y,'#f0c76a',16,1)}
   if(s.mode==='cluster-fragment'||s.mode==='mine-detonate')s.life-=dt*speed;
   if(['homing','rocket','cluster','drone'].includes(s.mode)&&Math.random()<.65)burst(s.x-8,s.y,'#e77b3d',1,.18);
-  if(s.mode==='mortar'&&Math.random()<.3)burst(s.x,s.y,'#b9aa86',1,.18);
+  if((s.mode==='mortar'||s.mode==='stone'||s.mode==='sling'||s.mode==='catapult')&&Math.random()<.3)burst(s.x,s.y,'#b7a58a',1,.18);
  });
  enemies.forEach(e=>{e.x-=e.s*(e.slowed>0?.42:1)*(e.pulled>0?.55:1)*dt*speed;e.cd-=dt*speed;if(e.burning>0){e.hp-=damage*.18*dt*speed;e.burning-=dt*speed}if(e.slowed>0)e.slowed-=dt*speed;if(e.pulled>0)e.pulled-=dt*speed;if(e.x<W*.32&&e.cd<=0){const contact=e.kind==='war_engine'?16:e.kind==='fortress'?12:e.kind==='artillery'?6:e.kind==='heavy'?4:e.kind==='assault'?3:2;const mitigated=Math.max(1,Math.ceil(contact*100/(100+armor)));hp=Math.max(0,hp-mitigated);if(performance.now()-lastHitSfx>260){lastHitSfx=performance.now();playSfx('hit');const b=document.querySelector('.battle');if(b){b.classList.remove('damage-flash');void b.offsetWidth;b.classList.add('damage-flash')}}e.cd=e.kind==='fortress'?1.1:e.kind==='war_engine'?1.4:e.kind==='assault'?.75:1.2}});
  for(const s of shots){if(s.life<=0||s.beam)continue;const hit=enemies.find(e=>e.hp>0&&!s.hitIds.includes(e)&&Math.abs(e.x-s.x)<(e.kind==='war_engine'?70:e.kind==='fortress'?82:e.kind==='artillery'?38:e.kind==='heavy'?34:29)+(s.mode==='sonic'?30:0)&&Math.abs(e.y-s.y)<(e.kind==='war_engine'?70:e.kind==='fortress'?85:e.kind==='artillery'?44:e.kind==='heavy'?40:36)+(s.mode==='sonic'?25:0));if(hit)resolveShot(s,hit)}
  shots=shots.filter(s=>s.life>0&&s.x<W+130&&s.x>-50&&s.y>-100&&s.y<H+100);
- for(const e of enemies.filter(e=>e.hp<=0)){if(e.rewarded)continue;e.rewarded=true;explosion(e.x,e.y,e.kind==='fortress'||e.kind==='war_engine');playSfx(e.kind==='war_engine'||e.kind==='fortress'?'fortress':'boom');if(e.kind==='fortress'){scrap+=(120+wave*8)*(1+perks.scrap*.1);fortressKills++;runEarnedPerks+=2;nextFortressAt=t+90}else{scrap+=(e.reward||8)*(1+perks.scrap*.1);if(e.kind==='war_engine')runEarnedPerks+=1}refreshUpgradeCosts();const oldLevel=level;level=Math.floor(scrap/100)+1;if(level!==oldLevel)refreshGarage();saveGame()}
+ for(const e of enemies.filter(e=>e.hp<=0)){if(e.rewarded)continue;e.rewarded=true;explosion(e.x,e.y,e.kind==='fortress'||e.kind==='war_engine');playSfx(e.kind==='war_engine'||e.kind==='fortress'?'fortress':'boom');if(e.kind==='fortress'){scrap+=(120+wave*8)*(1+perks.scrap*.1);fortressKills++;runEarnedPerks+=2;nextFortressAt=t+90}else{scrap+=(e.reward||8)*(1+perks.scrap*.1);if(e.kind==='war_engine'){runEarnedPerks+=3;if(e.eraBoss)advanceEra()}}refreshUpgradeCosts();const oldLevel=level;level=Math.floor(scrap/100)+1;if(level!==oldLevel)refreshGarage();saveGame()}
  enemies=enemies.filter(e=>e.hp>0&&e.x>-110);wave=Math.floor(t/30)+1;bestWave=Math.max(bestWave,wave);document.getElementById('scrap').textContent=Math.floor(scrap);document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;document.getElementById('hp').textContent=hp;document.getElementById('hp').parentElement.style.color=hp<35?'#ff755e':'#e8e6d8';if(hp<=0)endRun()}
 function loop(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 function upgradeCost(kind){const lv=upgradeLevels[kind]||0;const base={gun:25,plate:20,motor:30}[kind];const step={gun:15,plate:13,motor:18}[kind];return Math.floor(base+lv*step+lv*lv*2)}
@@ -356,14 +380,15 @@ document.getElementById('plate').onclick=()=>buy(upgradeCost('plate'),()=>{upgra
 document.getElementById('motor').onclick=()=>buy(upgradeCost('motor'),()=>{upgradeLevels.motor++;engine+=15;refreshGarage()});
 document.getElementById('pause').onclick=e=>{if(gameState!=='battle')return;paused=!paused;e.target.textContent=paused?'계속':'일시정지';saveGame()};
 document.getElementById('boost').onclick=e=>{if(gameState!=='battle')return;speed=speed===1?2:1;e.target.textContent=speed===1?'배속 ×2':'배속 ×1';const s=document.getElementById('speed');if(s)s.textContent='×'+speed;saveGame()};
-function saveMeta(){try{localStorage.setItem('steel-frontier-meta-v1',JSON.stringify({perkPoints,bestWave,perks,unlockedWeapons}))}catch(e){console.warn('Meta save failed',e)}}
-function loadMeta(){try{const d=JSON.parse(localStorage.getItem('steel-frontier-meta-v1')||'{}');perkPoints=Math.max(0,Number(d.perkPoints)||0);bestWave=Math.max(1,Number(d.bestWave)||1);if(d.perks)for(const k of Object.keys(perks))perks[k]=Math.max(0,Math.min(10,Number(d.perks[k])||0));if(Array.isArray(d.unlockedWeapons))unlockedWeapons=Array.from(new Set([...starterWeapons,...d.unlockedWeapons.filter(k=>specs[k])]))}catch(e){}}
+function saveMeta(){try{localStorage.setItem('steel-frontier-meta-v1',JSON.stringify({perkPoints,bestWave,perks,unlockedWeapons,eraIndex}))}catch(e){console.warn('Meta save failed',e)}}
+function loadMeta(){try{const d=JSON.parse(localStorage.getItem('steel-frontier-meta-v1')||'{}');perkPoints=Math.max(0,Number(d.perkPoints)||0);bestWave=Math.max(1,Number(d.bestWave)||1);eraIndex=Math.max(0,Math.min(ERAS.length-1,Math.floor(Number(d.eraIndex)||0)));if(d.perks)for(const k of Object.keys(perks))perks[k]=Math.max(0,Math.min(10,Number(d.perks[k])||0));const earned=Array.isArray(d.unlockedWeapons)?d.unlockedWeapons.filter(k=>specs[k]&&eraCanUse(k)):[];unlockedWeapons=Array.from(new Set([...ERAS.slice(0,eraIndex+1).flatMap(e=>e.weapons),...earned]))}catch(e){}}
+function advanceEra(){if(eraIndex>=ERAS.length-1){document.getElementById('garageMsg').textContent='모든 시대를 정복했습니다. 최종 시대에서 무한 공성전을 계속합니다.';nextEraBossWave=wave+5;return;}eraIndex++;const era=ERAS[eraIndex];unlockedWeapons=Array.from(new Set([...unlockedWeapons,...era.weapons]));scrap+=500+eraIndex*250;hp=Math.min(maxHull(),hp+35);nextEraBossWave=wave+5;bossWaveSpawned=0;saveMeta();renderPerks();renderWeaponParts();refreshGarage();document.getElementById('screenTitle').textContent=era.name+' 진입';document.getElementById('screenDesc').textContent=era.fortress+'를 증축하고 '+era.boss+'를 격파해 다음 시대로 진입하십시오.';document.getElementById('garageMsg').textContent='시대 돌파! '+era.name+'의 건축 양식과 무기가 해금되었습니다.';document.getElementById('modeTag').innerHTML=era.short+' · 시대 보스 격파';}
 function maxHull(){return 100+perks.armor*15}
 function renderPerks(){document.getElementById('perkPoints').textContent=perkPoints;document.getElementById('perkBalance').textContent=perkPoints;document.getElementById('bestWave').textContent=bestWave;const base=[['armor','강화 격벽','최대 내구도 +15',1],['fire','탄도 계산기','영구 화력 +10%',1],['engine','고출력 구동','엔진 출력 +10%',1],['scrap','전장 회수팀','스크랩 획득 +10%',1]];let html='<div class="perk-group">영구 요새 개발</div>'+base.map(([k,n,d,cost])=>'<div class="perk-row"><div><b>'+n+'</b><small>'+d+' · 단계 '+perks[k]+'/10</small></div><button data-perk="'+k+'" '+(perkPoints<cost||perks[k]>=10?'disabled':'')+'>해금 '+cost+' P</button></div>').join('')+'<div class="perk-group">신규 무장 연구 · '+(unlockedWeapons.length)+'/20 해금</div>';html+=weaponOrder.map((k,i)=>{const sp=specs[k],owned=unlockedWeapons.includes(k),cost=weaponPerkCost[k]||0;return '<div class="perk-row"><div><b>'+String(i+1).padStart(2,'0')+'. '+sp.name+(starterWeapons.includes(k)?' · 기본':'')+'</b><small>'+sp.desc+' · '+sp.weight+'t · 화력 ×'+sp.power.toFixed(2)+' · 장전 '+sp.cool.toFixed(2)+'초'+'</small></div><button data-weapon-unlock="'+k+'" '+(owned||perkPoints<cost?'disabled':'')+'>'+(owned?'해금 완료':cost+' P 해금')+'</button></div>'}).join('');document.getElementById('perkList').innerHTML=html;document.querySelectorAll('[data-perk]').forEach(b=>b.onclick=()=>{const k=b.dataset.perk;if(perkPoints<1||perks[k]>=10)return;perkPoints--;perks[k]++;saveMeta();renderPerks()});document.querySelectorAll('[data-weapon-unlock]').forEach(b=>b.onclick=()=>{const k=b.dataset.weaponUnlock,cost=weaponPerkCost[k]||0;if(unlockedWeapons.includes(k)||perkPoints<cost)return;perkPoints-=cost;unlockedWeapons.push(k);saveMeta();renderPerks();renderWeaponParts()})}
 function renderWeaponParts(){const box=document.getElementById('weaponParts');if(!box)return;box.innerHTML=weaponOrder.map(k=>{const sp=specs[k],owned=unlockedWeapons.includes(k),equipped=turretParts.some(p=>p.type===k);return '<button class="part '+(equipped?'equipped':'')+(owned?'':' locked')+'" data-part="'+k+'" '+(owned?'':'disabled')+'><b>'+sp.name+(equipped?' · 장착중':'')+'</b><small>'+sp.weight+'t · 위력 ×'+sp.power.toFixed(2)+' · 장전 '+sp.cool.toFixed(2)+'초<br>'+sp.desc+'</small></button>'}).join('')+'<button class="part" data-part="empty"><b>슬롯 비우기</b><small>부품 제거</small></button>'}
 function showRunScreen(which){document.getElementById('runScreen').hidden=which!=='menu';document.getElementById('perkScreen').hidden=which!=='perks';document.getElementById('deathScreen').hidden=which!=='death'}
 function openPerkScreen(){if(gameState==='battle')return;showRunScreen('perks');renderPerks()}
-function startRun(){gameState='battle';paused=false;t=0;wave=1;hp=maxHull();scrap=0;level=1;shots=[];particles=[];enemies=[];spawn=0;nextFortressAt=90;bossWaveSpawned=0;fortressKills=0;runEarnedPerks=0;speed=1;document.getElementById('boost').textContent='배속 ×2';document.getElementById('speed').textContent='×1';document.getElementById('screenTitle').textContent='무한 요새 공성전';document.getElementById('modeTag').innerHTML='ENDLESS FORTRESS SIEGE <b id="speed">×1</b>';document.getElementById('hp').textContent=hp;document.getElementById('scrap').textContent=scrap;document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;showRunScreen('');refreshGarage();refreshUpgradeCosts();saveGame()}
+function startRun(){gameState='battle';paused=false;t=0;wave=1;nextEraBossWave=5;bossWaveSpawned=0;hp=maxHull();scrap=0;level=1;shots=[];particles=[];enemies=[];spawn=0;nextFortressAt=90;bossWaveSpawned=0;fortressKills=0;runEarnedPerks=0;speed=1;document.getElementById('boost').textContent='배속 ×2';document.getElementById('speed').textContent='×1';document.getElementById('screenTitle').textContent=eraName()+' · 시대 정복전';document.getElementById('modeTag').innerHTML=ERAS[eraIndex].short+' <b id="speed">×1</b>';document.getElementById('hp').textContent=hp;document.getElementById('scrap').textContent=scrap;document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;showRunScreen('');refreshGarage();refreshUpgradeCosts();saveGame()}
 function endRun(){if(gameState!=='battle')return;gameState='death';paused=true;const earned=Math.max(1,Math.floor(wave/5)+runEarnedPerks);perkPoints+=earned;document.getElementById('deathSummary').textContent='최종 웨이브 '+wave+' · 적 요새 격파 '+fortressKills+'기';document.getElementById('earnedPerks').textContent=earned;document.getElementById('deathPerkTotal').textContent=perkPoints;bestWave=Math.max(bestWave,wave);saveMeta();saveGame();showRunScreen('death')}
 document.getElementById('openPerks').onclick=openPerkScreen;document.getElementById('deathPerk').onclick=openPerkScreen;document.getElementById('perkBack').onclick=()=>showRunScreen(gameState==='death'?'death':'menu');document.getElementById('startRun').onclick=()=>{initAudio();startRun()};document.getElementById('retryRun').onclick=()=>{initAudio();startRun()};
 loadMeta();loadGame();refreshGarage();refreshUpgradeCosts();hp=maxHull();renderPerks();renderWeaponParts();document.getElementById('perkPoints').textContent=perkPoints;document.getElementById('bestWave').textContent=bestWave;showRunScreen('menu');gameState='menu';paused=true;
