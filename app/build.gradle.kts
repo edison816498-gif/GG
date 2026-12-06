@@ -3,6 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val releaseKeystorePath = providers.environmentVariable("STEEL_FRONTIER_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("STEEL_FRONTIER_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("STEEL_FRONTIER_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("STEEL_FRONTIER_KEY_PASSWORD").orNull
+val releaseSigningConfigured = listOf(
+    releaseKeystorePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "com.kafka.steelfrontier"
     compileSdk = 35
@@ -16,22 +27,21 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            val keystorePath = System.getenv("STEEL_FRONTIER_KEYSTORE_PATH")
-                ?: error("STEEL_FRONTIER_KEYSTORE_PATH is required for release signing")
-            storeFile = file(keystorePath)
-            storePassword = System.getenv("STEEL_FRONTIER_STORE_PASSWORD")
-                ?: error("STEEL_FRONTIER_STORE_PASSWORD is required")
-            keyAlias = System.getenv("STEEL_FRONTIER_KEY_ALIAS")
-                ?: error("STEEL_FRONTIER_KEY_ALIAS is required")
-            keyPassword = System.getenv("STEEL_FRONTIER_KEY_PASSWORD")
-                ?: error("STEEL_FRONTIER_KEY_PASSWORD is required")
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
         }
     }
@@ -41,4 +51,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    doLast {
+        check(releaseSigningConfigured) {
+            "Release signing secrets are missing. Configure all four STEEL_FRONTIER GitHub Actions secrets before building a release APK."
+        }
+        check(file(releaseKeystorePath!!).isFile) {
+            "Release keystore file does not exist at STEEL_FRONTIER_KEYSTORE_PATH."
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "preReleaseBuild") {
+        dependsOn(verifyReleaseSigning)
+    }
 }
