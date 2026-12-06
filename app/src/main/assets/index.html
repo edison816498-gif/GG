@@ -468,6 +468,19 @@ function weaponRange(sp,owner){
  const pair=ranges[mode]||[.9,.02],lv=owner?weaponLevel(owner.type):1;
  return {max:W*(pair[0]+Math.min(.12,(lv-1)*.025)),min:W*pair[1]};
 }
+function weaponAimArc(sp,owner){
+ const mode=sp.mode||'bullet',lv=owner?weaponLevel(owner.type):1;
+ const arcs={
+  flame:[-.10,.34],mine:[-.58,.48],spread:[-.30,.38],chain:[-.48,.48],
+  stone:[-.72,.55],sling:[-.62,.48],catapult:[-.96,.28],mortar:[-.98,.30],
+  heavy:[-.28,.30],siege:[-.34,.34],pierce:[-.24,.26],laser:[-.20,.22],
+  rocket:[-.78,.52],homing:[-1.02,.68],drone:[-1.08,.72],cluster:[-.92,.58],
+  splash:[-.82,.58],gravity:[-.74,.58],slow:[-.48,.48],acid:[-.28,.42],
+  flak:[-.72,.52],bullet:[-.30,.32],machinegun:[-.27,.30],sonic:[-.52,.50]
+ };
+ const arc=arcs[mode]||[-.42,.42],expand=Math.min(.12,(lv-1)*.025);
+ return {min:arc[0]-expand,max:arc[1]+expand};
+}
 function selectAutoTarget(sp,originX,originY,owner){
  const mode=sp.mode||'bullet',alive=enemies.filter(e=>e.hp>0),range=weaponRange(sp,owner);
  if(!alive.length)return null;
@@ -477,7 +490,8 @@ function selectAutoTarget(sp,originX,originY,owner){
  let best=null,bestScore=-Infinity;
  for(const e of alive){
   const kind=e.kind||'scout',distance=Math.hypot(e.x-originX,e.y-originY),horizontal=e.x-originX;
-  if(horizontal<range.min||distance>range.max)continue;
+  const directAngle=Math.atan2(e.y-originY,horizontal),barrelAngle=directAngle-(mode==='mortar'?.42:mode==='flak'?.08:0),aimArc=weaponAimArc(sp,owner);
+  if(horizontal<range.min||distance>range.max||barrelAngle<aimArc.min||barrelAngle>aimArc.max)continue;
   const urgency=Math.max(0,1-(e.x-W*.29)/(W*.78));
   let score=urgency*34-distance/Math.max(1,W)*9;
   if(kind==='artillery')score+=e.x<W*.78?38:22;
