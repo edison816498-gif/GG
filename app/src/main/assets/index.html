@@ -428,7 +428,7 @@ function drawEnemyModuleDamage(e,boss=false){
  if(m.treads.broken||m.treads.hp/m.treads.max<.35){ctx.save();ctx.fillStyle=m.treads.broken?'#171a17':'#796c54';if(boss){ctx.fillRect(-72,-7,28,13);ctx.fillRect(40,-7,28,13)}else{ctx.fillRect(-27,-5,15,12);ctx.fillRect(12,-5,15,12)}ctx.strokeStyle='#d6a46a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,2);ctx.lineTo(0,-8);ctx.lineTo(12,2);ctx.stroke();ctx.restore()}
  if(m.weapon.broken){ctx.save();ctx.strokeStyle='#e28d55';ctx.lineWidth=3;ctx.beginPath();if(boss){ctx.moveTo(-27,-112);ctx.lineTo(-14,-126);ctx.moveTo(28,-116);ctx.lineTo(42,-128)}else{ctx.moveTo(5,-31);ctx.lineTo(18,-40);ctx.moveTo(18,-40);ctx.lineTo(27,-34)}ctx.stroke();ctx.fillStyle='#4b3930';ctx.beginPath();ctx.arc(0,boss?-120:-36,5,0,Math.PI*2);ctx.fill();ctx.restore()}
  // Compact component integrity bars: armor / mobility / weapon.
- const barY=boss?-169:-57,barW=boss?28:18,barGap=4,total=barW*3+barGap*2;
+ const barY=boss?-169:-57,barW=boss?28:18,barGap=4,barCount=boss&&m.shield?4:3,total=barW*barCount+barGap*(barCount-1);
  ctx.save();ctx.translate(-total/2,barY);
  [['장',m.plating,'#c5b18a'],['궤',m.treads,'#9eaa9b'],['포',m.weapon,'#e5a15f'],...(m.shield?[['막',m.shield,'#79d9ed']]:[])].forEach((item,i)=>{
   const x=i*(barW+barGap),part=item[1],ratio=part.max?part.hp/part.max:0;
