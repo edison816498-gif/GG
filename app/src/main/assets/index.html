@@ -462,7 +462,7 @@ function drawEnemyFortress(e){
    ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(t.side===0?-3:t.side*12,-27);ctx.lineWidth=5;ctx.stroke();
    if(t.broken){
     ctx.strokeStyle='#e28d55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,-18);ctx.lineTo(12,-30);ctx.stroke();
-    ctx.save();ctx.translate(t.wreckX||0,(t.wreckY||-112)-ty);ctx.rotate(t.wreckAngle||-.35);
+    ctx.save();ctx.translate(t.wreckX||0,t.wreckY||0);ctx.rotate(t.wreckAngle||-.35);
     ctx.fillStyle='#292722';ctx.strokeStyle='#b66d43';ctx.lineWidth=1.5;ctx.fillRect(-12,-3,24,7);ctx.strokeRect(-12,-3,24,7);
     ctx.fillStyle='#51483a';ctx.fillRect(3,-1,19,3);ctx.strokeStyle='#d58a55';ctx.beginPath();ctx.moveTo(-9,-7);ctx.lineTo(-15,-13);ctx.moveTo(8,4);ctx.lineTo(14,10);ctx.stroke();ctx.restore();
     if(Math.random()<.08)burst(tx,ty-8,'#8b8170',1,.2);
@@ -662,7 +662,7 @@ function damageEnemyModule(e,amount,hitX,hitY){
  const mode=e.lastDamageType||'unknown',markColor=mode==='acid'?'#a4c85b':mode==='flame'?'#e47a35':(['pierce','railgun','ballista','fieldgun','laser'].includes(mode)?'#b9e7ef':'#62584a');
  e.impactMarks.push({x:relX,y:relY,mode,color:markColor,life:18,max:18,size:mode==='siege'||mode==='catapult'||mode==='mortar'?7:4});
  if(e.impactMarks.length>24)e.impactMarks.shift();
- if(key==='turret'&&part.hp>0&&part.hp-amount*.48<=0){part.wreckX=relX;part.wreckY=relY;part.wreckAngle=(Math.random()-.5)*.8;}
+ if(key==='turret'&&part.hp>0&&part.hp-amount*.48<=0){part.wreckX=relX-part.side*48;part.wreckY=relY-(part.side===0?-126:-112);part.wreckAngle=(Math.random()-.5)*.8;}
  part.hp=Math.max(0,part.hp-amount*.48);
  if(before>0&&part.hp<=0){
   part.broken=true;
