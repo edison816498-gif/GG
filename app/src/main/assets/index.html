@@ -373,7 +373,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 function canvasPoint(ev){const r=c.getBoundingClientRect();return {x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H}}
 c.addEventListener('pointerdown',ev=>{if(!garageOpen)return;const pt=canvasPoint(ev),scale=Math.min(1.15,W/760),tankX=W*.29,gy=ground();const p=turretParts.find(q=>q.slot===selectedSlot);if(!p)return;const px=tankX+(-hullLength()/2+hullLength()*(p.x??(.25+selectedSlot*.25)))*scale;if(Math.abs(pt.x-px)<45*scale&&pt.y>gy-110*scale&&pt.y<gy-18*scale){dragTurret=p;c.setPointerCapture(ev.pointerId)}});
-c.addEventListener('pointermove',ev=>{if(!dragTurret)return;const pt=canvasPoint(ev),scale=Math.min(1.15,W/760),tankX=W*.22;const nx=((pt.x-tankX)/scale+hullLength()/2)/hullLength();if(canPlaceX(nx,dragTurret.slot)){dragTurret.x=nx;refreshGarage()}});
+c.addEventListener('pointermove',ev=>{if(!dragTurret)return;const pt=canvasPoint(ev),scale=Math.min(1.15,W/760),tankX=W*.29;const nx=((pt.x-tankX)/scale+hullLength()/2)/hullLength();if(canPlaceX(nx,dragTurret.slot)){dragTurret.x=nx;refreshGarage()}});
 c.addEventListener('pointerup',()=>{if(dragTurret)saveGame();dragTurret=null;refreshGarage()});
 c.addEventListener('pointercancel',()=>{dragTurret=null});
 
