@@ -257,7 +257,26 @@ function drawTurret(x,y,p,scale){
  if(p.muzzle>0){ctx.globalAlpha=Math.min(1,p.muzzle/.13);ctx.fillStyle='#ffe3a0';ctx.shadowColor=sp.color;ctx.shadowBlur=18*scale;ctx.beginPath();ctx.arc((barrel+10-recoil)*scale,-9*scale,(5+p.muzzle*24)*scale,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0}
  ctx.fillStyle=era>=7?'#d9c9ff':'#b8b28e';ctx.fillRect(10*scale,-13*scale,Math.max(8,barrel-10)*scale,2*scale);
  ctx.restore();
-}function drawTank(x,y){
+}function drawFortressFacilities(len,cy,sc){
+ const f=facilityLevels,era=eraIndex,primitive=era===0,advanced=era>=7;
+ const shell=primitive?'#765333':advanced?'#344c60':era>=4?'#465448':'#66533c';
+ const trim=primitive?'#c09258':advanced?'#9ce7e4':'#c1b88d';
+ const unit=(x,w,h,kind,lv)=>{
+  if(lv<=0)return;
+  const lift=Math.min(10,Math.floor((lv-1)/3))*sc,yy=cy-h*sc-lift;
+  ctx.fillStyle=shell;ctx.fillRect(x-w*sc/2,yy,w*sc,h*sc);
+  ctx.strokeStyle=trim;ctx.lineWidth=1.6*sc;ctx.strokeRect(x-w*sc/2,yy,w*sc,h*sc);
+  if(primitive){ctx.strokeStyle='#c09258';ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(x-w*.42*sc,yy);ctx.lineTo(x,yy-8*sc);ctx.lineTo(x+w*.42*sc,yy);ctx.stroke();ctx.fillStyle='#a77a49';ctx.fillRect(x-3*sc,yy-13*sc,6*sc,13*sc)}
+  else if(era<=3){for(let n=0;n<Math.min(4,lv);n++){ctx.fillStyle=n%2?'#a58a61':'#8e7652';ctx.fillRect(x-w*.38*sc+n*w*.2*sc,yy+4*sc,4*sc,(h-8)*sc)}}
+  else if(era<=6){ctx.fillStyle='#202923';ctx.fillRect(x-w*.3*sc,yy+4*sc,w*.6*sc,h*.45*sc);ctx.fillStyle=trim;ctx.fillRect(x-w*.22*sc,yy+6*sc,Math.max(2,2+lv*.4)*sc,3*sc);ctx.fillRect(x+w*.14*sc,yy+6*sc,Math.max(2,2+lv*.4)*sc,3*sc)}
+  else{ctx.shadowColor=trim;ctx.shadowBlur=7*sc;ctx.strokeStyle=trim;ctx.lineWidth=2*sc;ctx.beginPath();ctx.arc(x,yy+h*.45*sc,Math.max(4,3+lv)*sc,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0}
+  if(kind==='works'){ctx.fillStyle=trim;ctx.fillRect(x-2*sc,yy-8*sc,4*sc,8*sc);if(primitive){ctx.globalAlpha=.35;ctx.fillStyle='#d8c1a0';ctx.beginPath();ctx.arc(x,yy-12*sc,5*sc+Math.sin(t*3)*2*sc,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}}
+  if(kind==='ammo'){for(let n=0;n<Math.min(5,1+Math.floor(lv/2));n++){ctx.fillStyle=primitive?'#a77a49':trim;ctx.fillRect(x-w*.38*sc+n*6*sc,yy+4*sc,4*sc,Math.max(5,h-8)*sc)}}
+  if(kind==='reactor'){ctx.shadowColor=trim;ctx.shadowBlur=advanced?12*sc:6*sc;ctx.fillStyle=trim;ctx.beginPath();ctx.arc(x,yy+h*.5*sc,Math.max(3,2+lv*.55)*sc,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ };
+ unit(-len*.31,38,24,'works',f.works);unit(len*.31,42,25,'ammo',f.ammo);unit(0,34,27,'reactor',f.reactor);
+}
+function drawTank(x,y){
  if(eraIndex===0){drawStoneFortress(x,y);return;}
  const scale=Math.min(1.15,W/760),length=Math.min(W*.82,hullLength()*scale),tier=chassisTier();
  ctx.save();ctx.translate(x,y);
@@ -304,6 +323,7 @@ function drawTurret(x,y,p,scale){
   ctx.shadowColor='#b58aff';ctx.shadowBlur=18*scale;ctx.fillStyle='#513b79';ctx.strokeStyle='#d5b5ff';ctx.lineWidth=2*scale;ctx.beginPath();ctx.arc(0,-142*scale,23*scale,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#e4d0ff';ctx.beginPath();ctx.arc(0,-142*scale,8*scale,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
   for(const side of [-1,1]){ctx.fillStyle='#8c69c5';ctx.fillRect(side*(length*.39)-7*scale,-82*scale,14*scale,8*scale);ctx.strokeStyle='#d5b5ff';ctx.strokeRect(side*(length*.39)-7*scale,-82*scale,14*scale,8*scale)}
  }
+ drawFortressFacilities(length,-79,scale);
  // Era crest is painted into the hull, not as a floating interface label.
  ctx.fillStyle=eraAccent;ctx.fillRect(-length*.055,-65*scale,length*.11,5*scale);ctx.fillStyle='#f0dfb6';ctx.font='bold '+Math.max(7,9*scale)+'px sans-serif';ctx.textAlign='center';ctx.fillText(String(eraIndex+1).padStart(2,'0'),0,-53*scale);
  ctx.restore();
@@ -323,6 +343,7 @@ function drawStoneFortress(x,y){
  for(let side of [-1,1]){ctx.fillStyle='#8b8370';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(side*(len*.31+k*8*sc),-55*sc-(k%2)*7*sc,9*sc,0,Math.PI*2);ctx.fill()}}
  ctx.strokeStyle='#b88b55';ctx.lineWidth=7*sc;ctx.beginPath();ctx.moveTo(-len*.22,-93*sc);ctx.lineTo(-len*.12,-151*sc);ctx.lineTo(len*.03,-93*sc);ctx.stroke();ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(-len*.12,-151*sc);ctx.lineTo(len*.12,-151*sc);ctx.stroke();ctx.fillStyle='#a99a7f';ctx.beginPath();ctx.arc(-len*.12,-153*sc,8*sc,0,Math.PI*2);ctx.fill();
  for(let i=0;i<Math.min(6,Math.floor(hullLevel/2));i++){const xx=-len*.4+i*(len*.8/5);ctx.fillStyle='#9a907a';ctx.fillRect(xx,-48*sc,24*sc,9*sc);ctx.strokeStyle='#c4b69a';ctx.strokeRect(xx,-48*sc,24*sc,9*sc)}
+ drawFortressFacilities(len,-92,sc);
  turretParts.forEach(p=>{const px=-len/2+len*(p.x??.25);drawTurretSupport(px,-92*sc,p,sc);ctx.save();ctx.translate(px,-92*sc);ctx.fillStyle='#60472e';ctx.fillRect(-17*sc,-8*sc,34*sc,12*sc);ctx.fillStyle='#9a8d75';ctx.beginPath();ctx.arc(0,-16*sc,11*sc,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d2c1a0';ctx.stroke();if(p.type==='catapult'){ctx.strokeStyle='#a77a49';ctx.lineWidth=5*sc;ctx.beginPath();ctx.moveTo(-8*sc,-17*sc);ctx.lineTo(24*sc,-43*sc);ctx.stroke()}ctx.restore()});ctx.restore();
 }
 function draw(){
@@ -408,7 +429,7 @@ function draw(){
 }function pushShot(x,y,angle,type,extra={}){
  const sp=specs[type],mode=sp.mode,lv=weaponLevel(type),velocity={stone:.58,sling:1.05,catapult:.36,machinegun:1.45,bullet:1.05,heavy:.78,siege:.72,spread:1.12,pierce:2.35,mortar:.43,flame:.52,chain:1,slow:.92,splash:.82,rocket:.88,laser:2.5,cluster:.82,acid:.72,sonic:1.12,drone:.95,mine:.28,gravity:.7,homing:.9}[mode]||1;
  const base={x,y,vx:Math.cos(angle)*W*velocity,vy:Math.sin(angle)*W*velocity,type,mode,color:sp.color,damage:damage*(1+perks.fire*.1)*sp.power*(1+(lv-1)*.16),life:mode==='flame'?.24:mode==='mine'?5:mode==='laser'?.18:5,gravity:mode==='mortar'?H*1.35:mode==='mine'?H*.95:(mode==='stone'||mode==='sling'||mode==='catapult')?H*(mode==='catapult'?1.18:.92):0,pierce:mode==='pierce'?5:mode==='laser'?7:mode==='sonic'?3:mode==='siege'?2:0,splash:sp.splash||0,burn:sp.burn||0,slow:mode==='slow'?.55:0,chain:sp.chain||0,hitIds:[],age:0,split:false,...extra};
- shots.push(base);burst(x,y,sp.color,mode==='heavy'||mode==='siege'?9:5,.48);
+ base.damage*=1+facilityLevels.reactor*.05;shots.push(base);burst(x,y,sp.color,mode==='heavy'||mode==='siege'?9:5,.48);
 }
 function fireFrom(p){
  const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=ground()-50;
@@ -486,7 +507,7 @@ function refreshUpgradeCosts(){
  const panel=document.getElementById('upgradePanel');if(panel){const labels=panel.querySelectorAll('.module small');if(labels[0])labels[0].textContent='요새 포대 추가 · 화력 +6 · 단계 '+upgradeLevels.gun+'/30';if(labels[1])labels[1].textContent='방벽 장갑층 추가 · 방어 +8 · 단계 '+upgradeLevels.plate+'/30';if(labels[2])labels[2].textContent='동력 설비 확장 · 출력 +15 · 단계 '+upgradeLevels.motor+'/30'}
 }
 function facilityCost(k){const base={works:80,ammo:100,reactor:120}[k],lv=facilityLevels[k]||0;return Math.floor(base+lv*lv*34+lv*55+eraIndex*18)}
-function refreshFacilities(){const defs=[['works','전투 중 스크랩 '+(1+facilityLevels.works*.8).toFixed(1)+'/초'],['ammo','재장전 속도 +'+(facilityLevels.ammo*4)+'%'],['reactor','요새 화력 +'+(facilityLevels.reactor*5)+'%']];defs.forEach(([k,desc])=>{const b=document.getElementById(k),d=document.getElementById(k+'Desc');if(b){b.textContent=facilityLevels[k]>=(k==='works'?20:10)?'MAX':facilityCost(k)+' SCRAP';b.disabled=facilityLevels[k]>=(k==='works'?20:10)||scrap<facilityCost(k)}if(d)d.textContent=desc})}
+function refreshFacilities(){const names=[['채석장','목재 공방','주조 작업장','공성 병기 공방','증기 생산소','탄약 공장','군수 자동화 공장','나노소재 제조소','물질 합성 플랜트'],['돌 탄약 적치장','화살·투석 보급소','철제 탄약고','공성 탄약고','포탄 저장고','탄약 보급고','유도탄 벙커','스마트 탄약고','양자 탄약 저장고'],['화톳불 동력핵','청동 화로','용광로','대형 화덕','증기 동력실','발전기실','출력 반응로','핵융합로','영점 에너지 코어']];const defs=[['works',names[0][eraIndex]+' · '+(1+facilityLevels.works*.8).toFixed(1)+'/초'],['ammo',names[1][eraIndex]+' · 재장전 +'+(facilityLevels.ammo*4)+'%'],['reactor',names[2][eraIndex]+' · 화력 +'+(facilityLevels.reactor*5)+'%']];defs.forEach(([k,desc])=>{const b=document.getElementById(k),d=document.getElementById(k+'Desc');if(b){b.textContent=facilityLevels[k]>=(k==='works'?20:10)?'MAX':facilityCost(k)+' SCRAP';b.disabled=facilityLevels[k]>=(k==='works'?20:10)||scrap<facilityCost(k)}if(d)d.textContent=desc})}
 function upgradeFacility(k){const max=k==='works'?20:10;if(facilityLevels[k]>=max)return;const cost=facilityCost(k);if(scrap<cost)return;buy(cost,()=>{facilityLevels[k]++;refreshFacilities();document.getElementById('garageMsg').textContent={works:'생산 작업장 증설 완료',ammo:'탄약 보급고 확장 완료',reactor:'동력 반응로 출력 상승'}[k]})}
 function buy(cost,fn){if(scrap<cost)return; scrap-=cost;fn();refreshGarage();refreshUpgradeCosts();document.getElementById('scrap').textContent=scrap;saveGame()}
 const SAVE_KEY='steel-frontier-save-v1';
