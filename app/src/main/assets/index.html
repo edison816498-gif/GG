@@ -171,6 +171,17 @@ function drawTurretSupport(x,y,p,scale){
  }
  ctx.restore();
 }
+function drawAimArc(x,y,p,scale){
+ const arc=weaponAimArc(specs[p.type],p),a0=arc.min,a1=arc.max;
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle='#f2c45e';ctx.fillStyle='rgba(242,196,94,.10)';ctx.lineWidth=1.5*scale;
+ ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,76*scale,a0,a1);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.setLineDash([4*scale,4*scale]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a0)*76*scale,Math.sin(a0)*76*scale);ctx.moveTo(0,0);ctx.lineTo(Math.cos(a1)*76*scale,Math.sin(a1)*76*scale);ctx.stroke();ctx.setLineDash([]);
+ ctx.restore();
+}
+function turnAngle(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from));}
+function turretTurnRate(mode){
+ return ({flame:2.7,machinegun:2.15,bullet:1.9,spread:1.75,heavy:1.05,siege:.78,mortar:.72,catapult:.62,laser:2.35,pierce:1.45,rocket:1.35,homing:1.65,drone:1.8,cluster:1.15,stone:.95,sling:1.45,flak:1.6,chain:1.5,sonic:1.35})[mode]||1.4;
+}
 function drawTurret(x,y,p,scale){
  const sp=specs[p.type],mode=sp.mode,era=Math.min(8,eraIndex),recoil=p.recoil||0;
  ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);
@@ -331,7 +342,7 @@ function drawTank(x,y){
  // Era crest is painted into the hull, not as a floating interface label.
  ctx.fillStyle=eraAccent;ctx.fillRect(-length*.055,-65*scale,length*.11,5*scale);ctx.fillStyle='#f0dfb6';ctx.font='bold '+Math.max(7,9*scale)+'px sans-serif';ctx.textAlign='center';ctx.fillText(String(eraIndex+1).padStart(2,'0'),0,-53*scale);
  ctx.restore();
- turretParts.forEach(p=>{const px=-length/2+length*(p.x??(.16+p.slot*.136));drawTurretSupport(px,-91*scale,p,scale);drawTurret(px,-91*scale,p,scale);if(garageOpen&&p.slot===selectedSlot){ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*scale;ctx.strokeRect(px-25*scale,-129*scale,52*scale,42*scale)}});
+ turretParts.forEach(p=>{const px=-length/2+length*(p.x??(.16+p.slot*.136));drawTurretSupport(px,-91*scale,p,scale);drawTurret(px,-91*scale,p,scale);if(garageOpen&&p.slot===selectedSlot){drawAimArc(px,-91*scale,p,scale);ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*scale;ctx.strokeRect(px-25*scale,-129*scale,52*scale,42*scale)}});
  ctx.strokeStyle='#c9bd8d';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-length*.42,-82*scale);ctx.lineTo(-length*.42,-116*scale);ctx.moveTo(-length*.42-10*scale,-116*scale);ctx.lineTo(-length*.42+10*scale,-116*scale);ctx.stroke();ctx.fillStyle='#d7a35b';ctx.shadowColor='#e7b45d';ctx.shadowBlur=10*scale;ctx.fillRect(length*.46,-51*scale,7*scale,6*scale);ctx.fillRect(-length*.47,-51*scale,7*scale,6*scale);ctx.shadowBlur=0;
  const glint=(t*35)%(length*.4);ctx.fillStyle='#b3a77a';ctx.fillRect(-length*.2+glint,-23*scale,12*scale,2*scale);
  ctx.restore();
@@ -513,10 +524,10 @@ function selectAutoTarget(sp,originX,originY,owner){
  }
  return best;
 }
-function fireFrom(p){
- const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=ground()-50;
- const target=selectAutoTarget(sp,x,y,p);if(!target)return;p.lastTarget=target;
- const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;p.angle=angle;p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
+function fireFrom(p,dt=1/60){
+ const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return false;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=ground()-50;
+ const target=selectAutoTarget(sp,x,y,p);if(!target)return false;p.lastTarget=target;
+ const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;const diff=turnAngle(p.angle||0,angle);p.targetAngle=angle;p.angle=(p.angle||0)+Math.sign(diff)*Math.min(Math.abs(diff),turretTurnRate(sp.mode)*dt*speed);if(Math.abs(diff)>.075)return false;p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
  switch(sp.mode){
  case 'stone':fire(angle,{gravity:H*.92,life:2.8,damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
  case 'sling':for(let i=0;i<2;i++)fire(angle+(i?-.035:.035),{gravity:H*.72,life:2.1,damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
@@ -543,6 +554,7 @@ function fireFrom(p){
  case 'gravity':fire(angle,{homing:true,splash:sp.splash,gravityField:true,life:4});break;
  default:fire(angle,{homing:sp.mode==='homing'});
  }
+ return true;
 }
 function damageEnemy(e,amount,s={}){const guarded=e.kind!=='heavy'&&enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<92),dealt=amount*(e.kind==='heavy'?.76:guarded?.88:1);e.hp-=dealt;e.flash=.09;if(e.kind==='scout'&&Math.random()<.22){e.dodgeFlash=.22;e.x=Math.min(W+60,e.x+9);burst(e.x,e.y-18,'#d9d6a4',3,.28)}if(Math.random()<.35)burst(e.x,e.y-18,s.color||'#e7d49a',3,.35);if(s.burn&&s.mode!=='acid'){e.burning=Math.max(e.burning||0,s.burn);e.burnDamage=Math.max(e.burnDamage||0,(s.damage||amount)*.22)}if(s.slow)e.slowed=Math.max(e.slowed||0,2.5);if(s.gravityField)e.pulled=1.2}
 function resolveShot(s,e){
@@ -562,7 +574,7 @@ function resolveShot(s,e){
 
 
 function update(dt){if(paused||gameState!=='battle')return;facilityTick+=dt*speed;if(defenseLevels.flak>0)defenseTick+=dt*speed;if(defenseLevels.repair>0)hp=Math.min(maxHull(),hp+defenseLevels.repair*.35*dt*speed);if(defenseLevels.shield>0)shieldCharge=Math.min(defenseLevels.shield*12,shieldCharge+defenseLevels.shield*1.5*dt*speed);if(defenseLevels.flak>0&&defenseTick>=1.35){defenseTick-=1.35;const shell=hostileShots.sort((a,b)=>a.life-b.life)[0];if(shell){shell.life=0;shell.intercepted=true;burst(shell.x,shell.y,'#e9bd68',10,.65)}else{const target=enemies.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x)[0];if(target){damageEnemy(target,Math.max(1,damage*.65*defenseLevels.flak),{color:'#e9bd68'});burst(target.x,target.y,'#e9bd68',5,.45)}}}if(facilityTick>=1){const ticks=Math.floor(facilityTick);facilityTick-=ticks;scrap+=ticks*(1+facilityLevels.works*.8)*(1+eraIndex*.12);const scr=document.getElementById('scrap');if(scr)scr.textContent=Math.floor(scrap);if(ticks>0&&facilityLevels.works)saveGame();refreshDefense()}hostileShots.forEach(s=>{if(s.intercepted)return;s.life-=dt*speed;const q=1-Math.max(0,s.life)/s.maxLife;s.x=s.sx+(s.tx-s.sx)*q;s.y=s.sy+(s.ty-s.sy)*q+Math.sin(q*Math.PI)*-65;if(s.life<=0){const raw=Math.max(1,Math.ceil(s.damage*100/(100+armor)*(1-Math.min(.45,defenseLevels.wall*.03)))),absorbed=Math.min(shieldCharge,raw);shieldCharge-=absorbed;hp=Math.max(0,hp-(raw-absorbed));explosion(s.tx,s.ty,true);burst(s.tx,s.ty,'#d58a55',12,.8)}});hostileShots=hostileShots.filter(s=>s.life>0);particles.forEach(p=>{p.x+=p.vx*dt*speed;p.y+=p.vy*dt*speed;p.vy+=p.gravity*dt*speed;p.life-=dt*speed});particles=particles.filter(p=>p.life>0);t+=dt*speed;const waveNow=Math.floor(t/30)+1;if(waveNow>=nextEraBossWave&&bossWaveSpawned<nextEraBossWave&&!enemies.some(e=>e.eraBoss&&e.hp>0)){bossWaveSpawned=nextEraBossWave;spawnWarEngine()}spawn-=dt*speed;if(spawn<=0){enemy();spawn=Math.max(.8,2.6-wave*.04)}if(t>=nextFortressAt&&!enemies.some(e=>e.kind==='fortress'))spawnFortress();
- turretParts.forEach(p=>{p.cd=(p.cd||0)-dt*speed;p.recoil=Math.max(0,(p.recoil||0)-dt*42);p.muzzle=Math.max(0,(p.muzzle||0)-dt);if(p.cd<=0){fireFrom(p,dt);p.cd=(specs[p.type].cool/(1+(weaponLevel(p.type)-1)*.055+facilityLevels.ammo*.04+facilityLevels.reactor*.015))/(Math.max(.55,mobility()/100))}});
+ turretParts.forEach(p=>{p.cd=(p.cd||0)-dt*speed;p.recoil=Math.max(0,(p.recoil||0)-dt*42);p.muzzle=Math.max(0,(p.muzzle||0)-dt);if(p.cd<=0){if(fireFrom(p,dt))p.cd=(specs[p.type].cool/(1+(weaponLevel(p.type)-1)*.055+facilityLevels.ammo*.04+facilityLevels.reactor*.015))/(Math.max(.55,mobility()/100));else p.cd=0.035}});
  shots.forEach(s=>{
   s.age=(s.age||0)+dt*speed;
   if(s.homing){const target=enemies.filter(e=>e.hp>0&&!s.hitIds.includes(e)).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(target){const a=Math.atan2(target.y-s.y,target.x-s.x),v=Math.hypot(s.vx,s.vy),turn=s.drone ? .16 : .105;s.vx+=(Math.cos(a)*v-s.vx)*turn;s.vy+=(Math.sin(a)*v-s.vy)*turn}}
