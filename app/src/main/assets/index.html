@@ -118,6 +118,56 @@ function spawnWarEngine(){
  document.getElementById('garageMsg').textContent='시대 보스 출현: '+era.boss+' · 격파하면 다음 시대로 진입합니다.';
 }
 let spawn=0;
+function drawTurretSupport(x,y,p,scale){
+ const sp=specs[p.type],mode=sp.mode,lv=weaponLevel(p.type),era=Math.min(8,eraIndex);
+ const heavy=['siege','railgun','mortar','rocket','cluster','homing'].includes(mode);
+ const ammo=['rocket','cluster','homing','drone'].includes(mode);
+ const energy=['laser','tesla','gravity','plasma','railgun'].includes(mode);
+ ctx.save();ctx.translate(x,y);
+ // Reinforced turret ring and layered armor apron grow with weapon level.
+ const ringW=(heavy?54:46)*scale+(lv-1)*2*scale;
+ ctx.fillStyle=era>=7?'#25213b':era>=5?'#202b2d':era===0?'#4b3524':'#293126';
+ ctx.fillRect(-ringW/2,-8*scale,ringW,13*scale);
+ ctx.strokeStyle=era>=7?'#c3a5f0':era>=5?'#aab8ae':era===0?'#bd925a':'#b4ad83';
+ ctx.lineWidth=(2+Math.min(2,lv-1)*.5)*scale;
+ ctx.strokeRect(-ringW/2,-8*scale,ringW,13*scale);
+ // Ammo feed / ready rack, visibly attached to the turret instead of floating.
+ if(ammo){
+  const boxW=(mode==='cluster'?35:mode==='drone'?32:25)*scale;
+  ctx.fillStyle=era>=7?'#343052':'#35443a';ctx.fillRect(-boxW/2,5*scale,boxW,13*scale);
+  ctx.strokeStyle=era>=7?'#c8a9f2':'#b6b99a';ctx.lineWidth=1.5*scale;ctx.strokeRect(-boxW/2,5*scale,boxW,13*scale);
+  const cells=mode==='cluster'?4:mode==='drone'?2:3;
+  for(let i=0;i<cells;i++){const xx=(-boxW/2+4*scale)+i*(boxW-8*scale)/cells;ctx.fillStyle='#111a16';ctx.fillRect(xx,8*scale,4*scale,7*scale);ctx.fillStyle='#c9b77c';ctx.fillRect(xx,7*scale,4*scale,2*scale)}
+  ctx.strokeStyle='#9da68d';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-boxW*.38,5*scale);ctx.lineTo(-boxW*.3,-3*scale);ctx.moveTo(boxW*.38,5*scale);ctx.lineTo(boxW*.3,-3*scale);ctx.stroke();
+ }else if(mode==='rapid'||mode==='bullet'||mode==='flak'){
+  // Side ammunition bin and feed belt for rapid-fire cannon.
+  ctx.fillStyle='#394638';ctx.fillRect(-ringW*.46,1*scale,13*scale,12*scale);
+  ctx.strokeStyle='#c0b58c';ctx.lineWidth=1*scale;ctx.strokeRect(-ringW*.46,1*scale,13*scale,12*scale);
+  ctx.strokeStyle='#b9a56f';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-ringW*.35,2*scale);ctx.quadraticCurveTo(-ringW*.12,-5*scale,2*scale,-5*scale);ctx.stroke();
+ }else if(heavy){
+  // Heavy siege breech, recoil cylinders and paired support arms.
+  ctx.fillStyle='#303a30';ctx.fillRect(-11*scale,2*scale,22*scale,13*scale);
+  ctx.fillStyle='#8b927b';ctx.fillRect(-15*scale,4*scale,5*scale,10*scale);ctx.fillRect(10*scale,4*scale,5*scale,10*scale);
+  ctx.strokeStyle='#c3b78c';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-15*scale,8*scale);ctx.lineTo(-24*scale,15*scale);ctx.moveTo(15*scale,8*scale);ctx.lineTo(24*scale,15*scale);ctx.stroke();
+ }
+ // Energy weapons get a cable/conduit linking their housing to the fortress deck.
+ if(energy){
+  ctx.strokeStyle=sp.color;ctx.lineWidth=2.5*scale;ctx.shadowColor=sp.color;ctx.shadowBlur=6*scale;
+  ctx.beginPath();ctx.moveTo(-ringW*.34,9*scale);ctx.bezierCurveTo(-ringW*.55,17*scale,-ringW*.2,20*scale,-ringW*.12,22*scale);ctx.moveTo(ringW*.34,9*scale);ctx.bezierCurveTo(ringW*.55,17*scale,ringW*.2,20*scale,ringW*.12,22*scale);ctx.stroke();ctx.shadowBlur=0;
+ }
+ // Upgrade tiers add visible armor cheeks and maintenance bolts.
+ for(let side of [-1,1]){
+  ctx.fillStyle=era>=7?'#6e5b9b':era>=5?'#53645e':era===0?'#806044':'#657052';
+  ctx.fillRect(side*(ringW/2-4*scale)-3*scale,-5*scale,7*scale,10*scale);
+  ctx.fillStyle=era>=7?'#ead7ff':'#d7c99d';
+  for(let n=0;n<Math.min(3,lv);n++){ctx.beginPath();ctx.arc(side*(ringW/2-1*scale),(-3+n*3)*scale,1.1*scale,0,Math.PI*2);ctx.fill()}
+ }
+ if(lv>=4){
+  ctx.strokeStyle=era>=7?'#c5a6f4':'#d2c49a';ctx.lineWidth=2*scale;
+  ctx.beginPath();ctx.moveTo(-ringW*.32,-10*scale);ctx.lineTo(-ringW*.32,-15*scale);ctx.lineTo(ringW*.32,-15*scale);ctx.lineTo(ringW*.32,-10*scale);ctx.stroke();
+ }
+ ctx.restore();
+}
 function drawTurret(x,y,p,scale){
  const sp=specs[p.type],mode=sp.mode,era=Math.min(8,eraIndex),recoil=p.recoil||0;
  ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);
@@ -254,7 +304,7 @@ function drawTurret(x,y,p,scale){
  // Era crest is painted into the hull, not as a floating interface label.
  ctx.fillStyle=eraAccent;ctx.fillRect(-length*.055,-65*scale,length*.11,5*scale);ctx.fillStyle='#f0dfb6';ctx.font='bold '+Math.max(7,9*scale)+'px sans-serif';ctx.textAlign='center';ctx.fillText(String(eraIndex+1).padStart(2,'0'),0,-53*scale);
  ctx.restore();
- turretParts.forEach(p=>{const px=-length/2+length*(p.x??(.16+p.slot*.136));drawTurret(px,-91*scale,p,scale);if(garageOpen&&p.slot===selectedSlot){ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*scale;ctx.strokeRect(px-25*scale,-129*scale,52*scale,42*scale)}});
+ turretParts.forEach(p=>{const px=-length/2+length*(p.x??(.16+p.slot*.136));drawTurretSupport(px,-91*scale,p,scale);drawTurret(px,-91*scale,p,scale);if(garageOpen&&p.slot===selectedSlot){ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*scale;ctx.strokeRect(px-25*scale,-129*scale,52*scale,42*scale)}});
  ctx.strokeStyle='#c9bd8d';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-length*.42,-82*scale);ctx.lineTo(-length*.42,-116*scale);ctx.moveTo(-length*.42-10*scale,-116*scale);ctx.lineTo(-length*.42+10*scale,-116*scale);ctx.stroke();ctx.fillStyle='#d7a35b';ctx.shadowColor='#e7b45d';ctx.shadowBlur=10*scale;ctx.fillRect(length*.46,-51*scale,7*scale,6*scale);ctx.fillRect(-length*.47,-51*scale,7*scale,6*scale);ctx.shadowBlur=0;
  const glint=(t*35)%(length*.4);ctx.fillStyle='#b3a77a';ctx.fillRect(-length*.2+glint,-23*scale,12*scale,2*scale);
  ctx.restore();
@@ -270,7 +320,7 @@ function drawStoneFortress(x,y){
  for(let side of [-1,1]){ctx.fillStyle='#8b8370';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(side*(len*.31+k*8*sc),-55*sc-(k%2)*7*sc,9*sc,0,Math.PI*2);ctx.fill()}}
  ctx.strokeStyle='#b88b55';ctx.lineWidth=7*sc;ctx.beginPath();ctx.moveTo(-len*.22,-93*sc);ctx.lineTo(-len*.12,-151*sc);ctx.lineTo(len*.03,-93*sc);ctx.stroke();ctx.lineWidth=3*sc;ctx.beginPath();ctx.moveTo(-len*.12,-151*sc);ctx.lineTo(len*.12,-151*sc);ctx.stroke();ctx.fillStyle='#a99a7f';ctx.beginPath();ctx.arc(-len*.12,-153*sc,8*sc,0,Math.PI*2);ctx.fill();
  for(let i=0;i<Math.min(6,Math.floor(hullLevel/2));i++){const xx=-len*.4+i*(len*.8/5);ctx.fillStyle='#9a907a';ctx.fillRect(xx,-48*sc,24*sc,9*sc);ctx.strokeStyle='#c4b69a';ctx.strokeRect(xx,-48*sc,24*sc,9*sc)}
- turretParts.forEach(p=>{const px=-len/2+len*(p.x??.25);ctx.save();ctx.translate(px,-92*sc);ctx.fillStyle='#60472e';ctx.fillRect(-17*sc,-8*sc,34*sc,12*sc);ctx.fillStyle='#9a8d75';ctx.beginPath();ctx.arc(0,-16*sc,11*sc,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d2c1a0';ctx.stroke();if(p.type==='catapult'){ctx.strokeStyle='#a77a49';ctx.lineWidth=5*sc;ctx.beginPath();ctx.moveTo(-8*sc,-17*sc);ctx.lineTo(24*sc,-43*sc);ctx.stroke()}ctx.restore()});ctx.restore();
+ turretParts.forEach(p=>{const px=-len/2+len*(p.x??.25);drawTurretSupport(px,-92*sc,p,sc);ctx.save();ctx.translate(px,-92*sc);ctx.fillStyle='#60472e';ctx.fillRect(-17*sc,-8*sc,34*sc,12*sc);ctx.fillStyle='#9a8d75';ctx.beginPath();ctx.arc(0,-16*sc,11*sc,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d2c1a0';ctx.stroke();if(p.type==='catapult'){ctx.strokeStyle='#a77a49';ctx.lineWidth=5*sc;ctx.beginPath();ctx.moveTo(-8*sc,-17*sc);ctx.lineTo(24*sc,-43*sc);ctx.stroke()}ctx.restore()});ctx.restore();
 }
 function draw(){
  ctx.clearRect(0,0,W,H);const gy=ground();
