@@ -12,7 +12,7 @@
 </aside></main>
 <footer class="bottom"><span>차고에서 모듈을 증축하십시오. 중량이 늘면 기동성이 감소합니다.</span><div class="actions"><button id="pause">일시정지</button><button id="boost">배속 ×2</button></div></footer></div>
 <script>
-const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,selectedSlot=0,shots=[],enemies=[],turretParts=[{type:'light',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,dragTurret=null,gameState='menu',nextFortressAt=90,fortressKills=0,runEarnedPerks=0,perkPoints=0,bestWave=1,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['light','heavy','missile'];
+const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,upgradeLevels={gun:0,plate:0,motor:0},selectedSlot=0,shots=[],enemies=[],turretParts=[{type:'light',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,dragTurret=null,gameState='menu',nextFortressAt=90,fortressKills=0,runEarnedPerks=0,perkPoints=0,bestWave=1,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['light','heavy','missile'];
 const specs={
  light:{name:'기관포',weight:20,power:.65,cool:1.05,color:'#858c69',desc:'빠른 연사 · 경장갑 제압',mode:'bullet'},
  heavy:{name:'중전차포',weight:38,power:1.5,cool:1.8,color:'#9a8965',desc:'느린 장전 · 강력한 직격',mode:'bullet'},
@@ -156,13 +156,19 @@ function update(dt){if(paused||gameState!=='battle')return;t+=dt*speed;spawn-=dt
  for(const s of shots){if(s.life<=0)continue;const hit=enemies.find(e=>e.hp>0&&!s.hitIds.includes(e)&&Math.abs(e.x-s.x)<(e.kind==='fortress'?82:29)+(s.mode==='sonic'?30:0)&&Math.abs(e.y-s.y)<(e.kind==='fortress'?85:36)+(s.mode==='sonic'?25:0));if(hit)resolveShot(s,hit)}
  shots=shots.filter(s=>s.life>0&&s.x<W+130&&s.x>-50&&s.y>-100&&s.y<H+100);
  for(const e of enemies.filter(e=>e.hp<=0)){if(e.rewarded)continue;e.rewarded=true;if(e.kind==='fortress'){scrap+=(120+wave*8)*(1+perks.scrap*.1);fortressKills++;runEarnedPerks+=2;nextFortressAt=t+90}else scrap+=(e.kind==='heavy'?16:8)*(1+perks.scrap*.1);const oldLevel=level;level=Math.floor(scrap/100)+1;if(level!==oldLevel)refreshGarage();saveGame()}
- enemies=enemies.filter(e=>e.hp>0&&e.x>-110);wave=Math.floor(t/30)+1;bestWave=Math.max(bestWave,wave);document.getElementById('scrap').textContent=Math.floor(scrap);document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;document.getElementById('hp').textContent=hp;document.getElementById('hp').parentElement.style.color=hp<35?'#ff755e':'#e8e6d8';if(hp<=0)endRun()}
+ enemies=enemies.filter(e=>e.hp>0&&e.x>-110);wave=Math.floor(t/30)+1;bestWave=Math.max(bestWave,wave);document.getElementById('scrap').textContent=Math.floor(scrap);refreshUpgradeCosts();document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;document.getElementById('hp').textContent=hp;document.getElementById('hp').parentElement.style.color=hp<35?'#ff755e':'#e8e6d8';if(hp<=0)endRun()}
 function loop(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-function buy(cost,fn){if(scrap<cost)return; scrap-=cost;fn();refreshGarage();document.getElementById('scrap').textContent=scrap;saveGame()}
+function upgradeCost(kind){const lv=upgradeLevels[kind]||0;const base={gun:25,plate:20,motor:30}[kind];const step={gun:15,plate:13,motor:18}[kind];return Math.floor(base+lv*step+lv*lv*2)}
+function refreshUpgradeCosts(){
+ const rows=[['gun','주포 강화','화력 +6','gun'],['plate','장갑 증설','방어 +8','plate'],['motor','엔진 튜닝','출력 +15','motor']];
+ rows.forEach(([kind])=>{const b=document.getElementById(kind);if(!b)return;const lv=upgradeLevels[kind]||0;b.textContent=lv>=30?'MAX':upgradeCost(kind)+' SCRAP';b.disabled=lv>=30||scrap<upgradeCost(kind)});
+ const panel=document.getElementById('upgradePanel');if(panel){const labels=panel.querySelectorAll('.module small');if(labels[0])labels[0].textContent='화력 +6 · 단계 '+upgradeLevels.gun+'/30';if(labels[1])labels[1].textContent='방어 +8 · 단계 '+upgradeLevels.plate+'/30';if(labels[2])labels[2].textContent='출력 +15 · 단계 '+upgradeLevels.motor+'/30'}
+}
+function buy(cost,fn){if(scrap<cost)return; scrap-=cost;fn();refreshGarage();refreshUpgradeCosts();document.getElementById('scrap').textContent=scrap;saveGame()}
 const SAVE_KEY='steel-frontier-save-v1';
 function saveGame(){
  try{
-  const data={version:1,scrap,wave,level,hp,damage,armor,engine,baseWeight,hullLevel,armorKits,engineKits,selectedSlot,speed,t,turretParts};
+  const data={version:1,scrap,wave,level,hp,damage,armor,engine,baseWeight,hullLevel,armorKits,engineKits,upgradeLevels,selectedSlot,speed,t,turretParts};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));
   const msg=document.getElementById('garageMsg');if(msg)msg.textContent='설계 및 성장 데이터 저장 완료 · 자동 저장 중';
  }catch(err){console.warn('Save failed',err)}
@@ -175,6 +181,7 @@ function loadGame(){
   for(const k of numericKeys)if(!Number.isFinite(d[k]))return;
   scrap=d.scrap;wave=d.wave;level=d.level;hp=d.hp;damage=d.damage;armor=d.armor;engine=d.engine;
   baseWeight=d.baseWeight;hullLevel=d.hullLevel;armorKits=d.armorKits;engineKits=d.engineKits;
+  upgradeLevels={gun:Math.max(0,Math.floor(Number(d.upgradeLevels?.gun??((damage-18)/6))||0)),plate:Math.max(0,Math.floor(Number(d.upgradeLevels?.plate??((armor-20-armorKits*18)/8))||0)),motor:Math.max(0,Math.floor(Number(d.upgradeLevels?.motor??((engine-100-engineKits*8)/15))||0))};
   selectedSlot=Math.max(0,Math.min(5,Math.floor(d.selectedSlot)));speed=d.speed===2?2:1;t=Math.max(0,d.t);
   if(Array.isArray(d.turretParts))turretParts=d.turretParts.filter(p=>p&&specs[p.type]&&Number.isFinite(p.slot)&&p.slot>=0&&p.slot<=5).map(p=>({...p,cd:0,angle:Number.isFinite(p.angle)?p.angle:0}));
   document.getElementById('scrap').textContent=scrap;
@@ -223,9 +230,9 @@ document.getElementById('weaponParts').addEventListener('click',ev=>{const b=ev.
 document.getElementById('hull').onclick=()=>buy(50,()=>{hullLevel++;document.getElementById('hull').textContent=(50+hullLevel*35)+' SCRAP';refreshGarage()});
 document.getElementById('armorKit').onclick=()=>buy(35,()=>{armorKits++;armor+=18;hp=Math.min(100,hp+10);document.getElementById('armorKit').textContent=(35+armorKits*20)+' SCRAP'});
 document.getElementById('engineKit').onclick=()=>buy(45,()=>{engineKits++;engine+=8;document.getElementById('engineKit').textContent=(45+engineKits*25)+' SCRAP'});
-document.getElementById('gun').onclick=()=>buy(25,()=>{damage+=6;document.getElementById('dmg').textContent=damage;document.getElementById('dbar').style.width=Math.min(100,damage)+'%'});
-document.getElementById('plate').onclick=()=>buy(20,()=>{armor+=8;hp=Math.min(100,hp+8);document.getElementById('armor').textContent=armor;document.getElementById('abar').style.width=Math.min(100,armor)+'%'});
-document.getElementById('motor').onclick=()=>buy(30,()=>{engine+=15;refreshGarage()});
+document.getElementById('gun').onclick=()=>buy(upgradeCost('gun'),()=>{upgradeLevels.gun++;damage+=6;document.getElementById('dmg').textContent=damage;document.getElementById('dbar').style.width=Math.min(100,damage)+'%'});
+document.getElementById('plate').onclick=()=>buy(upgradeCost('plate'),()=>{upgradeLevels.plate++;armor+=8;hp=Math.min(maxHull(),hp+8);document.getElementById('armor').textContent=armor;document.getElementById('abar').style.width=Math.min(100,armor)+'%'});
+document.getElementById('motor').onclick=()=>buy(upgradeCost('motor'),()=>{upgradeLevels.motor++;engine+=15;refreshGarage()});
 document.getElementById('pause').onclick=e=>{if(gameState!=='battle')return;paused=!paused;e.target.textContent=paused?'계속':'일시정지';saveGame()};
 document.getElementById('boost').onclick=e=>{if(gameState!=='battle')return;speed=speed===1?2:1;e.target.textContent=speed===1?'배속 ×2':'배속 ×1';const s=document.getElementById('speed');if(s)s.textContent='×'+speed;saveGame()};
 function saveMeta(){try{localStorage.setItem('steel-frontier-meta-v1',JSON.stringify({perkPoints,bestWave,perks,unlockedWeapons}))}catch(e){console.warn('Meta save failed',e)}}
@@ -238,7 +245,7 @@ function openPerkScreen(){if(gameState==='battle')return;showRunScreen('perks');
 function startRun(){gameState='battle';paused=false;t=0;wave=1;hp=maxHull();scrap=0;level=1;shots=[];enemies=[];spawn=0;nextFortressAt=90;fortressKills=0;runEarnedPerks=0;speed=1;document.getElementById('boost').textContent='배속 ×2';document.getElementById('speed').textContent='×1';document.getElementById('screenTitle').textContent='무한 요새 공성전';document.getElementById('modeTag').innerHTML='ENDLESS FORTRESS SIEGE <b id="speed">×1</b>';document.getElementById('hp').textContent=hp;document.getElementById('scrap').textContent=scrap;document.getElementById('wave').textContent=wave;document.getElementById('level').textContent=level;showRunScreen('');refreshGarage();saveGame()}
 function endRun(){if(gameState!=='battle')return;gameState='death';paused=true;const earned=Math.max(1,Math.floor(wave/5)+runEarnedPerks);perkPoints+=earned;document.getElementById('deathSummary').textContent='최종 웨이브 '+wave+' · 적 요새 격파 '+fortressKills+'기';document.getElementById('earnedPerks').textContent=earned;document.getElementById('deathPerkTotal').textContent=perkPoints;bestWave=Math.max(bestWave,wave);saveMeta();saveGame();showRunScreen('death')}
 document.getElementById('openPerks').onclick=openPerkScreen;document.getElementById('deathPerk').onclick=openPerkScreen;document.getElementById('perkBack').onclick=()=>showRunScreen(gameState==='death'?'death':'menu');document.getElementById('startRun').onclick=startRun;document.getElementById('retryRun').onclick=startRun;
-loadMeta();loadGame();refreshGarage();hp=maxHull();renderPerks();renderWeaponParts();document.getElementById('perkPoints').textContent=perkPoints;document.getElementById('bestWave').textContent=bestWave;showRunScreen('menu');gameState='menu';paused=true;
+loadMeta();loadGame();refreshGarage();refreshUpgradeCosts();hp=maxHull();renderPerks();renderWeaponParts();document.getElementById('perkPoints').textContent=perkPoints;document.getElementById('bestWave').textContent=bestWave;showRunScreen('menu');gameState='menu';paused=true;
 setInterval(()=>{if(gameState==='battle')saveGame();saveMeta()},5000);
 window.addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame()});
