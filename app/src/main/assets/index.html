@@ -612,8 +612,10 @@ function selectAutoTarget(sp,originX,originY,owner){
   }
   if(e.hp<Math.max(12,e.max*.22))score+=7;
   if(owner&&owner.lastTarget===e)score+=9;
-  const assigned=turretParts.reduce((n,p)=>n+(p!==owner&&p.lastTarget===e&&(p.cd||0)>0?1:0),0);
-  score-=assigned*27;
+  // Target leases keep nearby turrets from repeatedly stealing the same target.
+  const assigned=turretParts.reduce((n,p)=>n+(p!==owner&&p.lastTarget===e&&(p.targetHold||0)>0?1:0),0);
+  score-=assigned*34;
+  if(owner&&owner.lastTarget===e&&(owner.targetHold||0)>0)score+=13;
   if(score>bestScore){bestScore=score;best=e}
  }
  return best;
@@ -628,7 +630,8 @@ function ballisticSolution(x,y,target,mode){
 }
 function fireFrom(p,dt=1/60){
  const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return false;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*turretX(p))*scale,y=ground()+turretMountY(p,scale)+3*scale;
- const target=selectAutoTarget(sp,x,y,p);if(!target)return false;p.lastTarget=target;
+ p.targetHold=Math.max(0,(p.targetHold||0)-dt*speed);
+ const target=selectAutoTarget(sp,x,y,p);if(!target){p.lastTarget=null;p.targetHold=0;return false}p.lastTarget=target;p.targetHold=1.35;
  const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;const diff=turnAngle(p.angle||0,angle);p.targetAngle=angle;p.angle=(p.angle||0)+Math.sign(diff)*Math.min(Math.abs(diff),turretTurnRate(sp.mode)*dt*speed);if(Math.abs(diff)>.075)return false;p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
  switch(sp.mode){
  case 'stone':fire(angle,{...ballisticSolution(x+12,y-5,target,'stone'),damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
@@ -851,7 +854,7 @@ function loadGame(){
   upgradeLevels={gun:Math.max(0,Math.floor(Number(d.upgradeLevels?.gun??((damage-18)/6))||0)),plate:Math.max(0,Math.floor(Number(d.upgradeLevels?.plate??((armor-20-armorKits*18)/8))||0)),motor:Math.max(0,Math.floor(Number(d.upgradeLevels?.motor??((engine-100-engineKits*8)/15))||0))};facilityLevels={works:Math.max(0,Math.min(20,Math.floor(Number(d.facilityLevels?.works)||0))),ammo:Math.max(0,Math.min(10,Math.floor(Number(d.facilityLevels?.ammo)||0))),reactor:Math.max(0,Math.min(10,Math.floor(Number(d.facilityLevels?.reactor)||0))),maintenance:Math.max(0,Math.min(10,Math.floor(Number(d.facilityLevels?.maintenance)||0)))};defenseLevels={wall:0,flak:0,shield:0,repair:0,...(d.defenseLevels||{})};for(const k of Object.keys(defenseLevels))defenseLevels[k]=Math.max(0,Math.min(10,Math.floor(Number(defenseLevels[k])||0)));shieldCharge=Math.min(defenseLevels.shield*12,Math.max(0,Number(d.shieldCharge)||0));
   if(d.playerModules&&typeof d.playerModules==="object"){for(const k of ["armor","tracks","engine"]){const q=d.playerModules[k];if(q&&Number.isFinite(q.hp)&&Number.isFinite(q.max))playerModules[k]={hp:Math.max(0,Math.min(q.max,q.hp)),max:Math.max(1,q.max),broken:!!q.broken||q.hp<=0}}if(d.playerModules.guns&&typeof d.playerModules.guns==="object"){playerModules.guns={};for(const [slot,q] of Object.entries(d.playerModules.guns)){const n=Number(slot);if(Number.isInteger(n)&&n>=0&&n<=5&&q&&Number.isFinite(q.hp)&&Number.isFinite(q.max))playerModules.guns[n]={hp:Math.max(0,Math.min(q.max,q.hp)),max:Math.max(1,q.max)}}}}
   moduleArmorGrades={armor:0,tracks:0,engine:0,...(d.moduleArmorGrades||{})};for(const k of Object.keys(moduleArmorGrades))moduleArmorGrades[k]=Math.max(0,Math.min(5,Math.floor(Number(moduleArmorGrades[k])||0)));spareTurrets=Array.isArray(d.spareTurrets)?d.spareTurrets.filter(p=>p&&specs[p.type]&&eraCanUse(p.type)).slice(0,12):[];emergencyRepairCooldown=Math.max(0,Number(d.emergencyRepairCooldown)||0);selectedSlot=Math.max(0,Math.min(5,Math.floor(d.selectedSlot)));speed=d.speed===2?2:1;t=Math.max(0,d.t);
-  if(Array.isArray(d.turretParts)){const loaded=d.turretParts.filter(p=>p&&specs[p.type]&&eraCanUse(p.type)&&unlockedWeapons.includes(p.type)&&Number.isFinite(p.slot)&&p.slot>=0&&p.slot<=5).map(p=>({...p,x:Number.isFinite(p.x)?p.x:(.16+p.slot*.136),y:Number.isFinite(p.y)?Math.max(0,Math.min(1,p.y)):.93,cd:0,angle:Number.isFinite(p.angle)?p.angle:0}));turretParts=loaded.length?loaded:[{type:ERAS[eraIndex].weapons[0],slot:0,x:.25,cd:0,angle:0}]};
+  if(Array.isArray(d.turretParts)){const loaded=d.turretParts.filter(p=>p&&specs[p.type]&&eraCanUse(p.type)&&unlockedWeapons.includes(p.type)&&Number.isFinite(p.slot)&&p.slot>=0&&p.slot<=5).map(p=>({...p,x:Number.isFinite(p.x)?p.x:(.16+p.slot*.136),y:Number.isFinite(p.y)?Math.max(0,Math.min(1,p.y)):.93,cd:0,angle:Number.isFinite(p.angle)?p.angle:0,targetHold:0,lastTarget:null}));turretParts=loaded.length?loaded:[{type:ERAS[eraIndex].weapons[0],slot:0,x:.25,cd:0,angle:0}]};
   document.getElementById('scrap').textContent=scrap;
   document.getElementById('wave').textContent=wave;
   document.getElementById('level').textContent=level;
