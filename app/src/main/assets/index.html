@@ -320,6 +320,30 @@ function drawTank(x,y){
  for(let i=0;i<Math.max(7,Math.floor(length/(27*scale)));i++){const bx=-length*.46+i*(length*.92/Math.max(6,Math.floor(length/(27*scale))-1));ctx.fillStyle=i%2?'#747d5b':'#8b8c67';ctx.fillRect(bx,-91*scale,13*scale,13*scale);ctx.fillStyle='#252e24';ctx.fillRect(bx+3*scale,-88*scale,7*scale,6*scale)}
  if(moduleArmorGrades.engine>0){ctx.fillStyle='#9b9b75';ctx.globalAlpha=.2+moduleArmorGrades.engine*.06;ctx.fillRect(-length*.18,-113*scale,length*.36,7*scale);ctx.globalAlpha=1}
  const tower=(tx,tw,th,accent)=>{const g=ctx.createLinearGradient(0,-th*scale,0,0);g.addColorStop(0,accent||'#a9a27b');g.addColorStop(.3,'#626e51');g.addColorStop(1,'#263126');ctx.fillStyle=g;ctx.fillRect(tx-tw*scale/2,-th*scale,tw*scale,th*scale);ctx.strokeStyle='#c0b58a';ctx.lineWidth=1.5*scale;ctx.strokeRect(tx-tw*scale/2,-th*scale,tw*scale,th*scale);ctx.fillStyle='#222b21';ctx.fillRect(tx-tw*scale*.38,-th*scale+10*scale,tw*scale*.76,8*scale);ctx.fillStyle='#e2b86c';ctx.shadowColor='#e2b86c';ctx.shadowBlur=8*scale;ctx.fillRect(tx-3*scale,-th*scale+12*scale,6*scale,4*scale);ctx.shadowBlur=0;ctx.fillStyle='#b7ad80';ctx.fillRect(tx-tw*scale*.58,-th*scale-5*scale,tw*scale*1.16,7*scale);for(let k=-1;k<=1;k++){ctx.fillStyle='#4b5740';ctx.fillRect(tx+k*tw*scale*.25-3*scale,-th*scale-10*scale,6*scale,8*scale)}};
+ // Chassis-tier structural silhouette: the platform grows into a layered mobile fortress.
+ if(tier>=2){
+  const deckY=-86*scale,deckH=12*scale;
+  ctx.fillStyle='#354332';ctx.strokeStyle='#c4b98e';ctx.lineWidth=2*scale;
+  ctx.beginPath();ctx.moveTo(-length*.48,deckY);ctx.lineTo(-length*.42,deckY-13*scale);ctx.lineTo(length*.39,deckY-13*scale);ctx.lineTo(length*.49,deckY+2*scale);ctx.lineTo(length*.46,deckY+deckH);ctx.lineTo(-length*.46,deckY+deckH);ctx.closePath();ctx.fill();ctx.stroke();
+  for(const side of [-1,1]){const sx=side*length*.405;ctx.fillStyle='#707a58';ctx.fillRect(sx-13*scale,-66*scale,26*scale,24*scale);ctx.strokeStyle='#c2b58a';ctx.strokeRect(sx-13*scale,-66*scale,26*scale,24*scale);ctx.fillStyle='#242e23';ctx.fillRect(sx-8*scale,-61*scale,16*scale,13*scale)}
+ }
+ if(tier>=3){
+  // Raised command citadel and protected rear engine bay.
+  ctx.fillStyle='#465541';ctx.strokeStyle='#c9bd91';ctx.lineWidth=2*scale;
+  ctx.beginPath();ctx.moveTo(-length*.19,-91*scale);ctx.lineTo(-length*.15,-126*scale);ctx.lineTo(length*.17,-126*scale);ctx.lineTo(length*.22,-91*scale);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#222d23';ctx.fillRect(-length*.145,-119*scale,length*.29,13*scale);
+  for(let n=0;n<5;n++){const xx=-length*.13+n*length*.065;ctx.fillStyle=n%2?'#89916a':'#b4aa7e';ctx.fillRect(xx,-124*scale,5*scale,4*scale)}
+  const rear=-length*.34;ctx.fillStyle='#303d31';ctx.fillRect(rear-19*scale,-112*scale,38*scale,34*scale);ctx.strokeStyle='#b9ad82';ctx.strokeRect(rear-19*scale,-112*scale,38*scale,34*scale);
+  for(let n=0;n<3;n++){ctx.fillStyle='#d18b4c';ctx.fillRect(rear-12*scale+n*10*scale,-105*scale,5*scale,18*scale)}
+ }
+ if(tier>=4){
+  // Heavy upper deck, armored side galleries and cross-braced load frame.
+  ctx.fillStyle='#303d31';ctx.strokeStyle='#d0c49a';ctx.lineWidth=2.5*scale;
+  ctx.beginPath();ctx.moveTo(-length*.44,-128*scale);ctx.lineTo(-length*.35,-143*scale);ctx.lineTo(length*.34,-143*scale);ctx.lineTo(length*.45,-124*scale);ctx.lineTo(length*.42,-113*scale);ctx.lineTo(-length*.42,-113*scale);ctx.closePath();ctx.fill();ctx.stroke();
+  for(const side of [-1,1]){const xx=side*length*.43;ctx.fillStyle='#78815f';ctx.fillRect(xx-14*scale,-109*scale,28*scale,33*scale);ctx.strokeStyle='#d1c59a';ctx.strokeRect(xx-14*scale,-109*scale,28*scale,33*scale);ctx.fillStyle='#202a20';ctx.fillRect(xx-8*scale,-103*scale,16*scale,18*scale)}
+  ctx.strokeStyle='#c2b78c';ctx.lineWidth=4*scale;ctx.beginPath();ctx.moveTo(-length*.39,-111*scale);ctx.lineTo(-length*.27,-137*scale);ctx.lineTo(length*.27,-137*scale);ctx.lineTo(length*.39,-111*scale);ctx.stroke();
+  for(let n=0;n<7;n++){const xx=-length*.36+n*length*.12;ctx.fillStyle=n%2?'#a7a17a':'#d0c49a';ctx.fillRect(xx,-143*scale,8*scale,7*scale)}
+ }
  tower(-length*.34,48,91);tower(length*.34,48,91);tower(0,Math.min(100,length*.27),tier>=4?150:128,'#c0b487');
  ctx.fillStyle='#1a241b';ctx.fillRect(-length*.09,-119*scale,length*.18,27*scale);ctx.fillStyle='#d8c99a';ctx.fillRect(-length*.075,-115*scale,length*.15,4*scale);ctx.fillStyle='#e5b86c';ctx.fillRect(-7*scale,-140*scale,14*scale,5*scale);
  for(let i=0;i<3;i++){const bx=-length*.28+i*length*.28;ctx.fillStyle='#111a14';ctx.fillRect(bx-13*scale,-42*scale,26*scale,31*scale);ctx.strokeStyle='#a59a70';ctx.lineWidth=1.5*scale;ctx.strokeRect(bx-13*scale,-42*scale,26*scale,31*scale);ctx.fillStyle='#697557';ctx.fillRect(bx-9*scale,-38*scale,18*scale,3*scale);ctx.fillStyle='#d0a95d';ctx.fillRect(bx-2*scale,-24*scale,4*scale,13*scale)}
