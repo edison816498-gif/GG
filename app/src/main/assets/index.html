@@ -203,7 +203,7 @@ function drawTurret(x,y,p,scale){
  shots.forEach(s=>{
   ctx.save();const ang=Math.atan2(s.vy||0,s.vx||1);ctx.translate(s.x,s.y);ctx.rotate(ang);
   const col=s.color||'#ffd98a';ctx.shadowColor=col;ctx.shadowBlur=10;
-  if(s.mode==='homing'||s.mode==='rocket'||s.mode==='cluster'||s.mode==='drone'){
+  if(s.drone){ctx.fillStyle='#9cae9a';ctx.fillRect(-9,-4,18,8);ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d5d9c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-15,-9);ctx.lineTo(15,-9);ctx.moveTo(-15,9);ctx.lineTo(15,9);ctx.stroke();ctx.beginPath();ctx.arc(-15,-9,3,0,Math.PI*2);ctx.arc(15,-9,3,0,Math.PI*2);ctx.arc(-15,9,3,0,Math.PI*2);ctx.arc(15,9,3,0,Math.PI*2);ctx.stroke()}else if(s.mode==='homing'||s.mode==='rocket'||s.mode==='cluster'){
    ctx.fillStyle='#ff8a3d';ctx.beginPath();ctx.moveTo(-23,0);ctx.lineTo(-35,-5);ctx.lineTo(-28,0);ctx.lineTo(-35,5);ctx.fill();
    ctx.fillStyle='#465043';ctx.fillRect(-12,-4,21,8);ctx.fillStyle=col;ctx.fillRect(-3,-3,10,6);ctx.fillStyle='#c9c7a6';ctx.fillRect(7,-2,5,4);
    ctx.fillStyle='#a7a17d';ctx.beginPath();ctx.moveTo(-7,-4);ctx.lineTo(-14,-10);ctx.lineTo(-4,-4);ctx.moveTo(-7,4);ctx.lineTo(-14,10);ctx.lineTo(-4,4);ctx.fill();
@@ -213,6 +213,10 @@ function drawTurret(x,y,p,scale){
   else if(s.mode==='splash'||s.mode==='gravity'){const r=s.mode==='gravity'?11:8;ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.stroke()}
   else if(s.mode==='slow'){ctx.fillStyle='#d9ffff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.closePath();ctx.fill()}
   else if(s.mode==='acid'){ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.arc(-5,-3,3,0,Math.PI*2);ctx.fill()}
+  else if(s.mode==='chain'){ctx.strokeStyle=col;ctx.lineWidth=3;ctx.shadowBlur=13;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(-9,-7);ctx.lineTo(-3,5);ctx.lineTo(4,-6);ctx.lineTo(10,4);ctx.lineTo(17,0);ctx.stroke()}
+  else if(s.mode==='pierce'){ctx.strokeStyle='#b7f4ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-28,0);ctx.lineTo(16,0);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke()}
+  else if(s.mode==='heavy'||s.mode==='siege'){ctx.fillStyle='#b8a77d';ctx.beginPath();ctx.moveTo(-17,-4);ctx.lineTo(8,-4);ctx.lineTo(15,0);ctx.lineTo(8,4);ctx.lineTo(-17,4);ctx.closePath();ctx.fill();ctx.fillStyle='#fff0c1';ctx.fillRect(6,-2,8,4)}
+  else if(s.mode==='machinegun'){ctx.fillStyle='#f4d78c';ctx.fillRect(-8,-1.5,16,3);ctx.fillStyle='#fff';ctx.fillRect(5,-1,4,2)}
   else if(s.mode==='sonic'){ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,10,-.9,.9);ctx.stroke()}
   else{ctx.fillStyle=col;ctx.fillRect(-12,-2.5,22,5);ctx.fillStyle='#fff0c1';ctx.fillRect(5,-1.5,6,3)}
   ctx.restore();
