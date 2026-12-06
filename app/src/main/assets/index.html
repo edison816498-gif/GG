@@ -15,9 +15,9 @@
 const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,upgradeLevels={gun:0,plate:0,motor:0},selectedSlot=0,shots=[],particles=[],enemies=[],turretParts=[{type:'light',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,dragTurret=null,gameState='menu',nextFortressAt=90,bossWaveSpawned=0,fortressKills=0,runEarnedPerks=0,perkPoints=0,bestWave=1,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['light','heavy','missile'];
 const specs={
  light:{name:'기관포',weight:20,power:.65,cool:1.05,color:'#858c69',desc:'빠른 연사 · 경장갑 제압',mode:'bullet'},
- heavy:{name:'중전차포',weight:38,power:1.5,cool:1.8,color:'#9a8965',desc:'느린 장전 · 강력한 직격',mode:'bullet'},
+ heavy:{name:'중전차포',weight:38,power:1.5,cool:1.8,color:'#9a8965',desc:'느린 장전 · 강력한 직격',mode:'heavy'},
  missile:{name:'유도미사일',weight:27,power:1.15,cool:2.4,color:'#817b59',desc:'표적 추적 · 폭발 피해',mode:'homing',splash:34},
- machinegun:{name:'속사 기관총',weight:24,power:.34,cool:.22,color:'#b4a36e',desc:'초고속 연사 · 다수 제압',mode:'bullet'},
+ machinegun:{name:'속사 기관총',weight:24,power:.34,cool:.22,color:'#b4a36e',desc:'초고속 연사 · 다수 제압',mode:'machinegun'},
  shotgun:{name:'산탄포',weight:35,power:.42,cool:1.9,color:'#c1a36d',desc:'5발 확산 · 근중거리 제압',mode:'spread'},
  railgun:{name:'레일건',weight:46,power:2.15,cool:3.1,color:'#75d8e8',desc:'고속 관통탄 · 일렬 관통',mode:'pierce'},
  mortar:{name:'자주박격포',weight:42,power:1.8,cool:3.3,color:'#bd9365',desc:'곡사 포물선 · 후방 폭발',mode:'mortar',splash:58},
@@ -219,19 +219,38 @@ function drawTurret(x,y,p,scale){
  });
  if(garageOpen){ctx.fillStyle='#f0d58c';ctx.font='bold 12px sans-serif';ctx.fillText('GARAGE PREVIEW  ·  MODULE CONFIGURATION',14,H-14)}
 
-}function pushShot(x,y,angle,type,extra={}){const sp=specs[type],mode=sp.mode,base={x,y,vx:Math.cos(angle)*W*(mode==='laser'?2.2:mode==='mortar'?.52:mode==='flame'?.48:mode==='mine'?.18:.9),vy:Math.sin(angle)*W*(mode==='laser'?2.2:mode==='mortar'?.52:mode==='flame'?.48:mode==='mine'?.18:.9),type,mode,color:sp.color,damage:damage*(1+perks.fire*.1)*sp.power,life:mode==='flame'?.28:mode==='mine'?3:4,gravity:mode==='mortar'?H*.9:0,pierce:mode==='pierce'?4:mode==='laser'?5:mode==='sonic'?3:0,splash:sp.splash||0,burn:sp.burn||0,slow:mode==='slow'?.55:0,chain:sp.chain||0,hitIds:[],...extra};shots.push(base);burst(x,y,sp.color,mode==='laser'?3:6,.42)}
-function fireFrom(p,dt){const sp=specs[p.type];if(!sp)return;const gy=ground(),scale=Math.min(1.15,W/760),x=W*.22+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=gy-50;const target=enemies.reduce((best,e)=>!best||e.x<best.x?e:best,null);if(!target)return;let angle=Math.atan2(target.y-y,target.x-x);p.angle=angle;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,extra);playSfx(p.type);switch(sp.mode){
- case 'spread':for(let i=-2;i<=2;i++)fire(angle+i*.105,{damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
- case 'burst':for(let i=0;i<3;i++)fire(angle,{x:x+12+i*3,y:y-5-i*2,delay:i*.075});break;
- case 'rocket':for(let i=0;i<4;i++)fire(angle+(i-1.5)*.045,{damage:damage*(1+perks.fire*.1)*sp.power*.8,splash:25});break;
- case 'mine':fire(angle,{vx:W*.16,vy:0,life:4,armed:true});break;
- case 'mortar':fire(angle,{vy:-H*.75,vx:W*.42,gravity:H*1.35});break;
- case 'homing':case 'drone':fire(angle,{homing:true,splash:sp.splash||0});break;
- case 'laser':fire(angle,{pierce:6,life:.12});break;
- case 'flame':for(let i=0;i<3;i++)fire(angle+(i-1)*.16,{burn:3,life:.3});break;
- case 'gravity':fire(angle,{homing:true,splash:sp.splash,gravityField:true});break;
+}function pushShot(x,y,angle,type,extra={}){
+ const sp=specs[type],mode=sp.mode,velocity={machinegun:1.45,bullet:1.05,heavy:.78,siege:.72,spread:1.12,pierce:2.35,mortar:.43,flame:.52,chain:1,slow:.92,splash:.82,rocket:.88,laser:2.5,cluster:.82,acid:.72,sonic:1.12,drone:.95,mine:.28,gravity:.7,homing:.9}[mode]||1;
+ const base={x,y,vx:Math.cos(angle)*W*velocity,vy:Math.sin(angle)*W*velocity,type,mode,color:sp.color,damage:damage*(1+perks.fire*.1)*sp.power,life:mode==='flame'?.24:mode==='mine'?5:mode==='laser'?.18:5,gravity:mode==='mortar'?H*1.35:mode==='mine'?H*.95:0,pierce:mode==='pierce'?5:mode==='laser'?7:mode==='sonic'?3:mode==='siege'?2:0,splash:sp.splash||0,burn:sp.burn||0,slow:mode==='slow'?.55:0,chain:sp.chain||0,hitIds:[],age:0,split:false,...extra};
+ shots.push(base);burst(x,y,sp.color,mode==='heavy'||mode==='siege'?9:5,.48);
+}
+function fireFrom(p){
+ const sp=specs[p.type];if(!sp)return;const scale=Math.min(1.15,W/760),x=W*.22+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=ground()-50;
+ const target=enemies.filter(e=>e.hp>0).reduce((best,e)=>!best||e.x<best.x?e:best,null);if(!target)return;
+ const angle=Math.atan2(target.y-y,target.x-x);p.angle=angle;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,extra);playSfx(p.type);
+ switch(sp.mode){
+ case 'machinegun':for(let i=0;i<2;i++)fire(angle+(i?-.025:.025),{damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
+ case 'heavy':fire(angle,{damage:damage*(1+perks.fire*.1)*sp.power*1.12});break;
+ case 'spread':for(let i=-3;i<=3;i++)fire(angle+i*.115,{damage:damage*(1+perks.fire*.1)*sp.power*.58});break;
+ case 'rocket':for(let i=0;i<4;i++)fire(angle+(i-1.5)*.055,{damage:damage*(1+perks.fire*.1)*sp.power*.78,splash:27,life:4.2});break;
+ case 'mine':fire(angle,{vx:W*.25,vy:-H*.38,life:5,gravity:H*.95,armed:false});break;
+ case 'mortar':fire(angle,{vx:W*.42,vy:-H*.8,gravity:H*1.35,splash:sp.splash,life:3.2});break;
+ case 'homing':fire(angle,{homing:true,splash:sp.splash||0});break;
+ case 'drone':fire(angle,{homing:true,drone:true,splash:8,life:5});break;
+ case 'laser':fire(angle,{pierce:7,life:.18});break;
+ case 'pierce':fire(angle,{pierce:6,life:3.2,damage:damage*(1+perks.fire*.1)*sp.power*1.35});break;
+ case 'flame':for(let i=0;i<5;i++)fire(angle+(i-2)*.095,{burn:3,life:.22,damage:damage*(1+perks.fire*.1)*sp.power*.45});break;
+ case 'cluster':fire(angle,{homing:true,split:false,splash:sp.splash,life:4.5});break;
+ case 'chain':fire(angle,{chain:sp.chain||3,life:2.2});break;
+ case 'slow':fire(angle,{slow:.55,splash:12,life:3.5});break;
+ case 'splash':fire(angle,{splash:sp.splash,life:3.5});break;
+ case 'acid':fire(angle,{burn:sp.burn||4,splash:15,life:3.5});break;
+ case 'sonic':fire(angle,{pierce:4,splash:38,life:2.4});break;
+ case 'siege':fire(angle,{pierce:2,damage:damage*(1+perks.fire*.1)*sp.power*1.2,life:3.4});break;
+ case 'gravity':fire(angle,{homing:true,splash:sp.splash,gravityField:true,life:4});break;
  default:fire(angle,{homing:sp.mode==='homing'});
-}}
+ }
+}
 function damageEnemy(e,amount,s){e.hp-=amount;e.flash=.09;if(Math.random()<.35)burst(e.x,e.y-18,s.color||'#e7d49a',3,.35);if(s.burn)e.burning=Math.max(e.burning||0,s.burn);if(s.slow)e.slowed=Math.max(e.slowed||0,2.5);if(s.gravityField)e.pulled=1.2}
 function resolveShot(s,e){damageEnemy(e,s.damage,s);if(s.mode==='siege'&&e.kind==='fortress')e.hp-=s.damage*1.5;if(s.chain){let near=enemies.filter(q=>q!==e&&q.hp>0&&Math.abs(q.x-e.x)<125).slice(0,s.chain);near.forEach(q=>damageEnemy(q,s.damage*.55,s))}if(s.splash){enemies.filter(q=>q!==e&&q.hp>0&&Math.hypot(q.x-e.x,q.y-e.y)<s.splash).forEach(q=>damageEnemy(q,s.damage*.55,s))}if(s.mode==='gravity')enemies.filter(q=>q!==e&&Math.abs(q.x-e.x)<s.splash).forEach(q=>{q.x+=(e.x-q.x)*.08;q.s*=.92});if(s.pierce>0){s.pierce--;s.hitIds.push(e)}else s.life=0}
 
