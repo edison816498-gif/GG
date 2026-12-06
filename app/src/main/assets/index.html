@@ -564,7 +564,26 @@ function fireFrom(p,dt=1/60){
  }
  return true;
 }
-function damageEnemy(e,amount,s={}){const guarded=e.kind!=='heavy'&&enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<92),dealt=amount*(e.kind==='heavy'?.76:guarded?.88:1);e.hp-=dealt;e.flash=.09;if(e.kind==='scout'&&Math.random()<.22){e.dodgeFlash=.22;e.x=Math.min(W+60,e.x+9);burst(e.x,e.y-18,'#d9d6a4',3,.28)}if(Math.random()<.35)burst(e.x,e.y-18,s.color||'#e7d49a',3,.35);if(s.burn&&s.mode!=='acid'){e.burning=Math.max(e.burning||0,s.burn);e.burnDamage=Math.max(e.burnDamage||0,(s.damage||amount)*.22)}if(s.slow)e.slowed=Math.max(e.slowed||0,2.5);if(s.gravityField)e.pulled=1.2}
+function armorProfile(e){
+ const era=Math.min(8,eraIndex),base={scout:.04,assault:.16,artillery:.28,heavy:.48,fortress:.58,war_engine:.66}[e.kind]??.12;
+ return Math.min(.82,base+era*.018+(e.eraBoss?.08:0));
+}
+function penetrationProfile(mode){
+ return ({stone:0,sling:.06,catapult:.18,battering:.22,ballista:.34,repeater:.12,firepot:0,trebuchet:.25,bombard:.42,gatling:.16,fieldgun:.48,howitzer:.42,machinegun:.2,flak:.28,mortar:.36,rocket:.32,homing:.3,cluster:.22,siege:.58,pierce:.62,laser:.5,railgun:.78,plasma:.56,tesla:.3,sonic:.12,acid:.24,gravity:.18,drone:.26,bullet:.14,spread:.04,flame:0,mine:.2,splash:.12,slow:0,chain:.1})[mode]??.1;
+}
+function damageEnemy(e,amount,s={}){
+ const guarded=e.kind!=='heavy'&&enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<92);
+ const armor=armorProfile(e),pen=penetrationProfile(s.mode),effectiveArmor=Math.max(0,armor-pen);
+ const hitY=Number.isFinite(s.hitY)?s.hitY:s.y,weakpoint=Number.isFinite(hitY)&&hitY<e.y-22;
+ const weakBonus=weakpoint?1.65:1,guardFactor=e.kind==='heavy'?.76:guarded?.88:1;
+ const dealt=amount*(1-effectiveArmor)*weakBonus*guardFactor;
+ e.hp-=dealt;e.flash=.09;e.lastDamageType=s.mode||'unknown';e.lastHitWeak=weakpoint;
+ if(weakpoint)burst(e.x,e.y-30,'#f4d27a',5,.48);
+ if(e.kind==='scout'&&Math.random()<.22){e.dodgeFlash=.22;e.x=Math.min(W+60,e.x+9);burst(e.x,e.y-18,'#d9d6a4',3,.28)}
+ if(Math.random()<.35)burst(e.x,e.y-18,s.color||'#e7d49a',3,.35);
+ if(s.burn&&s.mode!=='acid'){e.burning=Math.max(e.burning||0,s.burn);e.burnDamage=Math.max(e.burnDamage||0,(s.damage||amount)*.22)}
+ if(s.slow)e.slowed=Math.max(e.slowed||0,2.5);if(s.gravityField)e.pulled=1.2;
+}
 function impactProfile(mode){
  return ({stone:{radius:18,fragments:0,ratio:.2},sling:{radius:24,fragments:2,ratio:.16},catapult:{radius:58,fragments:7,ratio:.24},mortar:{radius:66,fragments:5,ratio:.22},siege:{radius:34,fragments:4,ratio:.18},rocket:{radius:48,fragments:3,ratio:.16},flak:{radius:54,fragments:8,ratio:.13},cluster:{radius:42,fragments:5,ratio:.18},'cluster-fragment':{radius:20,fragments:0,ratio:0},splash:{radius:44,fragments:2,ratio:.12},acid:{radius:30,fragments:0,ratio:0}})[mode]||{radius:0,fragments:0,ratio:0};
 }
@@ -573,7 +592,7 @@ function applyImpactBlast(x,y,baseDamage,radius,source){
  enemies.filter(q=>q.hp>0).forEach(q=>{
   const d=Math.hypot(q.x-x,q.y-y);if(d>radius)return;
   const falloff=Math.max(.18,1-(d/radius)*.72);
-  damageEnemy(q,baseDamage*falloff,source);
+  damageEnemy(q,baseDamage*falloff,{...source,hitY:y});
   if(source&&source.mode==='acid'){q.corroded=Math.max(q.corroded||0,3.2);q.corrosionDamage=Math.max(q.corrosionDamage||0,baseDamage*.08)}
  });
  explosion(x,y,true);burst(x,y,source?.color||'#d9b477',14,.95);
@@ -588,7 +607,7 @@ function emitImpactFragments(x,y,source,profile){
  }
 }
 function resolveShot(s,e){
- damageEnemy(e,s.damage,s);
+ s.hitY=s.y;damageEnemy(e,s.damage,s);
  const profile=impactProfile(s.mode),radius=Math.max(s.splash||0,profile.radius);
  if(radius>0){applyImpactBlast(e.x,e.y,s.damage*.58,radius,s);emitImpactFragments(e.x,e.y,s,profile)}
  if(s.mode==='mortar'||s.mode==='rocket'||s.mode==='homing')s.life=0;
