@@ -627,7 +627,7 @@ function ballisticSolution(x,y,target,mode){
  return {vx:dx/flight,vy:(dy-.5*gravity*flight*flight)/flight,gravity,life:flight+.45,ballistic:true};
 }
 function fireFrom(p,dt=1/60){
- const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return false;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=ground()-50;
+ const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return false;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*turretX(p))*scale,y=ground()+turretMountY(p,scale)+3*scale;
  const target=selectAutoTarget(sp,x,y,p);if(!target)return false;p.lastTarget=target;
  const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;const diff=turnAngle(p.angle||0,angle);p.targetAngle=angle;p.angle=(p.angle||0)+Math.sign(diff)*Math.min(Math.abs(diff),turretTurnRate(sp.mode)*dt*speed);if(Math.abs(diff)>.075)return false;p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
  switch(sp.mode){
