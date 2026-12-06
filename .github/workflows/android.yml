@@ -1,8 +1,6 @@
 name: Android APK
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 permissions:
   contents: read
   actions: read
@@ -27,17 +25,34 @@ jobs:
           packages: platform-tools
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.STEEL_FRONTIER_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.STEEL_FRONTIER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.STEEL_FRONTIER_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STEEL_FRONTIER_STORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || (echo "Missing STEEL_FRONTIER_KEYSTORE_BASE64" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing STEEL_FRONTIER_KEY_ALIAS" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing STEEL_FRONTIER_KEY_PASSWORD" && exit 1)
+          test -n "$STORE_PASSWORD" || (echo "Missing STEEL_FRONTIER_STORE_PASSWORD" && exit 1)
+          mkdir -p "$RUNNER_TEMP/steel-frontier-signing"
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/steel-frontier-signing/release.jks"
+          echo "STEEL_FRONTIER_KEYSTORE_PATH=$RUNNER_TEMP/steel-frontier-signing/release.jks" >> "$GITHUB_ENV"
+          echo "STEEL_FRONTIER_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "STEEL_FRONTIER_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "STEEL_FRONTIER_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        run: gradle --no-daemon assembleRelease
       - name: Verify APK signature
         run: |
-          APK=app/build/outputs/apk/debug/app-debug.apk
+          APK=app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-      - name: Upload debug APK
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: steel-frontier-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: steel-frontier-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
