@@ -162,6 +162,35 @@ function drawTurret(x,y,p,scale){
  const wallCourses=Math.min(6,Math.floor((upgradeLevels.plate||0)/3));
  for(let i=0;i<wallCourses;i++){const yy=-74*scale+i*7*scale;ctx.strokeStyle=i%2?'#a6a17a':'#d0c398';ctx.lineWidth=(2+i*.35)*scale;ctx.strokeRect(-length*.465,yy,length*.93,4*scale);for(let side of [-1,1]){ctx.fillStyle='#a49b73';ctx.fillRect(side*(length*.46)-5*scale,yy-3*scale,10*scale,10*scale)}}
  for(let i=0;i<armorKits;i++){const side=i%2?-1:1,row=Math.floor(i/2),px=side*(length*.45+4*scale);ctx.fillStyle=row%2?'#a49b73':'#77845e';ctx.fillRect(px-8*scale,-57*scale-row*13*scale,16*scale,12*scale);ctx.strokeStyle='#d0c398';ctx.strokeRect(px-8*scale,-57*scale-row*13*scale,16*scale,12*scale)}
+ // Era-specific silhouette modules: the fortress visibly changes as technology advances.
+ const eraAccent=['#a17a4d','#c08a45','#9aa0a0','#a88a61','#d18b4c','#8c9a83','#6c9ed0','#55c8d4','#b58aff'][eraIndex]||'#a17a4d';
+ ctx.save();ctx.globalAlpha=.96;
+ if(eraIndex===1){ // Bronze: plated parapets and horned watchtowers
+  ctx.fillStyle='#9a713d';ctx.strokeStyle='#e0b66b';ctx.lineWidth=2*scale;
+  for(const side of [-1,1]){const xx=side*length*.34;ctx.fillRect(xx-20*scale,-119*scale,40*scale,28*scale);ctx.strokeRect(xx-20*scale,-119*scale,40*scale,28*scale);ctx.beginPath();ctx.moveTo(xx-18*scale,-119*scale);ctx.lineTo(xx-29*scale,-137*scale);ctx.lineTo(xx-7*scale,-124*scale);ctx.moveTo(xx+18*scale,-119*scale);ctx.lineTo(xx+29*scale,-137*scale);ctx.lineTo(xx+7*scale,-124*scale);ctx.stroke()}
+ }else if(eraIndex===2){ // Iron: riveted armored side plates
+  ctx.fillStyle='#58616a';ctx.strokeStyle='#c0c6c7';ctx.lineWidth=2*scale;
+  for(let n=0;n<7;n++){const xx=-length*.42+n*length*.14;ctx.fillRect(xx,-70*scale,length*.105,18*scale);ctx.strokeRect(xx,-70*scale,length*.105,18*scale);for(let k=0;k<2;k++){ctx.fillStyle='#e0c78c';ctx.beginPath();ctx.arc(xx+5*scale+k*length*.06,-65*scale,2*scale,0,Math.PI*2);ctx.fill()}}
+ }else if(eraIndex===3){ // Medieval: crenellated battlements and pennants
+  ctx.fillStyle='#82705b';ctx.strokeStyle='#d1bd91';ctx.lineWidth=2*scale;
+  for(let n=0;n<Math.floor(length/(18*scale));n++){const xx=-length*.45+n*18*scale;ctx.fillRect(xx,-101*scale,11*scale,12*scale)}
+  for(const side of [-1,1]){const xx=side*length*.37;ctx.strokeStyle='#c6b38c';ctx.beginPath();ctx.moveTo(xx,-126*scale);ctx.lineTo(xx,-157*scale);ctx.stroke();ctx.fillStyle='#a94f39';ctx.beginPath();ctx.moveTo(xx,-156*scale);ctx.lineTo(xx+side*22*scale,-150*scale);ctx.lineTo(xx,-144*scale);ctx.fill()}
+ }else if(eraIndex===4){ // Industrial: boilers, exhaust stacks and piston housings
+  for(let n=0;n<3;n++){const xx=(n-1)*length*.23;ctx.fillStyle='#485047';ctx.fillRect(xx-12*scale,-132*scale,24*scale,48*scale);ctx.strokeStyle='#c18a4c';ctx.lineWidth=3*scale;ctx.strokeRect(xx-12*scale,-132*scale,24*scale,48*scale);ctx.fillStyle='#c18a4c';ctx.fillRect(xx-15*scale,-136*scale,30*scale,6*scale);ctx.fillStyle='#242c25';ctx.fillRect(xx-6*scale,-151*scale,12*scale,19*scale);const puff=(t*22+n*19)%18;ctx.globalAlpha=.18+(18-puff)/70;ctx.fillStyle='#d2c9a7';ctx.beginPath();ctx.arc(xx,-158*scale-puff,4*scale+puff*.2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.96}
+ }else if(eraIndex===5){ // Modern: radar dome and anti-aircraft sensor mast
+  ctx.fillStyle='#697b70';ctx.strokeStyle='#c2d0b4';ctx.lineWidth=2*scale;ctx.beginPath();ctx.arc(0,-145*scale,19*scale,Math.PI,0);ctx.lineTo(19*scale,-137*scale);ctx.lineTo(-19*scale,-137*scale);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(0,-137*scale);ctx.lineTo(0,-166*scale);ctx.stroke();ctx.fillStyle='#d5e4c0';ctx.beginPath();ctx.arc(0,-166*scale,3*scale,0,Math.PI*2);ctx.fill();
+ }else if(eraIndex===6){ // Contemporary: missile cells and targeting optics
+  for(const side of [-1,1]){const xx=side*length*.28;ctx.fillStyle='#34483e';ctx.fillRect(xx-15*scale,-139*scale,30*scale,45*scale);ctx.strokeStyle='#aebc9b';ctx.strokeRect(xx-15*scale,-139*scale,30*scale,45*scale);for(let k=0;k<3;k++){ctx.fillStyle='#151e19';ctx.beginPath();ctx.arc(xx,-132*scale+k*13*scale,5*scale,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d5b56e';ctx.stroke()}}
+ }else if(eraIndex===7){ // Near future: autonomous drone pads and sensor fins
+  ctx.strokeStyle='#54c8d4';ctx.fillStyle='#263e45';ctx.lineWidth=2*scale;
+  for(const side of [-1,1]){const xx=side*length*.38;ctx.fillRect(xx-22*scale,-129*scale,44*scale,9*scale);ctx.strokeRect(xx-22*scale,-129*scale,44*scale,9*scale);ctx.beginPath();ctx.moveTo(xx,-130*scale);ctx.lineTo(xx,-151*scale);ctx.lineTo(xx+side*17*scale,-160*scale);ctx.stroke();ctx.fillStyle='#8ce9ef';ctx.beginPath();ctx.arc(xx+side*17*scale,-160*scale,3*scale,0,Math.PI*2);ctx.fill()}
+ }else if(eraIndex>=8){ // Future: energy core and levitation emitters
+  ctx.shadowColor='#b58aff';ctx.shadowBlur=18*scale;ctx.fillStyle='#513b79';ctx.strokeStyle='#d5b5ff';ctx.lineWidth=2*scale;ctx.beginPath();ctx.arc(0,-142*scale,23*scale,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#e4d0ff';ctx.beginPath();ctx.arc(0,-142*scale,8*scale,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  for(const side of [-1,1]){ctx.fillStyle='#8c69c5';ctx.fillRect(side*(length*.39)-7*scale,-82*scale,14*scale,8*scale);ctx.strokeStyle='#d5b5ff';ctx.strokeRect(side*(length*.39)-7*scale,-82*scale,14*scale,8*scale)}
+ }
+ // Era crest is painted into the hull, not as a floating interface label.
+ ctx.fillStyle=eraAccent;ctx.fillRect(-length*.055,-65*scale,length*.11,5*scale);ctx.fillStyle='#f0dfb6';ctx.font='bold '+Math.max(7,9*scale)+'px sans-serif';ctx.textAlign='center';ctx.fillText(String(eraIndex+1).padStart(2,'0'),0,-53*scale);
+ ctx.restore();
  turretParts.forEach(p=>{const px=-length/2+length*(p.x??(.16+p.slot*.136));drawTurret(px,-91*scale,p,scale);if(garageOpen&&p.slot===selectedSlot){ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*scale;ctx.strokeRect(px-25*scale,-129*scale,52*scale,42*scale)}});
  ctx.strokeStyle='#c9bd8d';ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(-length*.42,-82*scale);ctx.lineTo(-length*.42,-116*scale);ctx.moveTo(-length*.42-10*scale,-116*scale);ctx.lineTo(-length*.42+10*scale,-116*scale);ctx.stroke();ctx.fillStyle='#d7a35b';ctx.shadowColor='#e7b45d';ctx.shadowBlur=10*scale;ctx.fillRect(length*.46,-51*scale,7*scale,6*scale);ctx.fillRect(-length*.47,-51*scale,7*scale,6*scale);ctx.shadowBlur=0;
  const glint=(t*35)%(length*.4);ctx.fillStyle='#b3a77a';ctx.fillRect(-length*.2+glint,-23*scale,12*scale,2*scale);
@@ -182,7 +211,7 @@ function drawStoneFortress(x,y){
 }
 function draw(){
  ctx.clearRect(0,0,W,H);const gy=ground();
- const sky=ctx.createLinearGradient(0,0,0,H);if(eraIndex===0){sky.addColorStop(0,'#9a9b82');sky.addColorStop(.5,'#c1ad83');sky.addColorStop(1,'#655743')}else{sky.addColorStop(0,'#263b3b');sky.addColorStop(.42,'#596958');sky.addColorStop(.78,'#374438');sky.addColorStop(1,'#1c251f')}ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ const sky=ctx.createLinearGradient(0,0,0,H);const skyPalettes=[['#9a9b82','#c1ad83','#655743'],['#8e927b','#b99a69','#574b37'],['#777f7d','#a0a39a','#42494a'],['#777568','#b4a181','#4c4439'],['#48504a','#7d806e','#272e29'],['#4b6063','#85918a','#263238'],['#344b59','#71818a','#202b36'],['#1e4552','#39717a','#111e2a'],['#171b42','#45417a','#0d1028']];const pal=skyPalettes[eraIndex]||skyPalettes[8];sky.addColorStop(0,pal[0]);sky.addColorStop(.5,pal[1]);sky.addColorStop(1,pal[2]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
  // Distant industrial skyline and smoke stacks
  for(let layer=0;layer<3;layer++){const par=(t*(5+layer*5))%(W*.7);ctx.fillStyle=['#3b493c','#303d32','#28352b'][layer];for(let i=-1;i<5;i++){const bx=i*W*.27-par*.35,base=gy-(layer*18);ctx.fillRect(bx,base-45-layer*12,48+layer*16,45+layer*12);ctx.fillRect(bx+9,base-75-layer*10,10,30);ctx.fillRect(bx+31,base-62-layer*8,8,17);ctx.fillStyle='#66715a';ctx.fillRect(bx+5,base-40,5,3);ctx.fillStyle=['#3b493c','#303d32','#28352b'][layer]}}
  // Searchlights / distant fires
