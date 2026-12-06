@@ -455,9 +455,36 @@ function pushShot(x,y,angle,type,extra={}){
  const base={x,y,vx:Math.cos(angle)*W*velocity,vy:Math.sin(angle)*W*velocity,type,mode,color:sp.color,damage:damage*(1+perks.fire*.1)*sp.power*(1+(lv-1)*.16),life:mode==='flame'?.24:mode==='mine'?5:mode==='laser'?.18:5,gravity:mode==='mortar'?H*1.35:mode==='mine'?H*.95:(mode==='stone'||mode==='sling'||mode==='catapult')?H*(mode==='catapult'?1.18:.92):0,pierce:mode==='pierce'?5:mode==='laser'?7:mode==='sonic'?3:mode==='siege'?2:0,splash:sp.splash||0,burn:sp.burn||0,slow:mode==='slow'?.55:0,chain:sp.chain||0,hitIds:[],age:0,split:false,...extra};
  base.damage*=1+facilityLevels.reactor*.05;shots.push(base);burst(x,y,sp.color,mode==='heavy'||mode==='siege'?9:5,.48);
 }
+function selectAutoTarget(sp,originX,originY){
+ const mode=sp.mode||'bullet',alive=enemies.filter(e=>e.hp>0);
+ if(!alive.length)return null;
+ const heavyBreaker=['heavy','siege','pierce','laser','mortar'].includes(mode);
+ const antiSwarm=['flak','spread','machinegun','sonic','flame','chain'].includes(mode);
+ const splashMode=['mortar','rocket','homing','drone','cluster','splash','acid','gravity'].includes(mode);
+ let best=null,bestScore=-Infinity;
+ for(const e of alive){
+  const kind=e.kind||'scout',distance=Math.hypot(e.x-originX,e.y-originY);
+  const urgency=Math.max(0,1-(e.x-W*.29)/(W*.78));
+  let score=urgency*34-distance/Math.max(1,W)*9;
+  if(kind==='artillery')score+=e.x<W*.78?38:22;
+  if(kind==='assault')score+=e.chargeTime>0?35:18;
+  if(kind==='heavy')score+=heavyBreaker?35:8;
+  if(kind==='scout')score+=antiSwarm?23:5;
+  if(kind==='fortress'||kind==='war_engine')score+=e.eraBoss?90:58;
+  if(heavyBreaker&&(kind==='heavy'||kind==='fortress'||kind==='war_engine'))score+=22;
+  if(antiSwarm&&(kind==='scout'||kind==='assault'))score+=16;
+  if(splashMode){
+   const nearby=alive.reduce((n,q)=>n+(q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<(sp.splash||54)?1:0),0);
+   score+=Math.min(nearby,5)*10;
+  }
+  if(e.hp<Math.max(12,e.max*.22))score+=7;
+  if(score>bestScore){bestScore=score;best=e}
+ }
+ return best;
+}
 function fireFrom(p){
  const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*(p.x??(.16+p.slot*.136)))*scale,y=ground()-50;
- const target=enemies.filter(e=>e.hp>0).reduce((best,e)=>!best||e.x<best.x?e:best,null);if(!target)return;
+ const target=selectAutoTarget(sp,x,y);if(!target)return;
  const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;p.angle=angle;p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
  switch(sp.mode){
  case 'stone':fire(angle,{gravity:H*.92,life:2.8,damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
