@@ -564,9 +564,37 @@ function fireFrom(p,dt=1/60){
  }
  return true;
 }
+function ensureEnemyModules(e){
+ if(e.modules)return e.modules;
+ const boss=e.kind==='fortress'||e.kind==='war_engine'||e.eraBoss;
+ const scale=boss?1.8:e.kind==='heavy'?1.35:1;
+ e.modules={
+  plating:{hp:Math.round((boss?260:e.kind==='heavy'?125:75)*scale),max:Math.round((boss?260:e.kind==='heavy'?125:75)*scale),broken:false},
+  treads:{hp:Math.round((boss?190:e.kind==='heavy'?105:58)*scale),max:Math.round((boss?190:e.kind==='heavy'?105:58)*scale),broken:false},
+  weapon:{hp:Math.round((boss?175:e.kind==='artillery'?92:70)*scale),max:Math.round((boss?175:e.kind==='artillery'?92:70)*scale),broken:false}
+ };
+ return e.modules;
+}
+function damageEnemyModule(e,amount,hitX,hitY){
+ const m=ensureEnemyModules(e),boss=e.kind==='fortress'||e.kind==='war_engine'||e.eraBoss;
+ const relY=hitY-e.y,relX=hitX-e.x;
+ let key='plating';
+ if(relY>(boss?-18:-8))key='treads';
+ else if((boss?relY<-76:relY<-22)&&Math.abs(relX)<(boss?75:43))key='weapon';
+ const part=m[key];if(!part||part.broken)return;
+ const before=part.hp;part.hp=Math.max(0,part.hp-amount*.48);
+ if(before>0&&part.hp<=0){
+  part.broken=true;
+  const label=key==='plating'?'장갑판 파괴':key==='treads'?'궤도/이동장치 파괴':'무장 파괴';
+  burst(e.x+(key==='weapon'?relX:0),e.y+(key==='treads'?0:key==='weapon'?-34:-18),key==='weapon'?'#e9a45e':'#c6b99a',18,1.05);
+  if(typeof document!=='undefined'){const msg=document.getElementById('garageMsg');if(msg)msg.textContent=label+'! 적 전투력이 저하되었습니다.'}
+ }
+}
 function armorProfile(e){
  const era=Math.min(8,eraIndex),base={scout:.04,assault:.16,artillery:.28,heavy:.48,fortress:.58,war_engine:.66}[e.kind]??.12;
- return Math.min(.82,base+era*.018+(e.eraBoss?.08:0));
+ const modules=ensureEnemyModules(e),plate=modules.plating;
+ const integrity=plate.max?plate.hp/plate.max:1;
+ return Math.min(.82,base+era*.018+(e.eraBoss?.08:0))*(.42+.58*integrity);
 }
 function penetrationProfile(mode){
  return ({stone:0,sling:.06,catapult:.18,battering:.22,ballista:.34,repeater:.12,firepot:0,trebuchet:.25,bombard:.42,gatling:.16,fieldgun:.48,howitzer:.42,machinegun:.2,flak:.28,mortar:.36,rocket:.32,homing:.3,cluster:.22,siege:.58,pierce:.62,laser:.5,railgun:.78,plasma:.56,tesla:.3,sonic:.12,acid:.24,gravity:.18,drone:.26,bullet:.14,spread:.04,flame:0,mine:.2,splash:.12,slow:0,chain:.1})[mode]??.1;
@@ -578,6 +606,7 @@ function damageEnemy(e,amount,s={}){
  const weakBonus=weakpoint?1.65:1,guardFactor=e.kind==='heavy'?.76:guarded?.88:1;
  const dealt=amount*(1-effectiveArmor)*weakBonus*guardFactor;
  e.hp-=dealt;e.flash=.09;e.lastDamageType=s.mode||'unknown';e.lastHitWeak=weakpoint;
+ if(Number.isFinite(s.hitX)&&Number.isFinite(hitY))damageEnemyModule(e,dealt,s.hitX,hitY);
  if(weakpoint)burst(e.x,e.y-30,'#f4d27a',5,.48);
  if(e.kind==='scout'&&Math.random()<.22){e.dodgeFlash=.22;e.x=Math.min(W+60,e.x+9);burst(e.x,e.y-18,'#d9d6a4',3,.28)}
  if(Math.random()<.35)burst(e.x,e.y-18,s.color||'#e7d49a',3,.35);
@@ -592,7 +621,7 @@ function applyImpactBlast(x,y,baseDamage,radius,source){
  enemies.filter(q=>q.hp>0).forEach(q=>{
   const d=Math.hypot(q.x-x,q.y-y);if(d>radius)return;
   const falloff=Math.max(.18,1-(d/radius)*.72);
-  damageEnemy(q,baseDamage*falloff,{...source,hitY:y});
+  damageEnemy(q,baseDamage*falloff,{...source,hitX:x,hitY:y});
   if(source&&source.mode==='acid'){q.corroded=Math.max(q.corroded||0,3.2);q.corrosionDamage=Math.max(q.corrosionDamage||0,baseDamage*.08)}
  });
  explosion(x,y,true);burst(x,y,source?.color||'#d9b477',14,.95);
@@ -607,7 +636,7 @@ function emitImpactFragments(x,y,source,profile){
  }
 }
 function resolveShot(s,e){
- s.hitY=s.y;damageEnemy(e,s.damage,s);
+ s.hitX=s.x;s.hitY=s.y;damageEnemy(e,s.damage,s);
  const profile=impactProfile(s.mode),radius=Math.max(s.splash||0,profile.radius);
  if(radius>0){applyImpactBlast(e.x,e.y,s.damage*.58,radius,s);emitImpactFragments(e.x,e.y,s,profile)}
  if(s.mode==='mortar'||s.mode==='rocket'||s.mode==='homing')s.life=0;
@@ -638,7 +667,7 @@ function update(dt){if(paused||gameState!=='battle')return;facilityTick+=dt*spee
   if(s.drone&&Math.random()<.28)burst(s.x,s.y+8,'#c4d2a4',1,.24);
   if((s.mode==='mortar'||s.mode==='stone'||s.mode==='sling'||s.mode==='catapult')&&Math.random()<.3)burst(s.x,s.y,'#b7a58a',1,.18);
  });
- enemies.forEach(e=>{e.behaviorCd=(e.behaviorCd??(e.kind==='scout'?1.8:e.kind==='assault'?2.7:0))-dt*speed;e.chargeTime=Math.max(0,(e.chargeTime||0)-dt*speed);const escort=enemies.some(q=>q!==e&&q.hp>0&&q.kind==='assault'&&Math.abs(q.x-e.x)<105),heavySupport=enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<120);let behaviorBoost=1;if(e.kind==='scout'&&escort)behaviorBoost=1.18;if(e.kind==='scout'&&e.behaviorCd<=0&&e.x>W*.35){behaviorBoost*=2.15;e.behaviorCd=3.4+Math.random()*1.2;burst(e.x,e.y-12,'#d8d0a5',3,.3)}else if(e.kind==='assault'&&e.behaviorCd<=0&&e.x>W*.34){e.chargeTime=.85;e.behaviorCd=4.2+Math.random()*1.1;burst(e.x,e.y-12,'#df8951',5,.4)}if(e.kind==='assault'&&e.chargeTime>0)behaviorBoost=heavySupport?2.62:2.35;const standoff=e.kind==='artillery'&&e.x<W*.62;e.x-=e.s*behaviorBoost*(e.slowed>0?.42:1)*(e.pulled>0?.55:1)*(standoff?0:1)*dt*speed;e.cd-=dt*speed;if((e.kind==='artillery'||e.kind==='war_engine'||e.kind==='fortress')&&e.x<W*.78){e.attackCd=(e.attackCd??1.5)-dt*speed;if(e.attackCd<=0){const boss=e.kind!=='artillery',era=Math.min(8,eraIndex),sx=e.x-8,sy=e.y-25,patterns=[['boulder',1.35,9],['firepot',1.25,10],['bolt',1.15,11],['flamepot',1.2,12],['shell',1.05,13],['mortar',.95,14],['missile',.85,15],['drone',.8,16],['plasma',.72,18]],pat=patterns[era],type=boss?pat[0]:(era>=7?'pulse':era>=5?'rocket':era>=3?'shell':'boulder'),life=boss?pat[1]:1.25,col=era>=7?'#c59cff':era>=6?'#7ce1e8':era>=4?'#f0a05d':'#d58a55';hostileShots.push({sx,sy,x:sx,y:sy,tx:W*.29,ty:ground()-25,life,maxLife:life,damage:(boss?pat[2]:8+era*1.1)+wave*.35,type,color:col});e.attackCd=(boss?Math.max(.72,2.8-era*.18):Math.max(1.15,2.2-era*.08))*(enemies.some(q=>q!==e&&q.hp>0&&q.kind==='assault'&&Math.abs(q.x-e.x)<130)?.88:1);burst(sx,sy,col,4,.35)}}if(e.burning>0){e.hp-=(e.burnDamage||damage*.18)*dt*speed;e.burning-=dt*speed}if(e.corroded>0){e.hp-=(e.corrosionDamage||damage*.12)*dt*speed;e.corroded-=dt*speed}if(e.slowed>0)e.slowed-=dt*speed;if(e.pulled>0)e.pulled-=dt*speed;if(e.kind!=='artillery'&&e.x<W*.32&&e.cd<=0){const contact=e.kind==='war_engine'?16:e.kind==='fortress'?12:e.kind==='artillery'?6:e.kind==='heavy'?4:e.kind==='assault'?3:2;const wallMitigation=Math.min(.45,defenseLevels.wall*.03),mitigated=Math.max(1,Math.ceil(contact*100/(100+armor)*(1-wallMitigation))),absorbed=Math.min(shieldCharge,mitigated);shieldCharge-=absorbed;hp=Math.max(0,hp-(mitigated-absorbed));if(performance.now()-lastHitSfx>260){lastHitSfx=performance.now();playSfx('hit');const b=document.querySelector('.battle');if(b){b.classList.remove('damage-flash');void b.offsetWidth;b.classList.add('damage-flash')}}e.cd=e.kind==='fortress'?1.1:e.kind==='war_engine'?1.4:e.kind==='assault'?.62:e.kind==='heavy'?1.65:.95}});
+ enemies.forEach(e=>{e.behaviorCd=(e.behaviorCd??(e.kind==='scout'?1.8:e.kind==='assault'?2.7:0))-dt*speed;e.chargeTime=Math.max(0,(e.chargeTime||0)-dt*speed);const escort=enemies.some(q=>q!==e&&q.hp>0&&q.kind==='assault'&&Math.abs(q.x-e.x)<105),heavySupport=enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<120);let behaviorBoost=1;if(e.kind==='scout'&&escort)behaviorBoost=1.18;if(e.kind==='scout'&&e.behaviorCd<=0&&e.x>W*.35){behaviorBoost*=2.15;e.behaviorCd=3.4+Math.random()*1.2;burst(e.x,e.y-12,'#d8d0a5',3,.3)}else if(e.kind==='assault'&&e.behaviorCd<=0&&e.x>W*.34){e.chargeTime=.85;e.behaviorCd=4.2+Math.random()*1.1;burst(e.x,e.y-12,'#df8951',5,.4)}if(e.kind==='assault'&&e.chargeTime>0)behaviorBoost=heavySupport?2.62:2.35;const standoff=e.kind==='artillery'&&e.x<W*.62;const modules=ensureEnemyModules(e),mobilityFactor=modules.treads.broken?.58:1;e.x-=e.s*mobilityFactor*behaviorBoost*(e.slowed>0?.42:1)*(e.pulled>0?.55:1)*(standoff?0:1)*dt*speed;e.cd-=dt*speed;if((e.kind==='artillery'||e.kind==='war_engine'||e.kind==='fortress')&&e.x<W*.78){e.attackCd=(e.attackCd??1.5)-dt*speed;if(e.attackCd<=0){const boss=e.kind!=='artillery',era=Math.min(8,eraIndex),sx=e.x-8,sy=e.y-25,patterns=[['boulder',1.35,9],['firepot',1.25,10],['bolt',1.15,11],['flamepot',1.2,12],['shell',1.05,13],['mortar',.95,14],['missile',.85,15],['drone',.8,16],['plasma',.72,18]],pat=patterns[era],type=boss?pat[0]:(era>=7?'pulse':era>=5?'rocket':era>=3?'shell':'boulder'),life=boss?pat[1]:1.25,col=era>=7?'#c59cff':era>=6?'#7ce1e8':era>=4?'#f0a05d':'#d58a55';hostileShots.push({sx,sy,x:sx,y:sy,tx:W*.29,ty:ground()-25,life,maxLife:life,damage:(boss?pat[2]:8+era*1.1)+wave*.35,type,color:col});e.attackCd=(boss?Math.max(.72,2.8-era*.18):Math.max(1.15,2.2-era*.08))*(ensureEnemyModules(e).weapon.broken?2.15:1)*(enemies.some(q=>q!==e&&q.hp>0&&q.kind==='assault'&&Math.abs(q.x-e.x)<130)?.88:1);burst(sx,sy,col,4,.35)}}if(e.burning>0){e.hp-=(e.burnDamage||damage*.18)*dt*speed;e.burning-=dt*speed}if(e.corroded>0){e.hp-=(e.corrosionDamage||damage*.12)*dt*speed;e.corroded-=dt*speed}if(e.slowed>0)e.slowed-=dt*speed;if(e.pulled>0)e.pulled-=dt*speed;if(e.kind!=='artillery'&&e.x<W*.32&&e.cd<=0){const contact=(e.kind==='war_engine'?16:e.kind==='fortress'?12:e.kind==='artillery'?6:e.kind==='heavy'?4:e.kind==='assault'?3:2)*(ensureEnemyModules(e).weapon.broken?.55:1);const wallMitigation=Math.min(.45,defenseLevels.wall*.03),mitigated=Math.max(1,Math.ceil(contact*100/(100+armor)*(1-wallMitigation))),absorbed=Math.min(shieldCharge,mitigated);shieldCharge-=absorbed;hp=Math.max(0,hp-(mitigated-absorbed));if(performance.now()-lastHitSfx>260){lastHitSfx=performance.now();playSfx('hit');const b=document.querySelector('.battle');if(b){b.classList.remove('damage-flash');void b.offsetWidth;b.classList.add('damage-flash')}}e.cd=e.kind==='fortress'?1.1:e.kind==='war_engine'?1.4:e.kind==='assault'?.62:e.kind==='heavy'?1.65:.95}});
  for(const s of shots){if(s.life<=0||s.beam)continue;const hit=enemies.find(e=>e.hp>0&&!s.hitIds.includes(e)&&Math.abs(e.x-s.x)<(e.kind==='war_engine'?70:e.kind==='fortress'?82:e.kind==='artillery'?38:e.kind==='heavy'?34:29)+(s.mode==='sonic'?30:0)&&Math.abs(e.y-s.y)<(e.kind==='war_engine'?70:e.kind==='fortress'?85:e.kind==='artillery'?44:e.kind==='heavy'?40:36)+(s.mode==='sonic'?25:0));if(hit)resolveShot(s,hit)}
  shots=shots.filter(s=>s.life>0&&s.x<W+130&&s.x>-50&&s.y>-100&&s.y<H+100);
  for(const e of enemies.filter(e=>e.hp<=0)){if(e.rewarded)continue;e.rewarded=true;explosion(e.x,e.y,e.kind==='fortress'||e.kind==='war_engine');playSfx(e.kind==='war_engine'||e.kind==='fortress'?'fortress':'boom');if(e.kind==='fortress'){scrap+=(120+wave*8)*(1+perks.scrap*.1);fortressKills++;runEarnedPerks+=2;nextFortressAt=t+90}else{scrap+=(e.reward||8)*(1+perks.scrap*.1);if(e.kind==='war_engine'){runEarnedPerks+=3;if(e.eraBoss)advanceEra()}}refreshUpgradeCosts();const oldLevel=level;level=Math.floor(scrap/100)+1;if(level!==oldLevel)refreshGarage();saveGame()}
