@@ -632,12 +632,15 @@ function damageEnemyModule(e,amount,hitX,hitY){
   if(m.shield.hp<=0){m.shield.hp=0;m.shield.broken=true;burst(e.x,e.y-72,'#79d9ed',24,1.05);if(typeof document!=='undefined'){const msg=document.getElementById('garageMsg');if(msg)msg.textContent='적 요새 방어막 붕괴! 포탑과 엔진을 공략하십시오.'}}
   if(amount<=0)return;
  }
- if(!part&&boss&&m.turrets&&relY<-88&&Math.abs(relX)<82){
-  const side=Math.max(-1,Math.min(1,Math.round(relX/48))),turret=m.turrets.find(q=>q.side===side);
-  if(turret&&!turret.broken){part=turret;key='turret';}
- }else if(boss&&m.engine&&relY>-82&&relY<-18&&relX>38){key='engine';}
- else if(relY>(boss?-18:-8))key='treads';
- else if((boss?relY<-76:relY<-22)&&Math.abs(relX)<(boss?75:43))key='weapon';
+ if(!part){
+  if(boss&&m.turrets&&relY<-88&&Math.abs(relX)<82){
+   const side=Math.max(-1,Math.min(1,Math.round(relX/48))),turret=m.turrets.find(q=>q.side===side);
+   if(turret&&!turret.broken){part=turret;key='turret';}
+   else key='plating';
+  }else if(boss&&m.engine&&relY>-82&&relY<-18&&relX>38){key='engine';}
+  else if(relY>(boss?-18:-8))key='treads';
+  else if((boss?relY<-76:relY<-22)&&Math.abs(relX)<(boss?75:43))key='weapon';
+ }
  if(!part)part=m[key];
  if(!part||part.broken||amount<=0)return;
  const before=part.hp;part.hp=Math.max(0,part.hp-amount*.48);
