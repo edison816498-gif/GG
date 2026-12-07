@@ -998,7 +998,7 @@ function damageEnemyModule(e,amount,hitX,hitY){
   if(key==='core'&&part.hp<=0){part.broken=true;e.hp=0;}
   burst(e.x+(key==='weapon'||key==='engine'?relX:0),e.y+(key==='treads'?0:key==='engine'?-48:key==='weapon'?-34:-18),key==='weapon'||key==='engine'?'#e9a45e':'#c6b99a',18,1.05);
   const allTurretsDown=boss&&m.turrets&&m.turrets.every(v=>v.broken);
-  if(allTurretsDown&&m.weapon&&!m.weapon.broken){m.weapon.hp=0;m.weapon.broken=true;}
+  if(allTurretsDown&&m.weapon&&!m.weapon.broken){m.weapon.hp=0;m.weapon.broken=true;e.attackDisabled=true;e.attackDamageScale=.35;}
   const allBroken=m.plating.broken&&m.treads.broken&&m.weapon.broken&&(!m.turrets||allTurretsDown)&&(!m.engine||m.engine.broken);
   if(allBroken&&!e.exposedCore){e.exposedCore=true;burst(e.x,e.y-62,'#f4d27a',28,1.35)}
   if(typeof document!=='undefined'){const msg=document.getElementById('garageMsg');if(msg)msg.textContent=allBroken?'적 핵심부 노출! 모든 모듈이 파괴되었습니다.':label+'! 적 전투력이 저하되었습니다.'}
