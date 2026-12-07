@@ -377,10 +377,17 @@ function drawTank(x,y){
    if(garageOpen&&p.slot===selectedSlot){drawAimArc(px,mountY,p,sc);ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*sc;ctx.strokeRect(px-25*sc,mountY-38*sc,52*sc,42*sc)}
   });
   // Keep structural damage readable on top of the atlas chassis.
+  const trackWear=1-playerModules.tracks.hp/playerModules.tracks.max,armorWear=1-playerModules.armor.hp/playerModules.armor.max,engineWear=1-playerModules.engine.hp/playerModules.engine.max;
+  // Progressive track damage: missing links, exposed rollers and intermittent sparks.
+  if(trackWear>.12){ctx.save();ctx.globalAlpha=.25+trackWear*.55;ctx.strokeStyle=trackWear>.72?'#e47b4e':'#c0a878';ctx.lineWidth=(1.5+trackWear*2)*sc;const gaps=Math.max(1,Math.floor(trackWear*7));for(let n=0;n<gaps;n++){const xx=-len*.43+n*(len*.86/Math.max(1,gaps-1));ctx.beginPath();ctx.moveTo(xx-5*sc,y-10*sc);ctx.lineTo(xx+5*sc,y+7*sc);ctx.stroke();if(n%2===0){ctx.fillStyle='#171b16';ctx.fillRect(xx-3*sc,y-3*sc,7*sc,8*sc)}}if(trackWear>.48&&Math.sin(t*19)>.35){ctx.fillStyle='#f0b45c';ctx.beginPath();ctx.arc(-len*.3+Math.sin(t*7)*len*.12,y+5*sc,2.5*sc,0,Math.PI*2);ctx.fill()}ctx.restore()}
   if(playerModules.tracks.broken){
    ctx.save();ctx.strokeStyle='#e08b52';ctx.lineWidth=3*sc;
    ctx.beginPath();ctx.moveTo(-len*.47,y-5*sc);ctx.lineTo(-len*.24,y+9*sc);ctx.moveTo(len*.24,y-5*sc);ctx.lineTo(len*.47,y+9*sc);ctx.stroke();ctx.restore();
   }
+  // Armor damage is persistent and concentrated on the front-facing hull plates.
+  if(armorWear>.12){ctx.save();ctx.globalAlpha=.3+armorWear*.58;ctx.strokeStyle=armorWear>.72?'#e27b55':'#242820';ctx.lineWidth=(1.4+armorWear*1.5)*sc;for(let n=0;n<Math.min(5,1+Math.floor(armorWear*5));n++){const xx=-len*.34+n*len*.16,yy=y-68*sc+(n%2)*18*sc;ctx.beginPath();ctx.moveTo(xx-8*sc,yy-5*sc);ctx.lineTo(xx-1*sc,yy+2*sc);ctx.lineTo(xx-6*sc,yy+10*sc);ctx.moveTo(xx-1*sc,yy+2*sc);ctx.lineTo(xx+9*sc,yy-7*sc);ctx.stroke()}if(armorWear>.68){ctx.fillStyle='#171b16';ctx.fillRect(len*.29,y-58*sc,13*sc,8*sc);ctx.strokeStyle='#e27b55';ctx.strokeRect(len*.29,y-58*sc,13*sc,8*sc)}ctx.restore()}
+  // Engine degradation produces smoke before total failure.
+  if(engineWear>.16&&!playerModules.engine.broken){ctx.save();ctx.globalAlpha=.16+engineWear*.3;for(let n=0;n<3;n++){const rise=(t*13+n*19)%27;ctx.fillStyle=n%2?'#777b70':'#343b35';ctx.beginPath();ctx.arc(-len*.18+(n-1)*7*sc,y-91*sc-rise*sc,(3+rise*.12)*sc,0,Math.PI*2);ctx.fill()}ctx.restore()}
   if(playerModules.engine.broken){
    ctx.save();ctx.fillStyle='#171b17';ctx.fillRect(-len*.19,y-112*sc,len*.38,38*sc);
    ctx.strokeStyle='#e08b52';ctx.lineWidth=2*sc;ctx.strokeRect(-len*.19,y-112*sc,len*.38,38*sc);
