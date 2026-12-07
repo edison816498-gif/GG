@@ -21,9 +21,9 @@ function loadSteelAtlas(key,path){
  const im=new Image();im.decoding='async';im.loading='eager';
  const layout=STEEL_ATLAS_LAYOUT[key];
  im.onload=()=>{
-  const actualRatio=im.naturalWidth/im.naturalHeight,gridRatio=layout?((layout.cols)/(layout.rows)):0;const valid=!!(layout&&im.naturalWidth>=layout.cols*64&&im.naturalHeight>=layout.rows*64&&Number.isFinite(actualRatio)&&Math.abs(actualRatio-gridRatio)<.035);
+  const actualRatio=im.naturalWidth/im.naturalHeight,expectedRatio=layout&&layout.width&&layout.height?layout.width/layout.height:0;const valid=!!(layout&&im.naturalWidth>=layout.cols*64&&im.naturalHeight>=layout.rows*64&&Number.isFinite(actualRatio)&&expectedRatio>0&&Math.abs(actualRatio-expectedRatio)<.035);
   STEEL_ART_STATUS[key]=valid?'ready':'invalid';
-  if(valid){STEEL_ART[key]=im}else{delete STEEL_ART[key];console.warn('STEEL FRONTIER atlas has invalid grid ratio:',key,im.naturalWidth,im.naturalHeight,'expected',layout.cols+'/'+layout.rows)}
+  if(valid){STEEL_ART[key]=im}else{delete STEEL_ART[key];console.warn('STEEL FRONTIER atlas has invalid grid ratio:',key,im.naturalWidth,im.naturalHeight,'expected ratio',expectedRatio,'grid',layout.cols+'x'+layout.rows)}
  };
  im.onerror=()=>{STEEL_ART_STATUS[key]='missing';delete STEEL_ART[key];console.warn('STEEL FRONTIER atlas could not be loaded:',path)};
  im.src=path;STEEL_ART[key]=im;
