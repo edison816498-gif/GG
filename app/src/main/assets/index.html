@@ -952,14 +952,28 @@ function enemyArmorInteraction(e,mode,shot){
 function penetrationProfile(mode){
  return ({stone:0,sling:.06,catapult:.18,battering:.22,ballista:.34,repeater:.12,firepot:0,trebuchet:.25,bombard:.42,gatling:.16,fieldgun:.48,howitzer:.42,machinegun:.2,flak:.28,mortar:.36,rocket:.32,homing:.3,cluster:.22,siege:.58,pierce:.62,laser:.5,railgun:.78,plasma:.56,tesla:.3,sonic:.12,acid:.24,gravity:.18,drone:.26,bullet:.14,spread:.04,flame:0,mine:.2,splash:.12,slow:0,chain:.1})[mode]??.1;
 }
+function weaponMatchupFactor(e,mode){
+ const kind=e.kind||'scout',boss=!!(e.eraBoss||kind==='fortress'||kind==='war_engine');
+ const antiArmor=['heavy','siege','pierce','railgun','laser','plasma','fieldgun','ballista','bombard'].includes(mode);
+ const antiSwarm=['flak','spread','machinegun','bullet','sonic','flame','chain','sling'].includes(mode);
+ const siege=['catapult','mortar','howitzer','rocket','homing','cluster','gravity','splash','acid'].includes(mode);
+ let factor=1;
+ if(antiArmor&&(boss||kind==='heavy'))factor+=.14;
+ if(antiSwarm&&(kind==='scout'||kind==='assault'))factor+=.12;
+ if(siege&&(kind==='artillery'||kind==='fortress'||kind==='war_engine'))factor+=.10;
+ if(kind==='artillery'&&['flame','acid','sonic'].includes(mode))factor+=.08;
+ if(kind==='heavy'&&['machinegun','bullet','spread','sling'].includes(mode))factor-=.10;
+ return Math.max(.78,Math.min(1.3,factor));
+}
 function damageEnemy(e,amount,s={}){
  const guarded=e.kind!=='heavy'&&enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<(q.guardStrength>=3?132: q.guardStrength>=1?112:92));
  const hitY=Number.isFinite(s.hitY)?s.hitY:s.y,interaction=enemyArmorInteraction(e,s.mode, s);
  const effectiveArmor=Math.max(0,interaction.armor-interaction.penetration);
  const weakpoint=interaction.topWeak,weakBonus=weakpoint?1.72:1,guardFactor=e.kind==='heavy'?.76:guarded?.88:1;
  const moduleBonus=interaction.coreHit?2.8:e.exposedCore?1.28:1;
- const dealt=amount*(1-effectiveArmor)*weakBonus*guardFactor*interaction.shieldFactor*moduleBonus;
- e.hp-=dealt;e.flash=.09;e.flashUntil=t+.12;e.hitPointX=Number.isFinite(s.hitX)?s.hitX-e.x:0;e.hitPointY=Number.isFinite(hitY)?hitY-e.y:-22;e.lastDamageType=s.mode||'unknown';e.lastHitWeak=weakpoint;
+ const matchup=weaponMatchupFactor(e,s.mode||'bullet');
+ const dealt=amount*(1-effectiveArmor)*weakBonus*guardFactor*interaction.shieldFactor*moduleBonus*matchup;
+ e.hp-=dealt;e.lastMatchupFactor=matchup;e.flash=.09;e.flashUntil=t+.12;e.hitPointX=Number.isFinite(s.hitX)?s.hitX-e.x:0;e.hitPointY=Number.isFinite(hitY)?hitY-e.y:-22;e.lastDamageType=s.mode||'unknown';e.lastHitWeak=weakpoint;
  if(s.moduleHit&&Number.isFinite(s.hitX)&&Number.isFinite(hitY))damageEnemyModule(e,dealt,s.hitX,hitY);
  if(weakpoint)burst(e.x,e.y-30,'#f4d27a',5,.48);
  if(e.kind==='scout'&&Math.random()<.22){e.dodgeFlash=.22;e.x=Math.min(W+60,e.x+9);burst(e.x,e.y-18,'#d9d6a4',3,.28)}
