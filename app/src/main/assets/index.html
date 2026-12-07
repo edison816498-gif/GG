@@ -697,6 +697,14 @@ function weaponAimArc(sp,owner){
  const arc=arcs[mode]||[-.42,.42],expand=Math.min(.12,(lv-1)*.025);
  return {min:arc[0]-expand,max:arc[1]+expand};
 }
+function turretTargetAffinity(mode,e){
+ const kind=e.kind||'scout',boss=!!(e.eraBoss||kind==='fortress'||kind==='war_engine');
+ const armor=armorProfile(e);
+ if(['heavy','siege','pierce','railgun','laser','plasma'].includes(mode))return boss||kind==='heavy'||armor>=.24?3:kind==='artillery'?1:0;
+ if(['flak','spread','machinegun','sonic','flame','chain','bullet'].includes(mode))return ['scout','assault'].includes(kind)?3:kind==='artillery'?2:boss?0:1;
+ if(['mortar','rocket','homing','drone','cluster','gravity','acid'].includes(mode))return boss||kind==='fortress'||kind==='war_engine'?2:kind==='artillery'||kind==='heavy'?2:1;
+ return kind==='artillery'||kind==='assault'?2:1;
+}
 function selectAutoTarget(sp,originX,originY,owner){
  const mode=sp.mode||'bullet',alive=enemies.filter(e=>e.hp>0),range=weaponRange(sp,owner);
  if(!alive.length)return null;
@@ -729,6 +737,11 @@ function selectAutoTarget(sp,originX,originY,owner){
   if(kind==='fortress'||kind==='war_engine')score+=e.eraBoss?92:62;
   if(heavyBreaker&&(kind==='heavy'||kind==='fortress'||kind==='war_engine'))score+=26;
   if(antiSwarm&&(kind==='scout'||kind==='assault'))score+=18;
+  // Weapon-role specialization: reserve high-penetration mounts for armor and boss cores,
+  // while rapid/light mounts clean up scouts and chargers.
+  const affinity=turretTargetAffinity(mode,e);
+  score+=affinity===3?24:affinity===2?10:affinity===0?-16:0;
+  if(e.exposedCore&&affinity===3)score+=18;
   // Prefer targets this weapon can penetrate; avoid wasting armor-piercing rounds on weak fodder.
   score+=armorMatch?12:-Math.min(24,(armor-penetration)*32);
   if(e.modules?.shield?.hp>0&&['tesla','laser','plasma','pierce'].includes(mode))score+=8;
@@ -743,7 +756,13 @@ function selectAutoTarget(sp,originX,originY,owner){
   else if(remaining<1.25)score+=7;
   if(owner&&owner.lastTarget===e)score+=9;
   // Target leases keep nearby turrets from repeatedly stealing the same target.
-  const assigned=turretParts.reduce((n,p)=>n+(p!==owner&&p.lastTarget===e&&(p.targetHold||0)>0?1:0),0);
+  const assigned=turretParts.reduce((n,p)=>{
+   if(p===owner||p.lastTarget!==e||(p.targetHold||0)<=0)return n;
+   const other=specs[p.type],otherAffinity=other?turretTargetAffinity(other.mode||'bullet',e):1;
+   // A different specialist should keep its assignment; discourage duplicate fire
+   // mainly when another mount of the same role is already committed.
+   return n+(otherAffinity>=affinity?1:.25);
+  },0);
   score-=assigned*34;
   // Conserve scarce heavy ammunition for durable threats and dense formations.
   const expensive=['rocket','homing','drone','cluster','mortar','siege'].includes(mode);
