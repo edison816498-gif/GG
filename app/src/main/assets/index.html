@@ -20,7 +20,7 @@ function loadSteelAtlas(key,path){const im=new Image();im.decoding='async';im.on
 loadSteelAtlas('fortress','images/fortress_atlas.png');
 loadSteelAtlas('weapons','images/weapons_atlas.png');
 loadSteelAtlas('enemies','images/enemies_atlas.png');
-const WEAPON_ATLAS_CELLS={stone_throw:[0,0],sling:[1,0],catapult:[2,0],bronze_throw:[3,0],bronze_bow:[4,0],battering:[5,0],ballista:[0,1],repeater:[1,1],firepot:[2,1],trebuchet:[3,1],bombard:[4,1],flame:[5,1],gatling:[6,2],fieldgun:[2,3],howitzer:[3,3],machinegun:[7,2],flak:[0,4],mortar:[0,5],rocketpod:[2,5],shotgun:[1,4],missile:[3,5],cluster:[4,5],siege:[6,4],acid:[4,2],drone:[7,7],laser:[3,8],tesla:[5,8],sonic:[6,7],plasma:[7,9],gravity:[2,10],cryo:[5,10],railgun:[7,11],homing:[4,8],spread:[6,3],pierce:[5,7]};
+const WEAPON_ATLAS_CELLS={stone_throw:[0,0],sling:[2,0],catapult:[4,0],bronze_throw:[1,0],bronze_bow:[2,0],battering:[7,0],ballista:[1,1],repeater:[2,1],firepot:[0,1],trebuchet:[6,1],bombard:[3,1],flame:[4,2],gatling:[6,2],fieldgun:[2,3],howitzer:[3,3],machinegun:[7,2],flak:[6,3],mortar:[0,5],rocketpod:[2,5],shotgun:[5,3],missile:[4,5],cluster:[6,5],siege:[3,4],acid:[4,2],drone:[7,7],laser:[3,8],tesla:[5,8],sonic:[6,7],plasma:[7,9],gravity:[0,10],cryo:[5,10],railgun:[7,11],homing:[4,8],spread:[6,3],pierce:[5,7]};
 
 const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,suspensionLevel=0,upgradeLevels={gun:0,plate:0,motor:0},facilityLevels={works:0,ammo:0,reactor:0,maintenance:0},ammoReserve=30,defenseLevels={wall:0,flak:0,shield:0,repair:0},hostileShots=[],playerModules={armor:{hp:260,max:260},tracks:{hp:220,max:220,broken:false},engine:{hp:240,max:240,broken:false},guns:{}},playerImpactMarks=[],moduleArmorGrades={armor:0,tracks:0,engine:0},spareTurrets=[],emergencyRepairCooldown=0,facilityTick=0,defenseTick=0,moduleRepairTick=0,shieldCharge=0,commandTick=0,battleDoctrine={mode:'balanced',near:0,swarm:0,boss:false,artillery:0},selectedSlot=0,shots=[],particles=[],enemies=[],turretParts=[{type:'light',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,dragTurret=null,gameState='menu',nextFortressAt=90,bossWaveSpawned=0,nextEraBossWave=5,fortressKills=0,runEarnedPerks=0,perkPoints=0,eraSigils=0,eraResearch={salvage:0,repair:0,supply:0},eraRecords={},bestWave=1,eraIndex=0,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['stone_throw','sling','catapult'];
 const ERAS=[
@@ -215,8 +215,8 @@ function turretTurnRate(mode){
 function drawTurret(x,y,p,scale){
  const sp=specs[p.type],mode=sp.mode,era=Math.min(8,eraIndex),recoil=p.recoil||0;
  ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);
- const atlas=STEEL_ART.weapons,cell=WEAPON_ATLAS_CELLS[mode];
- if(atlas&&atlas.complete&&atlas.naturalWidth&&cell){const cols=8,rows=12,cw=Math.floor(atlas.naturalWidth/cols),ch=Math.floor(atlas.naturalHeight/rows),sx=cell[0]*cw,sy=cell[1]*ch,sw=cell[0]===cols-1?atlas.naturalWidth-sx:cw,sh=cell[1]===rows-1?atlas.naturalHeight-sy:ch;ctx.drawImage(atlas,sx,sy,sw,sh,-48*scale,-48*scale,96*scale,66*scale);ctx.restore();return}
+ const atlas=STEEL_ART.weapons,cell=WEAPON_ATLAS_CELLS[p.type]||WEAPON_ATLAS_CELLS[mode];
+ if(atlas&&atlas.complete&&atlas.naturalWidth&&cell){const cols=8,rows=12,sx=Math.floor(cell[0]*atlas.naturalWidth/cols),sy=Math.floor(cell[1]*atlas.naturalHeight/rows),sw=Math.floor((cell[0]+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((cell[1]+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-43*scale,-62*scale,86*scale,68*scale);ctx.restore();return}
  const w=38*scale,h=17*scale;
  const metal=ctx.createLinearGradient(0,-h,0,5*scale);
  const palettes=[
@@ -325,7 +325,7 @@ function drawTurret(x,y,p,scale){
 }
 function drawTank(x,y){
  const atlas=STEEL_ART.fortress;
- if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=3,rows=3,cellW=Math.floor(atlas.naturalWidth/cols),cellH=Math.floor(atlas.naturalHeight/rows),col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=col*cellW,sy=row*cellH,sw=col===cols-1?atlas.naturalWidth-sx:cellW,sh=row===rows-1?atlas.naturalHeight-sy:cellH,dw=Math.min(W*.56,570),dh=dw*(sh/sw);ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
+ if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=3,rows=3,col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy,dw=Math.min(W*.56,570),dh=dw*(sh/sw);ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
  if(eraIndex===0){drawStoneFortress(x,y);return;}
  const scale=Math.min(1.15,W/760),length=Math.min(W*.82,hullLength()*scale),tier=chassisTier();
  ctx.save();ctx.translate(x,y);
@@ -554,7 +554,7 @@ function drawEraEnemy(e){
  const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout';
  ctx.save();ctx.translate(x,y);
  const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies;
- if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=5,rows=9,cw=Math.floor(atlas.naturalWidth/cols),ch=Math.floor(atlas.naturalHeight/rows),col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex),sx=col*cw,sy=row*ch,sw=col===cols-1?atlas.naturalWidth-sx:cw,sh=row===rows-1?atlas.naturalHeight-sy:ch;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}
+ if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=5,rows=9,col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}
  else{
  // chassis / wheels or era-appropriate propulsion
  ctx.fillStyle=p.dark;ctx.fillRect(-w/2,-4,w,12);
