@@ -16,12 +16,12 @@
 <footer class="bottom"><span>차고에서 모듈을 증축하십시오. 중량이 늘면 기동성이 감소합니다.</span><div class="actions"><button id="soundToggle" aria-label="사운드 음소거">SFX ON</button><input id="soundVolume" aria-label="효과음 볼륨" type="range" min="0" max="100" value="65" style="width:66px;accent-color:#d5a84b"><button id="pause">일시정지</button><button id="boost">배속 ×2</button></div></footer></div>
 <script>
 const STEEL_ART={},STEEL_ART_STATUS={fortress:'loading',weapons:'loading',enemies:'loading'};
-const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3},weapons:{cols:8,rows:12},enemies:{cols:5,rows:8}};
+const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3,width:2752,height:1536},weapons:{cols:8,rows:12,width:1696,height:2528},enemies:{cols:5,rows:8,width:1792,height:2400}};
 function loadSteelAtlas(key,path){
  const im=new Image();im.decoding='async';im.loading='eager';
  const layout=STEEL_ATLAS_LAYOUT[key];
  im.onload=()=>{
-  const valid=!!(layout&&im.naturalWidth>=layout.cols&&im.naturalHeight>=layout.rows);
+  const valid=!!(layout&&im.naturalWidth===layout.width&&im.naturalHeight===layout.height);
   STEEL_ART_STATUS[key]=valid?'ready':'invalid';
   if(valid){STEEL_ART[key]=im}else{delete STEEL_ART[key];console.warn('STEEL FRONTIER atlas has invalid dimensions:',key,im.naturalWidth,im.naturalHeight)}
  };
@@ -29,7 +29,7 @@ function loadSteelAtlas(key,path){
  im.src=path;STEEL_ART[key]=im;
 }
 function steelAtlasReady(key){const im=STEEL_ART[key];return STEEL_ART_STATUS[key]==='ready'&&!!(im&&im.complete&&im.naturalWidth&&im.naturalHeight)}
-function steelAtlasSummary(){return Object.keys(STEEL_ART_STATUS).map(k=>k+':'+STEEL_ART_STATUS[k]).join(' | ')}
+function steelAtlasSummary(){return Object.keys(STEEL_ART_STATUS).map(k=>{const im=STEEL_ART[k],l=STEEL_ATLAS_LAYOUT[k];return k+':'+STEEL_ART_STATUS[k]+(im&&im.naturalWidth?' '+im.naturalWidth+'x'+im.naturalHeight+' / '+l.cols+'x'+l.rows+' cells':'')}).join(' | ')}
 const STEEL_ENEMY_ERA_ROWS=[0,1,2,3,4,5,6,7,7];
 function steelEnemyAtlasCell(kind,era){
  const cols=STEEL_ATLAS_LAYOUT.enemies.cols,rows=STEEL_ATLAS_LAYOUT.enemies.rows;
