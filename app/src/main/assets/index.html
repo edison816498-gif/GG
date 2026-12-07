@@ -598,23 +598,39 @@ function selectAutoTarget(sp,originX,originY,owner){
   const directAngle=Math.atan2(e.y-originY,horizontal),barrelAngle=directAngle-(mode==='mortar'?.42:mode==='flak'?.08:0),aimArc=weaponAimArc(sp,owner);
   if(horizontal<range.min||distance>range.max||barrelAngle<aimArc.min||barrelAngle>aimArc.max)continue;
   const urgency=Math.max(0,1-(e.x-W*.29)/(W*.78));
-  let score=urgency*34-distance/Math.max(1,W)*9;
-  if(kind==='artillery')score+=e.x<W*.78?38:22;
-  if(kind==='assault')score+=e.chargeTime>0?35:18;
-  if(kind==='heavy')score+=heavyBreaker?35:8;
-  if(kind==='scout')score+=antiSwarm?23:5;
-  if(kind==='fortress'||kind==='war_engine')score+=e.eraBoss?90:58;
-  if(heavyBreaker&&(kind==='heavy'||kind==='fortress'||kind==='war_engine'))score+=22;
-  if(antiSwarm&&(kind==='scout'||kind==='assault'))score+=16;
+  const baseThreat=Math.max(0,1-(e.x-W*.29)/(W*.72));
+  const armor=armorProfile(e),penetration=penetrationProfile(mode),armorMatch=penetration>=armor?.72:penetration>=armor*.72;
+  let score=urgency*30+baseThreat*22-distance/Math.max(1,W)*11;
+  // Role-aware target doctrine: stop artillery and chargers before they reach the fortress.
+  if(kind==='artillery')score+=e.x<W*.78?48:28;
+  if(kind==='assault')score+=e.chargeTime>0?52:24;
+  if(kind==='heavy')score+=heavyBreaker?42:6;
+  if(kind==='scout')score+=antiSwarm?27:2;
+  if(kind==='fortress'||kind==='war_engine')score+=e.eraBoss?92:62;
+  if(heavyBreaker&&(kind==='heavy'||kind==='fortress'||kind==='war_engine'))score+=26;
+  if(antiSwarm&&(kind==='scout'||kind==='assault'))score+=18;
+  // Prefer targets this weapon can penetrate; avoid wasting armor-piercing rounds on weak fodder.
+  score+=armorMatch?12:-Math.min(24,(armor-penetration)*32);
+  if(e.modules?.shield?.hp>0&&['tesla','laser','plasma','pierce'].includes(mode))score+=8;
+  if(e.exposedCore&&['heavy','siege','pierce','laser','railgun'].includes(mode))score+=32;
   if(splashMode){
    const nearby=alive.reduce((n,q)=>n+(q!==e&&Math.hypot(q.x-e.x,q.y-e.y)<(sp.splash||54)?1:0),0);
-   score+=Math.min(nearby,5)*10;
+   score+=Math.min(nearby,5)*12;
   }
-  if(e.hp<Math.max(12,e.max*.22))score+=7;
+  const estimatedHit=Math.max(1,damage*sp.power*(1+(weaponLevel(owner?.type||'')-1)*.16));
+  const remaining=e.hp/estimatedHit;
+  if(remaining<.65)score+=13;
+  else if(remaining<1.25)score+=7;
   if(owner&&owner.lastTarget===e)score+=9;
   // Target leases keep nearby turrets from repeatedly stealing the same target.
   const assigned=turretParts.reduce((n,p)=>n+(p!==owner&&p.lastTarget===e&&(p.targetHold||0)>0?1:0),0);
   score-=assigned*34;
+  // Conserve scarce heavy ammunition for durable threats and dense formations.
+  const expensive=['rocket','homing','drone','cluster','mortar','siege'].includes(mode);
+  if(expensive&&ammoReserve<=3&&['scout','assault'].includes(kind)&&!splashMode)score-=42;
+  if(expensive&&ammoReserve<=1&&!e.eraBoss&&kind!=='fortress'&&kind!=='war_engine'&&kind!=='heavy')score-=24;
+  // A turret already reloading yields its target reservation to a ready nearby weapon.
+  if(owner&&owner.reloadTimer>0)score-=4;
   if(owner&&owner.lastTarget===e&&(owner.targetHold||0)>0)score+=13;
   if(score>bestScore){bestScore=score;best=e}
  }
