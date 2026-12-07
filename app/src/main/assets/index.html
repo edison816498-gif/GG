@@ -710,7 +710,7 @@ function selectAutoTarget(sp,originX,originY,owner){
   if(horizontal<range.min||distance>range.max||barrelAngle<aimArc.min||barrelAngle>aimArc.max)continue;
   const urgency=Math.max(0,1-(e.x-W*.29)/(W*.78));
   const baseThreat=Math.max(0,1-(e.x-W*.29)/(W*.72));
-  const armor=armorProfile(e),penetration=penetrationProfile(mode),armorMatch=penetration>=armor?.72:penetration>=armor*.72;
+  const armor=armorProfile(e),penetration=penetrationProfile(mode),armorMatch=penetration>=armor*.72;
   let score=urgency*30+baseThreat*22-distance/Math.max(1,W)*11;
   // Fortress-wide command posture coordinates every turret around the current battlefield.
   const doctrine=battleDoctrine.mode;
@@ -903,22 +903,40 @@ function damageEnemyModule(e,amount,hitX,hitY){
  }
 }
 function armorProfile(e){
- const era=Math.min(8,eraIndex),base={scout:.04,assault:.16,artillery:.28,heavy:.48,fortress:.58,war_engine:.66}[e.kind]??.12;
+ const era=Math.min(8,Number.isFinite(e.bossEra)?e.bossEra:eraIndex),base={scout:.04,assault:.16,artillery:.28,heavy:.48,fortress:.58,war_engine:.66}[e.kind]??.12;
  const modules=ensureEnemyModules(e),plate=modules.plating;
  const integrity=plate.max?plate.hp/plate.max:1;
- return Math.min(.82,base+era*.018+(e.eraBoss?.08:0))*(.42+.58*integrity);
+ // Later eras introduce genuinely tougher materials; damaged plating progressively loses its protection.
+ const eraMaterial=[0,.012,.026,.042,.058,.074,.09,.108,.126][era]||0;
+ return Math.min(.84,base+eraMaterial+(e.eraBoss?.08:0))*(.34+.66*integrity);
+}
+function enemyArmorInteraction(e,mode,shot){
+ const armor=armorProfile(e),penetration=penetrationProfile(mode),modules=ensureEnemyModules(e);
+ const x=Number.isFinite(shot.hitX)?shot.hitX:e.x,y=Number.isFinite(shot.hitY)?shot.hitY:e.y-20;
+ const dx=x-e.x,dy=y-e.y;
+ // Weak points are localized: top/rear access and exposed boss cores, not every shot above the hull.
+ const topWeak=dy<-24&&Math.abs(dx)<(e.eraBoss?34:20);
+ const rearHit=Number.isFinite(shot.vx)&&shot.vx<0;
+ const frontHit=Number.isFinite(shot.vx)&&shot.vx>0;
+ const sideFactor=rearHit?.78:frontHit?1.12:1;
+ const intactShield=modules.shield&&!modules.shield.broken&&modules.shield.hp>0;
+ const shieldBypass=['tesla','laser','plasma','railgun','gravity'].includes(mode);
+ const shieldFactor=intactShield?(shieldBypass?.48:1):1;
+ const roleResistance=(e.kind==='heavy'&&['machinegun','bullet','spread','sling'].includes(mode))?.12:
+  (e.kind==='artillery'&&['flame','acid','sonic'].includes(mode))?-.08:0;
+ const coreHit=!!(e.exposedCore&&shot.moduleHit&&Number.isFinite(shot.hitX)&&Number.isFinite(shot.hitY)&&dy>-88&&dy<-38&&Math.abs(dx)<25);
+ return {armor:Math.max(0,Math.min(.9,armor*sideFactor+roleResistance)),penetration,topWeak,shieldFactor,coreHit};
 }
 function penetrationProfile(mode){
  return ({stone:0,sling:.06,catapult:.18,battering:.22,ballista:.34,repeater:.12,firepot:0,trebuchet:.25,bombard:.42,gatling:.16,fieldgun:.48,howitzer:.42,machinegun:.2,flak:.28,mortar:.36,rocket:.32,homing:.3,cluster:.22,siege:.58,pierce:.62,laser:.5,railgun:.78,plasma:.56,tesla:.3,sonic:.12,acid:.24,gravity:.18,drone:.26,bullet:.14,spread:.04,flame:0,mine:.2,splash:.12,slow:0,chain:.1})[mode]??.1;
 }
 function damageEnemy(e,amount,s={}){
  const guarded=e.kind!=='heavy'&&enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<(q.guardStrength>=3?132: q.guardStrength>=1?112:92));
- const armor=armorProfile(e),pen=penetrationProfile(s.mode),effectiveArmor=Math.max(0,armor-pen);
- const hitY=Number.isFinite(s.hitY)?s.hitY:s.y,weakpoint=Number.isFinite(hitY)&&hitY<e.y-22;
- const weakBonus=weakpoint?1.65:1,guardFactor=e.kind==='heavy'?.76:guarded?.88:1;
- const coreHit=!!(e.exposedCore&&s.moduleHit&&Number.isFinite(s.hitX)&&Number.isFinite(hitY)&&hitY>e.y-88&&hitY<e.y-38&&Math.abs(s.hitX-e.x)<25);
- const moduleBonus=coreHit?2.8:e.exposedCore?1.28:1;
- const dealt=amount*(1-effectiveArmor)*weakBonus*guardFactor*moduleBonus;
+ const hitY=Number.isFinite(s.hitY)?s.hitY:s.y,interaction=enemyArmorInteraction(e,s.mode, s);
+ const effectiveArmor=Math.max(0,interaction.armor-interaction.penetration);
+ const weakpoint=interaction.topWeak,weakBonus=weakpoint?1.72:1,guardFactor=e.kind==='heavy'?.76:guarded?.88:1;
+ const moduleBonus=interaction.coreHit?2.8:e.exposedCore?1.28:1;
+ const dealt=amount*(1-effectiveArmor)*weakBonus*guardFactor*interaction.shieldFactor*moduleBonus;
  e.hp-=dealt;e.flash=.09;e.flashUntil=t+.12;e.hitPointX=Number.isFinite(s.hitX)?s.hitX-e.x:0;e.hitPointY=Number.isFinite(hitY)?hitY-e.y:-22;e.lastDamageType=s.mode||'unknown';e.lastHitWeak=weakpoint;
  if(s.moduleHit&&Number.isFinite(s.hitX)&&Number.isFinite(hitY))damageEnemyModule(e,dealt,s.hitX,hitY);
  if(weakpoint)burst(e.x,e.y-30,'#f4d27a',5,.48);
