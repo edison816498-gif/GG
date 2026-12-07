@@ -1186,7 +1186,7 @@ function update(dt){if(paused||gameState!=='battle')return;garageRefreshTick+=dt
    turret.cd-=dt*speed;
    if(turret.cd<=0){
     const era=Math.min(8,eraIndex),patterns=[['boulder',1.35,9],['firepot',1.25,10],['bolt',1.15,11],['flamepot',1.2,12],['shell',1.05,13],['mortar',.95,14],['missile',.85,15],['drone',.8,16],['plasma',.72,18]],pat=patterns[era],col=era>=7?'#c59cff':era>=6?'#7ce1e8':era>=4?'#f0a05d':'#d58a55',sx=e.x+turret.side*48,sy=e.y-118;
-    hostileShots.push({sx,sy,x:sx,y:sy,tx:W*.29,ty:ground()-25,life:pat[1],maxLife:pat[1],damage:(pat[2]+wave*.35)*(em.shield.broken?1:.88)*(e.turretDamageScale||1),type:pat[0],color:col});
+    hostileShots.push({sx,sy,x:sx,y:sy,tx:W*.29,ty:ground()-25,life:pat[1],maxLife:pat[1],damage:(pat[2]+wave*.35)*(em.shield.broken?1:.88)*(e.turretDamageScale??1),type:pat[0],color:col});
     turret.cd=Math.max(.95,2.7-era*.16)*(turret.side===0?1:.82);burst(sx,sy,col,3,.3);
    }
   });
