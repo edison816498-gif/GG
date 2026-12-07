@@ -970,9 +970,9 @@ function damageEnemyModule(e,amount,hitX,hitY){
  if(!part&&relY>=(boss?-16:-8)){key='treads';part=m.treads;}
  if(!part&&boss&&relY<=-139&&Math.abs(relX)<=78){key='plating';part=m.plating;}
  if(boss&&m.shield&&!m.shield.broken&&m.shield.hp>0){
-  const absorbed=Math.min(m.shield.hp,amount*.48);m.shield.hp-=absorbed;amount=Math.max(0,amount-absorbed);
+  const absorbed=Math.min(m.shield.hp,amount*.48);m.shield.hp-=absorbed;
+  // Hull/module damage already includes the shieldFactor from enemyArmorInteraction(). Drain shield HP here, but do not mitigate the same hit twice.
   if(m.shield.hp<=0){m.shield.hp=0;m.shield.broken=true;burst(e.x,e.y-72,'#79d9ed',24,1.05);if(typeof document!=='undefined'){const msg=document.getElementById('garageMsg');if(msg)msg.textContent='적 요새 방어막 붕괴! 포탑과 엔진을 공략하십시오.'}}
-  if(amount<=0)return;
  }
  if(!part&&boss){key='plating';part=m.plating;}
  if(!part&&!boss){
