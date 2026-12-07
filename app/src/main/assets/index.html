@@ -121,14 +121,20 @@ function turretMountY(p,scale){return (-130+turretY(p)*42)*scale}
 function canPlaceX(x,y,slot){const min=.14,max=.86,sep=.105;return x>=min&&x<=max&&!turretParts.some(p=>p.slot!==slot&&Math.hypot(turretX(p)-x,(turretY(p)-y)*.55)<sep)}
 function enemy(){
  const y=ground()-25*Math.random(),roll=Math.random();
- const kind=roll<.18?'assault':roll<.36?'artillery':roll<.56?'heavy':'scout';
+ const kind=roll<.2?'assault':roll<.34?'artillery':roll<.5?'heavy':'scout';
  const profile={
   scout:{hp:35+wave*9,speed:25+Math.random()*10-wave*.12,reward:8},
   heavy:{hp:68+wave*14,speed:15+Math.random()*5-wave*.07,reward:18},
   assault:{hp:48+wave*10,speed:34+Math.random()*8-wave*.1,reward:14},
   artillery:{hp:92+wave*17,speed:10+Math.random()*4-wave*.05,reward:24}
  }[kind];
- enemies.push({x:W+50,y,hp:profile.hp,max:profile.hp,s:Math.max(7,profile.speed),kind,cd:kind==='artillery'?1.2:0,reward:profile.reward,attackCd:kind==='artillery'?1.5:0});
+ const makeUnit=(offset=0)=>{const variant=Math.floor(Math.random()*3),variantScale=[1,.86,1.13][variant],hp=profile.hp*variantScale*(kind==='heavy'?1.12:1);enemies.push({x:W+50+offset,y:y+(Math.random()-.5)*9,hp,max:hp,s:Math.max(7,profile.speed)*(variant===1?1.13:variant===2?.9:1),kind,variant,cd:kind==='artillery'?1.2:0,reward:profile.reward,attackCd:kind==='artillery'?1.5:0,packId:Math.floor(t*10)+Math.floor(Math.random()*4)})};
+ makeUnit();
+ // Light units arrive in small formations; heavy and artillery remain individually readable threats.
+ if(kind==='scout'||kind==='assault'){
+  const pack=Math.min(4,1+Math.floor(wave/8)+Math.floor(Math.random()*2));
+  for(let i=1;i<pack;i++)makeUnit(i*24+Math.random()*10);
+ }
 }
 function spawnFortress(){const max=700+wave*125;enemies.push({x:W+100,y:ground()-34,hp:max,max,s:Math.max(5,8-wave*.015),kind:'fortress',cd:1.6});nextFortressAt=t+90;document.getElementById('garageMsg').textContent='적 이동 요새 출현! 집중 포격하십시오.'}
 function spawnWarEngine(){
@@ -546,6 +552,9 @@ function drawEraEnemy(e){
  else if(eraIndex<=3){ctx.fillStyle=p.edge;ctx.fillRect(-w*.38,top+9,8,12);ctx.fillRect(w*.24,top+9,8,12);ctx.fillStyle=p.dark;ctx.fillRect(-w*.12,top-9,w*.35,10)}
  else if(eraIndex<=6){ctx.fillStyle=p.dark;ctx.fillRect(-w*.35,top+8,12,13);ctx.fillRect(w*.2,top+8,12,13);ctx.fillStyle=p.edge;ctx.fillRect(-w*.13,top-9,w*.4,9);ctx.fillStyle=p.glow;ctx.fillRect(-w*.3,top+4,5,3);ctx.fillRect(w*.22,top+4,5,3)}
  else{ctx.fillStyle=p.dark;ctx.fillRect(-w*.3,top+9,w*.6,10);ctx.strokeStyle=p.glow;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-w*.3,top+3);ctx.lineTo(0,top-12);ctx.lineTo(w*.3,top+3);ctx.stroke();ctx.fillStyle=p.glow;ctx.beginPath();ctx.arc(0,top-9,4,0,Math.PI*2);ctx.fill()}
+ // Silhouette variants keep same-era units visually distinct, not just recolored.
+ if(e.variant===1){ctx.fillStyle=p.dark;ctx.fillRect(-w*.34,top-13,w*.22,9);ctx.fillStyle=p.glow;ctx.fillRect(-w*.27,top-15,5,3);if(scout){ctx.strokeStyle=p.edge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.18,top-4);ctx.lineTo(w*.34,top-16);ctx.stroke()}}
+ else if(e.variant===2){ctx.fillStyle=p.edge;ctx.fillRect(-w*.4,top+3,w*.8,6);ctx.fillStyle=p.dark;ctx.beginPath();ctx.moveTo(w*.25,top+2);ctx.lineTo(w*.52,top-5);ctx.lineTo(w*.45,top+10);ctx.closePath();ctx.fill();ctx.fillStyle=p.glow;ctx.fillRect(-w*.08,top-13,10,4)}
  // Role identity: scout sensor, assault ram, heavy armor, artillery cannon
  if(artillery){ctx.fillStyle=p.edge;ctx.fillRect(-13,top-8,30,17);ctx.fillStyle=p.dark;ctx.fillRect(9,top-5,37,5);ctx.fillStyle=p.glow;ctx.fillRect(33,top-6,5,3)}
  else if(assault){ctx.fillStyle=p.edge;ctx.fillRect(-15,top+2,27,9);ctx.fillStyle=p.dark;ctx.fillRect(8,top+5,31,4);ctx.fillStyle=p.glow;ctx.fillRect(-w*.35,-19,7,5)}
