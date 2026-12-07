@@ -216,7 +216,7 @@ function drawTurret(x,y,p,scale){
  const sp=specs[p.type],mode=sp.mode,era=Math.min(8,eraIndex),recoil=p.recoil||0;
  ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);
  const atlas=STEEL_ART.weapons,cell=WEAPON_ATLAS_CELLS[mode];
- if(atlas&&atlas.complete&&atlas.naturalWidth&&cell){const sw=atlas.naturalWidth/8,sh=atlas.naturalHeight/12;ctx.drawImage(atlas,cell[0]*sw,cell[1]*sh,sw,sh,-48*scale,-48*scale,96*scale,66*scale);ctx.restore();return}
+ if(atlas&&atlas.complete&&atlas.naturalWidth&&cell){const cols=8,rows=12,cw=Math.floor(atlas.naturalWidth/cols),ch=Math.floor(atlas.naturalHeight/rows),sx=cell[0]*cw,sy=cell[1]*ch,sw=cell[0]===cols-1?atlas.naturalWidth-sx:cw,sh=cell[1]===rows-1?atlas.naturalHeight-sy:ch;ctx.drawImage(atlas,sx,sy,sw,sh,-48*scale,-48*scale,96*scale,66*scale);ctx.restore();return}
  const w=38*scale,h=17*scale;
  const metal=ctx.createLinearGradient(0,-h,0,5*scale);
  const palettes=[
@@ -325,7 +325,7 @@ function drawTurret(x,y,p,scale){
 }
 function drawTank(x,y){
  const atlas=STEEL_ART.fortress;
- if(atlas&&atlas.complete&&atlas.naturalWidth){const cellW=atlas.naturalWidth/3,cellH=atlas.naturalHeight/3,col=eraIndex%3,row=Math.floor(eraIndex/3),dw=Math.min(W*.56,570),dh=dw*(cellH/cellW);ctx.save();ctx.drawImage(atlas,col*cellW,row*cellH,cellW,cellH,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
+ if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=3,rows=3,cellW=Math.floor(atlas.naturalWidth/cols),cellH=Math.floor(atlas.naturalHeight/rows),col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=col*cellW,sy=row*cellH,sw=col===cols-1?atlas.naturalWidth-sx:cellW,sh=row===rows-1?atlas.naturalHeight-sy:cellH,dw=Math.min(W*.56,570),dh=dw*(sh/sw);ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
  if(eraIndex===0){drawStoneFortress(x,y);return;}
  const scale=Math.min(1.15,W/760),length=Math.min(W*.82,hullLength()*scale),tier=chassisTier();
  ctx.save();ctx.translate(x,y);
@@ -554,7 +554,7 @@ function drawEraEnemy(e){
  const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout';
  ctx.save();ctx.translate(x,y);
  const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies;
- if(atlas&&atlas.complete&&atlas.naturalWidth){const sw=atlas.naturalWidth/5,sh=atlas.naturalHeight/9,col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex);ctx.drawImage(atlas,col*sw,row*sh,sw,sh,-58,-77,116,77)}
+ if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=5,rows=9,cw=Math.floor(atlas.naturalWidth/cols),ch=Math.floor(atlas.naturalHeight/rows),col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex),sx=col*cw,sy=row*ch,sw=col===cols-1?atlas.naturalWidth-sx:cw,sh=row===rows-1?atlas.naturalHeight-sy:ch;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}
  else{
  // chassis / wheels or era-appropriate propulsion
  ctx.fillStyle=p.dark;ctx.fillRect(-w/2,-4,w,12);
