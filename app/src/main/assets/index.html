@@ -864,14 +864,14 @@ const SHOT_PATTERNS={
  gravity:{kind:'charged',charge:.78,rounds:1},plasma:{kind:'charged',charge:.48,rounds:1},pierce:{kind:'charged',charge:.5,rounds:1},
  siege:{kind:'charged',charge:.72,rounds:1},cluster:{kind:'salvo',rounds:1},slow:{kind:'charged',charge:.22,rounds:1},
  splash:{kind:'charged',charge:.32,rounds:1},sonic:{kind:'charged',charge:.35,rounds:1},
- flame:{kind:'stream',rounds:5},acid:{kind:'stream',rounds:1}
+ flame:{kind:'stream',rounds:5,spread:.095},acid:{kind:'stream',rounds:1}
 };
 function weaponCombatDiagnostics(){
  const modes=[...new Set(Object.values(specs).map(v=>v.mode))],missingPatterns=modes.filter(m=>!SHOT_PATTERNS[m]),missingAmmo=modes.filter(m=>!AMMO_PROFILES[m]);
  const explicitFireModes=['stone','sling','catapult','machinegun','heavy','spread','flak','rocket','mine','mortar','homing','drone','laser','tesla','plasma','pierce','flame','cluster','chain','slow','splash','acid','sonic','siege','gravity'];
  const fallbackFireModes=modes.filter(m=>!explicitFireModes.includes(m)),knownFireModes=[...explicitFireModes,'bullet'];
  const unsupportedFireModes=modes.filter(m=>!knownFireModes.includes(m));
- const invalidPatterns=modes.filter(m=>{const p=SHOT_PATTERNS[m];return !p||!['single','burst','salvo','charged','stream'].includes(p.kind)||!Number.isFinite(p.rounds)||p.rounds<1||(p.charge!==undefined&&p.charge<0)});
+ const invalidPatterns=modes.filter(m=>{const p=SHOT_PATTERNS[m],a=AMMO_PROFILES[m];return !p||!['single','burst','salvo','charged','stream'].includes(p.kind)||!Number.isFinite(p.rounds)||p.rounds<1||(p.charge!==undefined&&p.charge<0)||(a&&!a.energy&&p.rounds>a.mag)});
  return {weaponCount:Object.keys(specs).length,modeCount:modes.length,missingPatterns,missingAmmo,invalidPatterns,unsupportedFireModes,explicitFireModes:explicitFireModes.filter(m=>modes.includes(m)),fallbackFireModes,ok:!missingPatterns.length&&!missingAmmo.length&&!invalidPatterns.length&&!unsupportedFireModes.length};
 }
 function shotPattern(p){return SHOT_PATTERNS[specs[p.type]?.mode]||{kind:'single',rounds:1}}
@@ -886,8 +886,8 @@ function bestReloadCandidate(){
  return turretParts.filter(q=>!q.disabled&&specs[q.type]&&!ammoProfile(q).energy&&q.ammo===0&&q.reloadTimer<=0)
  .sort((a,b)=>turretSupplyPriority(b)-turretSupplyPriority(a)||a.slot-b.slot)[0]||null;
 }
-function turretCanFire(p){ensureTurretAmmo(p);const a=ammoProfile(p);return a.energy?(p.energy>=a.heat&&!p.overheated):p.ammo>0}
-function consumeTurretAmmo(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);if(a.energy){p.energy=Math.max(0,p.energy-a.heat);p.heat=Math.min(100,p.heat+a.heat);if(p.heat>=100)p.overheated=true}else{p.ammo=Math.max(0,p.ammo-Math.min(p.ammo,pattern.rounds||1));if(p.ammo===0)p.reloadTimer=a.reload/(1+facilityLevels.ammo*.11)}}
+function turretCanFire(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);return a.energy?(p.energy>=a.heat&&!p.overheated):p.ammo>=(pattern.rounds||1)}
+function consumeTurretAmmo(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);if(a.energy){p.energy=Math.max(0,p.energy-a.heat);p.heat=Math.min(100,p.heat+a.heat);if(p.heat>=100)p.overheated=true}else{p.ammo=Math.max(0,p.ammo-(pattern.rounds||1));if(p.ammo===0)p.reloadTimer=a.reload/(1+facilityLevels.ammo*.11)}}
 function updateTurretSupply(p,dt){
  ensureTurretAmmo(p);const a=ammoProfile(p);
  if(a.energy){
@@ -906,13 +906,13 @@ function fireFrom(p,dt=1/60){
  const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;const diff=turnAngle(p.angle||0,angle);p.targetAngle=angle;p.angle=(p.angle||0)+Math.sign(diff)*Math.min(Math.abs(diff),turretTurnRate(sp.mode)*dt*speed);if(Math.abs(diff)>.075){p.chargeTimer=0;return false}const pattern=shotPattern(p);if(!turretCanFire(p)||(ammoProfile(p).energy&&pattern.charge&&(p.energy||0)<ammoProfile(p).heat)){p.chargeTimer=0;p.targetHold=Math.min(p.targetHold||0,.25);return false;}if(pattern.charge){p.chargeTimer=(p.chargeTimer||0)+dt*speed;if(p.chargeTimer<pattern.charge)return false;p.chargeTimer=0}else p.chargeTimer=0;consumeTurretAmmo(p);p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const levelPower=1+(lv-1)*.16;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:(extra.damage??(damage*(1+perks.fire*.1)*sp.power))*levelPower,weaponLevel:lv});playSfx(p.type);
  switch(sp.mode){
  case 'stone':fire(angle,{...ballisticSolution(x+12,y-5,target,'stone'),damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
- case 'sling':{const arc=ballisticSolution(x+12,y-5,target,'sling');for(let i=0;i<2;i++)fire(angle+(i?-.035:.035),{...arc,vx:arc.vx*(i?1.025:.975),damage:damage*(1+perks.fire*.1)*sp.power*.72});break;}
+ case 'sling':{const arc=ballisticSolution(x+12,y-5,target,'sling');for(let i=0;i<pattern.rounds;i++)fire(angle+(i?-.5:.5)*pattern.spread,{...arc,vx:arc.vx*(i?1.025:.975),damage:damage*(1+perks.fire*.1)*sp.power*.72});break;}
  case 'catapult':fire(angle,{...ballisticSolution(x+12,y-5,target,'catapult'),splash:sp.splash,damage:damage*(1+perks.fire*.1)*sp.power*1.25});break;
- case 'machinegun':for(let i=0;i<4;i++)fire(angle+(i-1.5)*.018,{damage:damage*(1+perks.fire*.1)*sp.power*.43});break;
+ case 'machinegun':for(let i=0;i<pattern.rounds;i++)fire(angle+(i-(pattern.rounds-1)/2)*pattern.spread,{damage:damage*(1+perks.fire*.1)*sp.power*.43});break;
  case 'heavy':fire(angle,{damage:damage*(1+perks.fire*.1)*sp.power*1.28});burst(x+12,y-5,sp.color,7,1.15);break;
- case 'spread':for(let i=-3;i<=3;i++)fire(angle+i*.115,{damage:damage*(1+perks.fire*.1)*sp.power*.58});break;
- case 'flak':for(let i=-1;i<=1;i++)fire(angle+i*.035,{flak:true,gravity:H*.12,life:2.2,splash:sp.splash||42,damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
- case 'rocket':for(let i=0;i<4;i++)fire(angle+(i-1.5)*.055,{damage:damage*(1+perks.fire*.1)*sp.power*.72,splash:27,life:4.2,rocketThrust:W*.08});burst(x+12,y-5,'#e5a45b',9,.85);break;
+ case 'spread':for(let i=0;i<pattern.rounds;i++)fire(angle+(i-(pattern.rounds-1)/2)*pattern.spread,{damage:damage*(1+perks.fire*.1)*sp.power*.58});break;
+ case 'flak':for(let i=0;i<pattern.rounds;i++)fire(angle+(i-(pattern.rounds-1)/2)*pattern.spread,{flak:true,gravity:H*.12,life:2.2,splash:sp.splash||42,damage:damage*(1+perks.fire*.1)*sp.power*.72});break;
+ case 'rocket':for(let i=0;i<pattern.rounds;i++)fire(angle+(i-(pattern.rounds-1)/2)*pattern.spread,{damage:damage*(1+perks.fire*.1)*sp.power*.72,splash:27,life:4.2,rocketThrust:W*.08});burst(x+12,y-5,'#e5a45b',9,.85);break;
  case 'mine':fire(angle,{vx:W*.25,vy:-H*.38,life:5,gravity:H*.95,armed:false});break;
  case 'mortar':fire(angle,{...ballisticSolution(x+12,y-5,target,'mortar'),splash:sp.splash});break;
  case 'homing':fire(angle,{homing:true,splash:sp.splash||0});break;
@@ -921,7 +921,7 @@ function fireFrom(p,dt=1/60){
  case 'tesla':fire(angle,{chain:4,pierce:1,life:2.4,damage:damage*(1+perks.fire*.1)*sp.power*1.08});burst(x+12,y-5,'#8be8f2',12,.8);break;
  case 'plasma':fire(angle,{homing:true,splash:sp.splash||36,pierce:1,life:4.2,damage:damage*(1+perks.fire*.1)*sp.power*1.22});burst(x+12,y-5,'#c18bff',10,.75);break;
  case 'pierce':fire(angle,{pierce:6,life:3.2,damage:damage*(1+perks.fire*.1)*sp.power*1.35});break;
- case 'flame':for(let i=0;i<5;i++)fire(angle+(i-2)*.095,{burn:3,life:.22,damage:damage*(1+perks.fire*.1)*sp.power*.45});break;
+ case 'flame':for(let i=0;i<pattern.rounds;i++)fire(angle+(i-(pattern.rounds-1)/2)*pattern.spread,{burn:3,life:.22,damage:damage*(1+perks.fire*.1)*sp.power*.45});break;
  case 'cluster':fire(angle,{homing:true,split:false,splash:sp.splash,life:4.5});break;
  case 'chain':fire(angle,{chain:sp.chain||3,life:2.2});break;
  case 'slow':fire(angle,{slow:.55,splash:12,life:3.5});break;
