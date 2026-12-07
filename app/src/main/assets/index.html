@@ -959,21 +959,23 @@ function damageEnemyModule(e,amount,hitX,hitY){
  const m=ensureEnemyModules(e),boss=e.kind==='fortress'||e.kind==='war_engine'||e.eraBoss;
  const relY=hitY-e.y,relX=hitX-e.x;
  let key='plating',part=null;
- if(boss&&e.exposedCore&&relY>-88&&relY<-38&&Math.abs(relX)<25){key='core';part=m.core;}
+ // Match the visible fortress components using the same local coordinates as drawEnemyFortress().
+ if(boss&&e.exposedCore&&m.core&&!m.core.broken&&relY>=-91&&relY<=-48&&Math.abs(relX)<=19){key='core';part=m.core;}
+ if(boss&&m.turrets&&!part){
+  const turretHit=m.turrets.map(t=>({t,x:t.side*48,y:t.side===0?-126:-112})).find(v=>!v.t.broken&&Math.abs(relX-v.x)<=19&&relY>=v.y-31&&relY<=v.y+14);
+  if(turretHit){key='turret';part=turretHit.t;}
+ }
+ if(boss&&m.engine&&!part&&relX>=30&&relX<=78&&relY>=-94&&relY<=-34){key='engine';part=m.engine;}
+ if(boss&&m.weapon&&!part&&relY>=-139&&relY<=-91&&Math.abs(relX)<=67){key='weapon';part=m.weapon;}
+ if(!part&&relY>=(boss?-16:-8)){key='treads';part=m.treads;}
+ if(!part&&boss&&relY<=-139&&Math.abs(relX)<=78){key='plating';part=m.plating;}
  if(boss&&m.shield&&!m.shield.broken&&m.shield.hp>0){
   const absorbed=Math.min(m.shield.hp,amount*.48);m.shield.hp-=absorbed;amount=Math.max(0,amount-absorbed);
   if(m.shield.hp<=0){m.shield.hp=0;m.shield.broken=true;burst(e.x,e.y-72,'#79d9ed',24,1.05);if(typeof document!=='undefined'){const msg=document.getElementById('garageMsg');if(msg)msg.textContent='적 요새 방어막 붕괴! 포탑과 엔진을 공략하십시오.'}}
   if(amount<=0)return;
  }
- if(!part){
-  if(boss&&m.turrets&&relY<-88&&Math.abs(relX)<82){
-   const side=Math.max(-1,Math.min(1,Math.round(relX/48))),turret=m.turrets.find(q=>q.side===side);
-   if(turret&&!turret.broken){part=turret;key='turret';}
-   else key='plating';
-  }else if(boss&&m.engine&&relY>-82&&relY<-18&&relX>38){key='engine';}
-  else if(relY>(boss?-18:-8))key='treads';
-  else if((boss?relY<-76:relY<-22)&&Math.abs(relX)<(boss?75:43))key='weapon';
- }
+ if(!part&&boss){key='plating';part=m.plating;}
+ if(!part&&!boss){if(relY>-8){key='treads';part=m.treads;}else if(relY<-22&&Math.abs(relX)<43){key='weapon';part=m.weapon;}else{key='plating';part=m.plating;}}
  if(!part)part=m[key];
  if(!part||part.broken||amount<=0)return;
  const before=part.hp;
