@@ -621,8 +621,8 @@ function drawEnemyModuleDamage(e,boss=false){
  if(m.core&&(e.exposedCore||m.core.hp/m.core.max<.5)){ctx.save();ctx.fillStyle=m.core.broken?'#282522':'#f0ca72';ctx.globalAlpha=m.core.broken?.35:.9;ctx.beginPath();ctx.arc(0,-62,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0ad';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
  if(m.engine&&(m.engine.broken||m.engine.hp/m.engine.max<.4)){ctx.save();ctx.fillStyle=m.engine.broken?'#282522':'#805b3d';ctx.fillRect(42,-58,25,18);ctx.strokeStyle='#e28d55';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(48,-60);ctx.lineTo(61,-43);ctx.moveTo(62,-61);ctx.lineTo(48,-44);ctx.stroke();ctx.restore()}
  if(m.weapon.broken){ctx.save();ctx.strokeStyle='#e28d55';ctx.lineWidth=3;ctx.beginPath();if(boss){ctx.moveTo(-27,-112);ctx.lineTo(-14,-126);ctx.moveTo(28,-116);ctx.lineTo(42,-128)}else{ctx.moveTo(5,-31);ctx.lineTo(18,-40);ctx.moveTo(18,-40);ctx.lineTo(27,-34)}ctx.stroke();ctx.fillStyle='#4b3930';ctx.beginPath();ctx.arc(0,boss?-120:-36,5,0,Math.PI*2);ctx.fill();ctx.restore()}
- // Compact component integrity bars: armor / mobility / weapon.
- const barY=boss?-169:-57,barW=boss?24:18,barGap=3,barItems=[['장',m.plating,'#c5b18a'],['궤',m.treads,'#9eaa9b'],['포',m.weapon,'#e5a15f'],...(m.shield?[['막',m.shield,'#79d9ed']]:[]),...(m.engine?[['엔',m.engine,'#dfad69']]:[]),...(m.core&&e.exposedCore?[['핵',m.core,'#f0ca72']]:[])],barCount=barItems.length,total=barW*barCount+barGap*(barCount-1);
+ // Compact component integrity bars: armor, mobility, main weapon, individual boss turrets, shield, engine and exposed core.
+ const barY=boss?-169:-57,barW=boss?19:18,barGap=3,barItems=[['장',m.plating,'#c5b18a'],['궤',m.treads,'#9eaa9b'],['포',m.weapon,'#e5a15f'],...(boss&&m.turrets?m.turrets.map((v,i)=>['포'+(i+1),v,'#e7a15f']):[]),...(m.shield?[['막',m.shield,'#79d9ed']]:[]),...(m.engine?[['엔',m.engine,'#dfad69']]:[]),...(m.core&&e.exposedCore?[['핵',m.core,'#f0ca72']]:[])],barCount=barItems.length,total=barW*barCount+barGap*(barCount-1);
  ctx.save();ctx.translate(-total/2,barY);
  barItems.forEach((item,i)=>{
   const x=i*(barW+barGap),part=item[1],ratio=part.max?part.hp/part.max:0;
@@ -1186,7 +1186,7 @@ function update(dt){if(paused||gameState!=='battle')return;garageRefreshTick+=dt
    turret.cd-=dt*speed;
    if(turret.cd<=0){
     const era=Math.min(8,eraIndex),patterns=[['boulder',1.35,9],['firepot',1.25,10],['bolt',1.15,11],['flamepot',1.2,12],['shell',1.05,13],['mortar',.95,14],['missile',.85,15],['drone',.8,16],['plasma',.72,18]],pat=patterns[era],col=era>=7?'#c59cff':era>=6?'#7ce1e8':era>=4?'#f0a05d':'#d58a55',sx=e.x+turret.side*48,sy=e.y-118;
-    hostileShots.push({sx,sy,x:sx,y:sy,tx:W*.29,ty:ground()-25,life:pat[1],maxLife:pat[1],damage:(pat[2]+wave*.35)*(em.shield.broken?1:.88),type:pat[0],color:col});
+    hostileShots.push({sx,sy,x:sx,y:sy,tx:W*.29,ty:ground()-25,life:pat[1],maxLife:pat[1],damage:(pat[2]+wave*.35)*(em.shield.broken?1:.88)*(e.turretDamageScale||1),type:pat[0],color:col});
     turret.cd=Math.max(.95,2.7-era*.16)*(turret.side===0?1:.82);burst(sx,sy,col,3,.3);
    }
   });
