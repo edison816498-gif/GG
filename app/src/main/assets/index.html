@@ -675,14 +675,33 @@ const SHOT_PATTERNS={
 function shotPattern(p){return SHOT_PATTERNS[specs[p.type]?.mode]||{kind:'single',rounds:1}}
 function ammoProfile(p){const mode=specs[p.type]?.mode||'bullet';return AMMO_PROFILES[mode]||AMMO_PROFILES.bullet}
 function ensureTurretAmmo(p){const a=ammoProfile(p);if(a.energy){if(!Number.isFinite(p.energy))p.energy=100;if(!Number.isFinite(p.heat))p.heat=0}else if(!Number.isFinite(p.ammo)){p.ammo=a.mag;p.ammoMax=a.mag}if(!Number.isFinite(p.reloadTimer))p.reloadTimer=0}
-function turretCanFire(p){ensureTurretAmmo(p);const a=ammoProfile(p);return a.energy?(p.energy>=a.heat&&p.heat<100):p.ammo>0}
-function consumeTurretAmmo(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);if(a.energy){p.energy=Math.max(0,p.energy-a.heat);p.heat=Math.min(100,p.heat+a.heat)}else{p.ammo=Math.max(0,p.ammo-Math.min(p.ammo,pattern.rounds||1));if(p.ammo===0)p.reloadTimer=a.reload/(1+facilityLevels.ammo*.11)}}
-function updateTurretSupply(p,dt){ensureTurretAmmo(p);const a=ammoProfile(p);if(a.energy){p.heat=Math.max(0,p.heat-(a.cool+facilityLevels.ammo*1.8)*dt*speed);p.energy=Math.min(100,p.energy+(a.cool*.62+facilityLevels.ammo*2.2)*dt*speed)}else{if(p.reloadTimer>0)p.reloadTimer=Math.max(0,p.reloadTimer-dt*speed);if(p.ammo===0&&p.reloadTimer===0&&ammoReserve>=1){ammoReserve-=1;p.ammo=p.ammoMax=a.mag}}}
+function turretSupplyPriority(p){
+ const mode=specs[p.type]?.mode||'',urgent=['rocket','homing','siege','railgun','heavy','pierce','mortar'].includes(mode),anti=['flak','machinegun','spread','sonic'].includes(mode);
+ const danger=enemies.reduce((n,e)=>n+(e.hp>0?(['fortress','war_engine','artillery'].includes(e.kind)?3:['assault','heavy'].includes(e.kind)?2:1):0),0);
+ return (urgent?18:anti?12:7)+(p.lastTarget&&p.lastTarget.hp>0?5:0)+Math.min(12,danger)+(p.slot===selectedSlot?1:0);
+}
+function bestReloadCandidate(){
+ return turretParts.filter(q=>!q.disabled&&specs[q.type]&&!ammoProfile(q).energy&&q.ammo===0&&q.reloadTimer<=0)
+ .sort((a,b)=>turretSupplyPriority(b)-turretSupplyPriority(a)||a.slot-b.slot)[0]||null;
+}
+function turretCanFire(p){ensureTurretAmmo(p);const a=ammoProfile(p);return a.energy?(p.energy>=a.heat&&!p.overheated):p.ammo>0}
+function consumeTurretAmmo(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);if(a.energy){p.energy=Math.max(0,p.energy-a.heat);p.heat=Math.min(100,p.heat+a.heat);if(p.heat>=100)p.overheated=true}else{p.ammo=Math.max(0,p.ammo-Math.min(p.ammo,pattern.rounds||1));if(p.ammo===0)p.reloadTimer=a.reload/(1+facilityLevels.ammo*.11)}}
+function updateTurretSupply(p,dt){
+ ensureTurretAmmo(p);const a=ammoProfile(p);
+ if(a.energy){
+  p.heat=Math.max(0,p.heat-(a.cool+facilityLevels.ammo*1.8+facilityLevels.reactor*.45)*dt*speed);
+  p.energy=Math.min(100,p.energy+(a.cool*.62+facilityLevels.ammo*2.2+facilityLevels.reactor*.35)*dt*speed);
+  if(p.overheated&&p.heat<=62)p.overheated=false;
+ }else{
+  if(p.reloadTimer>0)p.reloadTimer=Math.max(0,p.reloadTimer-dt*speed);
+  if(p.ammo===0&&p.reloadTimer===0&&ammoReserve>=1&&bestReloadCandidate()===p){ammoReserve-=1;p.ammo=p.ammoMax=a.mag}
+ }
+}
 function fireFrom(p,dt=1/60){
  const sp=specs[p.type],lv=weaponLevel(p.type);if(!sp)return false;const scale=Math.min(1.15,W/760),x=W*.29+(-hullLength()/2+hullLength()*turretX(p))*scale,y=ground()+turretMountY(p,scale)+3*scale;
  p.targetHold=Math.max(0,(p.targetHold||0)-dt*speed);
  const target=selectAutoTarget(sp,x,y,p);if(!target){p.lastTarget=null;p.targetHold=0;return false}p.lastTarget=target;p.targetHold=1.35;
- const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;const diff=turnAngle(p.angle||0,angle);p.targetAngle=angle;p.angle=(p.angle||0)+Math.sign(diff)*Math.min(Math.abs(diff),turretTurnRate(sp.mode)*dt*speed);if(Math.abs(diff)>.075){p.chargeTimer=0;return false}const pattern=shotPattern(p);if(!turretCanFire(p)||(ammoProfile(p).energy&&pattern.charge&&(p.energy||0)<ammoProfile(p).heat))return false;if(pattern.charge){p.chargeTimer=(p.chargeTimer||0)+dt*speed;if(p.chargeTimer<pattern.charge)return false;p.chargeTimer=0}else p.chargeTimer=0;consumeTurretAmmo(p);p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
+ const directAngle=Math.atan2(target.y-y,target.x-x),angle=sp.mode==='mortar'?directAngle-.42:sp.mode==='flak'?directAngle-.08:directAngle;const diff=turnAngle(p.angle||0,angle);p.targetAngle=angle;p.angle=(p.angle||0)+Math.sign(diff)*Math.min(Math.abs(diff),turretTurnRate(sp.mode)*dt*speed);if(Math.abs(diff)>.075){p.chargeTimer=0;return false}const pattern=shotPattern(p);if(!turretCanFire(p)||(ammoProfile(p).energy&&pattern.charge&&(p.energy||0)<ammoProfile(p).heat)){p.chargeTimer=0;p.targetHold=Math.min(p.targetHold||0,.25);return false;}if(pattern.charge){p.chargeTimer=(p.chargeTimer||0)+dt*speed;if(p.chargeTimer<pattern.charge)return false;p.chargeTimer=0}else p.chargeTimer=0;consumeTurretAmmo(p);p.recoil=sp.mode==='heavy'||sp.mode==='siege'||sp.mode==='mortar'?8:sp.mode==='machinegun'?2:4;p.muzzle=.13;const fire=(a,extra={})=>pushShot(x+12,y-5,a,p.type,{...extra,damage:extra.damage??(damage*(1+perks.fire*.1)*sp.power)});playSfx(p.type);
  switch(sp.mode){
  case 'stone':fire(angle,{...ballisticSolution(x+12,y-5,target,'stone'),damage:damage*(1+perks.fire*.1)*sp.power*1.05});break;
  case 'sling':{const arc=ballisticSolution(x+12,y-5,target,'sling');for(let i=0;i<2;i++)fire(angle+(i?-.035:.035),{...arc,vx:arc.vx*(i?1.025:.975),damage:damage*(1+perks.fire*.1)*sp.power*.72});break;}
