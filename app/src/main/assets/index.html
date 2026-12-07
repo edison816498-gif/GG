@@ -30,16 +30,20 @@ function loadSteelAtlas(key,path){
 }
 function steelAtlasReady(key){const im=STEEL_ART[key];return STEEL_ART_STATUS[key]==='ready'&&!!(im&&im.complete&&im.naturalWidth&&im.naturalHeight)}
 function steelAtlasSummary(){return Object.keys(STEEL_ART_STATUS).map(k=>k+':'+STEEL_ART_STATUS[k]).join(' | ')}
+const STEEL_ENEMY_ERA_ROWS=[0,1,2,3,4,5,6,7,7];
 function steelEnemyAtlasCell(kind,era){
  const cols=STEEL_ATLAS_LAYOUT.enemies.cols,rows=STEEL_ATLAS_LAYOUT.enemies.rows;
  const role={scout:0,assault:1,heavy:2,artillery:3,fortress:4,war_engine:4}[kind];
  if(!Number.isInteger(role)||role<0||role>=cols)return null;
- return [role,Math.max(0,Math.min(rows-1,Number.isFinite(era)?Math.floor(era):0))];
+ const eraIndex=Number.isFinite(era)?Math.max(0,Math.min(STEEL_ENEMY_ERA_ROWS.length-1,Math.floor(era))):0;
+ const row=STEEL_ENEMY_ERA_ROWS[eraIndex];
+ if(!Number.isInteger(row)||row<0||row>=rows)return null;
+ return [role,row];
 }
 function steelEnemyAtlasDiagnostics(){
  const kinds=['scout','assault','heavy','artillery','fortress','war_engine'],mapped=kinds.filter(k=>steelEnemyAtlasCell(k,0)!==null),missing=kinds.filter(k=>steelEnemyAtlasCell(k,0)===null);
- const rows=ERAS.length,cols=STEEL_ATLAS_LAYOUT.enemies.cols,invalid=kinds.filter(k=>{const c=steelEnemyAtlasCell(k,rows-1);return !c||c[0]>=cols||c[1]>=STEEL_ATLAS_LAYOUT.enemies.rows});
- return {total:kinds.length,mapped:mapped.length,missing,invalid,rows,cols};
+ const rows=STEEL_ATLAS_LAYOUT.enemies.rows,cols=STEEL_ATLAS_LAYOUT.enemies.cols,eraRows=STEEL_ENEMY_ERA_ROWS.slice(0,ERAS.length),invalid=kinds.filter(k=>eraRows.some((_,era)=>{const c=steelEnemyAtlasCell(k,era);return !c||c[0]>=cols||c[1]>=rows}));
+ return {total:kinds.length,mapped:mapped.length,missing,invalid,rows,cols,eraRows,unmappedEras:ERAS.slice(eraRows.length).map(e=>e.name)};
 }
 function steelWeaponAtlasDiagnostics(){
  const ids=Object.keys(specs||{}),mapped=ids.filter(k=>Object.prototype.hasOwnProperty.call(WEAPON_ATLAS_CELLS,k)),missing=ids.filter(k=>!Object.prototype.hasOwnProperty.call(WEAPON_ATLAS_CELLS,k)),cells=Object.values(WEAPON_ATLAS_CELLS),invalid=Object.entries(WEAPON_ATLAS_CELLS).filter(([k,v])=>!Array.isArray(v)||v.length!==2||v[0]<0||v[0]>=STEEL_ATLAS_LAYOUT.weapons.cols||v[1]<0||v[1]>=STEEL_ATLAS_LAYOUT.weapons.rows).map(([k])=>k),duplicates=Object.entries(WEAPON_ATLAS_CELLS).filter(([k,v],i,a)=>a.findIndex(([other,w])=>w[0]===v[0]&&w[1]===v[1])!==i).map(([k])=>k);
