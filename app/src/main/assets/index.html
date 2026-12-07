@@ -30,6 +30,17 @@ function loadSteelAtlas(key,path){
 }
 function steelAtlasReady(key){const im=STEEL_ART[key];return STEEL_ART_STATUS[key]==='ready'&&!!(im&&im.complete&&im.naturalWidth&&im.naturalHeight)}
 function steelAtlasSummary(){return Object.keys(STEEL_ART_STATUS).map(k=>k+':'+STEEL_ART_STATUS[k]).join(' | ')}
+function steelEnemyAtlasCell(kind,era){
+ const cols=STEEL_ATLAS_LAYOUT.enemies.cols,rows=STEEL_ATLAS_LAYOUT.enemies.rows;
+ const role={scout:0,assault:1,heavy:2,artillery:3,fortress:4,war_engine:4}[kind];
+ if(!Number.isInteger(role)||role<0||role>=cols)return null;
+ return [role,Math.max(0,Math.min(rows-1,Number.isFinite(era)?Math.floor(era):0))];
+}
+function steelEnemyAtlasDiagnostics(){
+ const kinds=['scout','assault','heavy','artillery','fortress','war_engine'],mapped=kinds.filter(k=>steelEnemyAtlasCell(k,0)!==null),missing=kinds.filter(k=>steelEnemyAtlasCell(k,0)===null);
+ const rows=ERAS.length,cols=STEEL_ATLAS_LAYOUT.enemies.cols,invalid=kinds.filter(k=>{const c=steelEnemyAtlasCell(k,rows-1);return !c||c[0]>=cols||c[1]>=STEEL_ATLAS_LAYOUT.enemies.rows});
+ return {total:kinds.length,mapped:mapped.length,missing,invalid,rows,cols};
+}
 function steelWeaponAtlasDiagnostics(){
  const ids=Object.keys(specs||{}),mapped=ids.filter(k=>Object.prototype.hasOwnProperty.call(WEAPON_ATLAS_CELLS,k)),missing=ids.filter(k=>!Object.prototype.hasOwnProperty.call(WEAPON_ATLAS_CELLS,k)),cells=Object.values(WEAPON_ATLAS_CELLS),invalid=Object.entries(WEAPON_ATLAS_CELLS).filter(([k,v])=>!Array.isArray(v)||v.length!==2||v[0]<0||v[0]>=STEEL_ATLAS_LAYOUT.weapons.cols||v[1]<0||v[1]>=STEEL_ATLAS_LAYOUT.weapons.rows).map(([k])=>k);
  return {total:ids.length,mapped:mapped.length,missing,invalid};
@@ -571,7 +582,7 @@ function drawEraEnemy(e){
  const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout';
  ctx.save();ctx.translate(x,y);
  const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies;
- if(steelAtlasReady('enemies')&&atlas){const cols=5,rows=9,col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}
+ if(steelAtlasReady('enemies')&&atlas){const cell=steelEnemyAtlasCell(kind,eraIndex);if(cell){const cols=STEEL_ATLAS_LAYOUT.enemies.cols,rows=STEEL_ATLAS_LAYOUT.enemies.rows,col=cell[0],row=cell[1],sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}else{ctx.restore();return}}
  else{
  // chassis / wheels or era-appropriate propulsion
  ctx.fillStyle=p.dark;ctx.fillRect(-w/2,-4,w,12);
@@ -1023,7 +1034,7 @@ function refreshGarage(){
  for(let i=0;i<6;i++){const btn=document.querySelector('[data-slot="'+i+'"]'),label=document.getElementById('slot'+i),p=turretParts.find(p=>p.slot===i),unlocked=i<unlocks[tier];btn.hidden=!unlocked;btn.classList.toggle('selected',i===selectedSlot);btn.classList.toggle('locked',!unlocked);if(p){ensureTurretAmmo(p);const ap=ammoProfile(p),supply=ap.energy?'열 '+Math.round(p.heat)+'% · 에너지 '+Math.round(p.energy)+'%':(p.reloadTimer>0?'재장전 '+p.reloadTimer.toFixed(1)+'초':('탄약 '+p.ammo+'/'+p.ammoMax));label.textContent=specs[p.type].name+' · '+Math.round(turretX(p)*100)+'% / '+(turretY(p)<.34?'상단':turretY(p)>.72?'하단':'중단')+' · '+supply}else label.textContent=unlocked?'비어 있음':'프레임 해금 필요';}
  document.getElementById('hull').textContent=(50+hullLevel*35)+' SCRAP';
  if(tier>lastChassisTier){document.getElementById('garageMsg').textContent=labels[tier]+' 자동 진화! 신규 포탑 장착 위치 '+(unlocks[tier]-unlocks[lastChassisTier])+'개 해금';lastChassisTier=tier;}
- const atlasState=Object.assign({},STEEL_ART_STATUS),atlasReady=Object.keys(atlasState).filter(k=>atlasState[k]==='ready').length,atlasNames={fortress:'요새',weapons:'무기',enemies:'적군'};document.getElementById('atlasStatus').textContent=atlasReady+'/3 준비';document.getElementById('atlasStatus').style.color=atlasReady===3?'#b8c99b':atlasReady===0?'#ffb36b':'#f2d28a';const weaponDiag=steelWeaponAtlasDiagnostics();document.getElementById('atlasDetail').textContent=Object.keys(atlasState).map(k=>atlasNames[k]+' '+({ready:'정상',loading:'로딩',missing:'파일 없음',invalid:'규격 오류'}[atlasState[k]]||atlasState[k])).join(' · ')+' · 무기 매핑 '+weaponDiag.mapped+'/'+weaponDiag.total+(weaponDiag.missing.length?' · 미매핑 '+weaponDiag.missing.join(', '):' · 무기 매핑 완료')+(weaponDiag.invalid.length?' · 좌표 오류 '+weaponDiag.invalid.join(', '):'');
+ const atlasState=Object.assign({},STEEL_ART_STATUS),atlasReady=Object.keys(atlasState).filter(k=>atlasState[k]==='ready').length,atlasNames={fortress:'요새',weapons:'무기',enemies:'적군'};document.getElementById('atlasStatus').textContent=atlasReady+'/3 준비';document.getElementById('atlasStatus').style.color=atlasReady===3?'#b8c99b':atlasReady===0?'#ffb36b':'#f2d28a';const weaponDiag=steelWeaponAtlasDiagnostics(),enemyDiag=steelEnemyAtlasDiagnostics();document.getElementById('atlasDetail').textContent=Object.keys(atlasState).map(k=>atlasNames[k]+' '+({ready:'정상',loading:'로딩',missing:'파일 없음',invalid:'규격 오류'}[atlasState[k]]||atlasState[k])).join(' · ')+' · 무기 매핑 '+weaponDiag.mapped+'/'+weaponDiag.total+(weaponDiag.missing.length?' · 미매핑 '+weaponDiag.missing.join(', '):'')+' · 적군 역할 '+enemyDiag.mapped+'/'+enemyDiag.total+(enemyDiag.missing.length?' · 누락 '+enemyDiag.missing.join(', '):'')+(weaponDiag.invalid.length||enemyDiag.invalid.length?' · 좌표 오류 감지':'');
  refreshFacilities();renderRepairs();
 }
 function repairCost(k,n){const rate=k==="armor"?.34:k==="tracks"?.42:k==="engine"?.4:.55;return n>0?Math.max(1,Math.ceil((n*rate+(k==="guns"?12:0))*(1-facilityLevels.maintenance*.04))):0}
