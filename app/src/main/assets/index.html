@@ -15,6 +15,13 @@
 </aside></main>
 <footer class="bottom"><span>차고에서 모듈을 증축하십시오. 중량이 늘면 기동성이 감소합니다.</span><div class="actions"><button id="soundToggle" aria-label="사운드 음소거">SFX ON</button><input id="soundVolume" aria-label="효과음 볼륨" type="range" min="0" max="100" value="65" style="width:66px;accent-color:#d5a84b"><button id="pause">일시정지</button><button id="boost">배속 ×2</button></div></footer></div>
 <script>
+const STEEL_ART={};
+function loadSteelAtlas(key,path){const im=new Image();im.decoding='async';im.onload=()=>{STEEL_ART[key]=im};im.src=path;STEEL_ART[key]=im}
+loadSteelAtlas('fortress','images/fortress_atlas.png');
+loadSteelAtlas('weapons','images/weapons_atlas.png');
+loadSteelAtlas('enemies','images/enemies_atlas.png');
+const WEAPON_ATLAS_CELLS={stone_throw:[0,0],sling:[1,0],catapult:[2,0],bronze_throw:[3,0],bronze_bow:[4,0],battering:[5,0],ballista:[0,1],repeater:[1,1],firepot:[2,1],trebuchet:[3,1],bombard:[4,1],flame:[5,1],gatling:[6,2],fieldgun:[2,3],howitzer:[3,3],machinegun:[7,2],flak:[0,4],mortar:[0,5],rocketpod:[2,5],shotgun:[1,4],missile:[3,5],cluster:[4,5],siege:[6,4],acid:[4,2],drone:[7,7],laser:[3,8],tesla:[5,8],sonic:[6,7],plasma:[7,9],gravity:[2,10],cryo:[5,10],railgun:[7,11],homing:[4,8],spread:[6,3],pierce:[5,7]};
+
 const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,suspensionLevel=0,upgradeLevels={gun:0,plate:0,motor:0},facilityLevels={works:0,ammo:0,reactor:0,maintenance:0},ammoReserve=30,defenseLevels={wall:0,flak:0,shield:0,repair:0},hostileShots=[],playerModules={armor:{hp:260,max:260},tracks:{hp:220,max:220,broken:false},engine:{hp:240,max:240,broken:false},guns:{}},playerImpactMarks=[],moduleArmorGrades={armor:0,tracks:0,engine:0},spareTurrets=[],emergencyRepairCooldown=0,facilityTick=0,defenseTick=0,moduleRepairTick=0,shieldCharge=0,commandTick=0,battleDoctrine={mode:'balanced',near:0,swarm:0,boss:false,artillery:0},selectedSlot=0,shots=[],particles=[],enemies=[],turretParts=[{type:'light',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,dragTurret=null,gameState='menu',nextFortressAt=90,bossWaveSpawned=0,nextEraBossWave=5,fortressKills=0,runEarnedPerks=0,perkPoints=0,eraSigils=0,eraResearch={salvage:0,repair:0,supply:0},eraRecords={},bestWave=1,eraIndex=0,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['stone_throw','sling','catapult'];
 const ERAS=[
 {name:'석기 시대',short:'STONE AGE',boss:'거대 맘모스',fortress:'돌과 통나무를 엮은 원시 이동 요새',weapons:['stone_throw','sling','catapult']},
@@ -208,6 +215,8 @@ function turretTurnRate(mode){
 function drawTurret(x,y,p,scale){
  const sp=specs[p.type],mode=sp.mode,era=Math.min(8,eraIndex),recoil=p.recoil||0;
  ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);
+ const atlas=STEEL_ART.weapons,cell=WEAPON_ATLAS_CELLS[mode];
+ if(atlas&&atlas.complete&&atlas.naturalWidth&&cell){const sw=atlas.naturalWidth/8,sh=atlas.naturalHeight/12;ctx.drawImage(atlas,cell[0]*sw,cell[1]*sh,sw,sh,-48*scale,-48*scale,96*scale,66*scale);ctx.restore();return}
  const w=38*scale,h=17*scale;
  const metal=ctx.createLinearGradient(0,-h,0,5*scale);
  const palettes=[
@@ -315,6 +324,8 @@ function drawTurret(x,y,p,scale){
  if(d.shield){ctx.save();ctx.strokeStyle=advanced?'#8beaff':'#83c5df';ctx.globalAlpha=.3+.1*Math.sin(t*3);ctx.lineWidth=(1.5+d.shield*.25)*sc;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12*sc;ctx.beginPath();ctx.ellipse(0,cy-42*sc,len*.53,(58+d.shield*1.5)*sc,0,Math.PI,Math.PI*2);ctx.stroke();ctx.restore()}
 }
 function drawTank(x,y){
+ const atlas=STEEL_ART.fortress;
+ if(atlas&&atlas.complete&&atlas.naturalWidth){const cellW=atlas.naturalWidth/3,cellH=atlas.naturalHeight/3,col=eraIndex%3,row=Math.floor(eraIndex/3),dw=Math.min(W*.56,570),dh=dw*(cellH/cellW);ctx.save();ctx.drawImage(atlas,col*cellW,row*cellH,cellW,cellH,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
  if(eraIndex===0){drawStoneFortress(x,y);return;}
  const scale=Math.min(1.15,W/760),length=Math.min(W*.82,hullLength()*scale),tier=chassisTier();
  ctx.save();ctx.translate(x,y);
@@ -542,7 +553,9 @@ function drawEnemyFortress(e){
 function drawEraEnemy(e){
  const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout';
  ctx.save();ctx.translate(x,y);
- const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h;
+ const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies;
+ if(atlas&&atlas.complete&&atlas.naturalWidth){const sw=atlas.naturalWidth/5,sh=atlas.naturalHeight/9,col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex);ctx.drawImage(atlas,col*sw,row*sh,sw,sh,-58,-77,116,77)}
+ else{
  // chassis / wheels or era-appropriate propulsion
  ctx.fillStyle=p.dark;ctx.fillRect(-w/2,-4,w,12);
  const wheels=artillery?5:4;for(let i=0;i<wheels;i++){const wx=-w*.38+i*w*.19;ctx.fillStyle=p.edge;ctx.beginPath();ctx.arc(wx,2,artillery?6:5,0,Math.PI*2);ctx.fill();ctx.fillStyle=p.dark;ctx.beginPath();ctx.arc(wx,2,2.5,0,Math.PI*2);ctx.fill()}
@@ -560,6 +573,7 @@ function drawEraEnemy(e){
  else if(assault){ctx.fillStyle=p.edge;ctx.fillRect(-15,top+2,27,9);ctx.fillStyle=p.dark;ctx.fillRect(8,top+5,31,4);ctx.fillStyle=p.glow;ctx.fillRect(-w*.35,-19,7,5)}
  else if(heavy){ctx.fillStyle=p.edge;ctx.fillRect(-w*.32,top+4,w*.64,9);ctx.fillStyle=p.dark;ctx.fillRect(-9,top-8,27,10)}
  else{ctx.fillStyle=p.glow;ctx.fillRect(-7,top-8,25,4);ctx.fillStyle=p.edge;ctx.beginPath();ctx.arc(15,top-9,5,0,Math.PI*2);ctx.fill()}
+ }
  ctx.fillStyle='#111713';ctx.fillRect(-w/2,top+7,w,3);ctx.fillStyle=p.glow;ctx.fillRect(-w/2,top+7,w*(e.hp/e.max),3);if(e.kind==='scout'&&e.dodgeFlash>0){e.dodgeFlash=Math.max(0,e.dodgeFlash-.016);ctx.strokeStyle=p.glow;ctx.globalAlpha=.65;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-w*.7,-15);ctx.lineTo(-w*.95,-22);ctx.moveTo(-w*.65,-8);ctx.lineTo(-w*.9,-2);ctx.stroke()}if(e.kind==='assault'&&e.chargeTime>0){ctx.strokeStyle='#ff9b55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-w*.55,-9);ctx.lineTo(-w*.9,-15);ctx.moveTo(-w*.55,-3);ctx.lineTo(-w*.95,2);ctx.stroke()}
  drawEnemyModuleDamage(e,false);
  ctx.restore();
