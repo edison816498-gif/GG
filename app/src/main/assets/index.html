@@ -45,6 +45,16 @@
  #garage .module button{min-width:78px;padding:6px}
  #garage h2{margin-top:10px}
 }@media(max-width:650px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.side{display:grid;grid-template-columns:1fr 1fr;max-height:38vh;overflow:auto}.side .panel:first-child{grid-column:1/-1}.app{gap:5px;padding:5px}.stats{gap:6px;font-size:9px}.tankstats strong{font-size:12px}.panel{padding:6px}.module{padding:4px 0}.module button{padding:5px}.bottom{font-size:9px}}
+
+/* final mobile overrides: keep the garage as one stable scroll surface */
+@media(max-width:650px){
+ .side{display:flex;flex-direction:column;max-height:42vh;overflow:hidden;min-height:0}
+ .side>.panel:first-child{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;padding:7px 8px}
+ .side .panel:first-child{grid-column:auto}
+ .parts{max-height:24vh;grid-template-columns:repeat(2,minmax(0,1fr));overflow-y:auto;overflow-anchor:none}
+ .slotgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.side,.side>.panel,#garage,#weaponParts,.parts{overflow-anchor:none}
 </style></head><body><div class="app">
 <header><div><h1>STEEL FRONTIER</h1><div class="sub">MOBILE FORTRESS PROJECT // PROTOTYPE 0.3</div></div><div class="stats"><span>SCRAP <b id="scrap">0</b></span><span>WAVE <b id="wave">1</b></span><span>LV <b id="level">1</b></span><span>ERA <b id="eraLabel">석기 시대</b></span></div></header>
 <main><section class="battle"><canvas id="field"></canvas><div class="overlay"><span class="tag" id="modeTag">STONE AGE <b id="speed">×1</b></span><span class="tag">FORTRESS HP <b id="hp">100</b>%</span></div><div id="runScreen" class="run-screen"><div class="run-card"><div class="run-kicker">STEEL FRONTIER // ERA CONQUEST</div><h2 id="screenTitle">이동 요새 증축전</h2><p id="screenDesc">적의 공성 병력이 몰려옵니다. 전투 자원으로 이동 요새를 증축하고, 방벽과 포대를 늘려 전선을 밀어내십시오.</p><div class="run-meta"><span>영구 특전 포인트 <b id="perkPoints">0</b></span><span>최고 도달 웨이브 <b id="bestWave">1</b></span></div><div class="run-actions"><button id="openPerks">특전 연구 / 해금</button><button id="startRun" class="primary">전투 시작</button></div></div></div><div id="perkScreen" class="run-screen" hidden><div class="run-card perk-card"><div class="run-kicker">PERMANENT RESEARCH</div><h2>특전 연구소</h2><p>특전은 전투 중 구매할 수 없습니다. 시작 전 또는 요새가 파괴된 뒤에만 연구할 수 있습니다.</p><div class="run-meta">보유 포인트 <b id="perkBalance">0</b></div><div id="perkList" class="perk-list"></div><div class="run-actions"><button id="perkBack">돌아가기</button></div></div></div><div id="deathScreen" class="run-screen" hidden><div class="run-card"><div class="run-kicker danger">FORTRESS DESTROYED</div><h2>요새 함락</h2><p id="deathSummary">최종 웨이브 1 · 적 요새 격파 0기</p><div class="run-meta"><span>획득 특전 포인트 <b id="earnedPerks">0</b></span><span>누적 포인트 <b id="deathPerkTotal">0</b></span></div><div class="run-actions"><button id="deathPerk">특전 연구 / 해금</button><button id="retryRun" class="primary">재도전</button></div></div></div></section>
