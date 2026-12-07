@@ -590,7 +590,8 @@ function draw(){
   else if(s.mode==='splash'||s.mode==='gravity'){const r=s.mode==='gravity'?11:8;ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.stroke()}
   else if(s.mode==='slow'){ctx.fillStyle='#d9ffff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,0);ctx.lineTo(0,10);ctx.lineTo(-7,0);ctx.closePath();ctx.fill()}
   else if(s.mode==='acid'){ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.arc(-5,-3,3,0,Math.PI*2);ctx.fill()}
-  else if(s.mode==='chain'){ctx.strokeStyle=col;ctx.lineWidth=3;ctx.shadowBlur=13;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(-9,-7);ctx.lineTo(-3,5);ctx.lineTo(4,-6);ctx.lineTo(10,4);ctx.lineTo(17,0);ctx.stroke()}
+  else if(s.mode==='chain'||s.mode==='tesla'){ctx.strokeStyle=s.mode==='tesla'?'#a6f5ff':col;ctx.lineWidth=s.mode==='tesla'?4:3;ctx.shadowBlur=13;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(-9,-7);ctx.lineTo(-3,5);ctx.lineTo(4,-6);ctx.lineTo(10,4);ctx.lineTo(17,0);ctx.stroke()}
+  else if(s.mode==='plasma'){ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f4dfff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.stroke()}
   else if(s.mode==='pierce'){ctx.strokeStyle='#b7f4ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-28,0);ctx.lineTo(16,0);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke()}
   else if(s.mode==='heavy'||s.mode==='siege'){ctx.fillStyle='#b8a77d';ctx.beginPath();ctx.moveTo(-17,-4);ctx.lineTo(8,-4);ctx.lineTo(15,0);ctx.lineTo(8,4);ctx.lineTo(-17,4);ctx.closePath();ctx.fill();ctx.fillStyle='#fff0c1';ctx.fillRect(6,-2,8,4)}
   else if(s.mode==='machinegun'){ctx.fillStyle='#f4d78c';ctx.fillRect(-8,-1.5,16,3);ctx.fillStyle='#fff';ctx.fillRect(5,-1,4,2)}
@@ -867,8 +868,8 @@ const SHOT_PATTERNS={
 };
 function weaponCombatDiagnostics(){
  const modes=[...new Set(Object.values(specs).map(v=>v.mode))],missingPatterns=modes.filter(m=>!SHOT_PATTERNS[m]),missingAmmo=modes.filter(m=>!AMMO_PROFILES[m]);
- const explicitFireModes=['stone','sling','catapult','machinegun','heavy','spread','flak','rocket','mine','mortar','homing','drone','laser','pierce','flame','cluster','chain','slow','splash','acid','sonic','siege','gravity'];
- const fallbackFireModes=modes.filter(m=>!explicitFireModes.includes(m)),knownFireModes=[...explicitFireModes,'bullet','tesla','plasma'];
+ const explicitFireModes=['stone','sling','catapult','machinegun','heavy','spread','flak','rocket','mine','mortar','homing','drone','laser','tesla','plasma','pierce','flame','cluster','chain','slow','splash','acid','sonic','siege','gravity'];
+ const fallbackFireModes=modes.filter(m=>!explicitFireModes.includes(m)),knownFireModes=[...explicitFireModes,'bullet'];
  const unsupportedFireModes=modes.filter(m=>!knownFireModes.includes(m));
  const invalidPatterns=modes.filter(m=>{const p=SHOT_PATTERNS[m];return !p||!['single','burst','salvo','charged','stream'].includes(p.kind)||!Number.isFinite(p.rounds)||p.rounds<1||(p.charge!==undefined&&p.charge<0)});
  return {weaponCount:Object.keys(specs).length,modeCount:modes.length,missingPatterns,missingAmmo,invalidPatterns,unsupportedFireModes,explicitFireModes:explicitFireModes.filter(m=>modes.includes(m)),fallbackFireModes,ok:!missingPatterns.length&&!missingAmmo.length&&!invalidPatterns.length&&!unsupportedFireModes.length};
@@ -916,7 +917,9 @@ function fireFrom(p,dt=1/60){
  case 'mortar':fire(angle,{...ballisticSolution(x+12,y-5,target,'mortar'),splash:sp.splash});break;
  case 'homing':fire(angle,{homing:true,splash:sp.splash||0});break;
  case 'drone':fire(angle,{homing:true,drone:true,splash:8,life:5});break;
- case 'laser':{fire(angle,{vx:0,vy:0,beam:true,endX:target.x,endY:target.y,pierce:99,life:.19,damage:damage*(1+perks.fire*.1)*sp.power*1.35});enemies.filter(e=>e.hp>0&&e.x>=x&&e.x<=target.x+5&&Math.abs(e.y-(y+Math.tan(angle)*(e.x-x)))<22).forEach(e=>{damageEnemy(e,damage*(1+perks.fire*.1)*sp.power*levelPower,{color:sp.color,mode:sp.mode,hitX:e.x,hitY:e.y-30});burst(e.x,e.y,sp.color,8,.8)});break;}
+ case 'laser':{fire(angle,{vx:0,vy:0,beam:true,endX:target.x,endY:target.y,pierce:99,life:.19,damage:damage*(1+perks.fire*.1)*sp.power*1.35});enemies.filter(e=>e.hp>0&&e.x>=x&&e.x<=target.x+5&&Math.abs(e.y-(y+Math.tan(angle)*(e.x-x)))<22).forEach(e=>{damageEnemy(e,damage*(1+perks.fire*.1)*sp.power*levelPower,{color:sp.color,mode:sp.mode,hitX:e.x,hitY:e.y-30,moduleHit:true});burst(e.x,e.y,sp.color,8,.8)});break;}
+ case 'tesla':fire(angle,{chain:4,pierce:1,life:2.4,damage:damage*(1+perks.fire*.1)*sp.power*1.08});burst(x+12,y-5,'#8be8f2',12,.8);break;
+ case 'plasma':fire(angle,{homing:true,splash:sp.splash||36,pierce:1,life:4.2,damage:damage*(1+perks.fire*.1)*sp.power*1.22});burst(x+12,y-5,'#c18bff',10,.75);break;
  case 'pierce':fire(angle,{pierce:6,life:3.2,damage:damage*(1+perks.fire*.1)*sp.power*1.35});break;
  case 'flame':for(let i=0;i<5;i++)fire(angle+(i-2)*.095,{burn:3,life:.22,damage:damage*(1+perks.fire*.1)*sp.power*.45});break;
  case 'cluster':fire(angle,{homing:true,split:false,splash:sp.splash,life:4.5});break;
