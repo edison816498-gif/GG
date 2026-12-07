@@ -975,7 +975,14 @@ function damageEnemyModule(e,amount,hitX,hitY){
   if(amount<=0)return;
  }
  if(!part&&boss){key='plating';part=m.plating;}
- if(!part&&!boss){if(relY>-8){key='treads';part=m.treads;}else if(relY<-22&&Math.abs(relX)<43){key='weapon';part=m.weapon;}else{key='plating';part=m.plating;}}
+ if(!part&&!boss){
+  const unitHeight=e.kind==='artillery'?48:e.kind==='heavy'?43:e.kind==='assault'?37:32;
+  const unitWidth=e.kind==='artillery'?72:e.kind==='heavy'?65:e.kind==='assault'?58:e.kind==='scout'?48:56;
+  // Match regular enemy component regions to the same silhouette proportions used by drawEraEnemy().
+  if(relY>=-unitHeight*.24){key='treads';part=m.treads;}
+  else if(relY<=-unitHeight*.62&&Math.abs(relX)<=unitWidth*.34){key='weapon';part=m.weapon;}
+  else{key='plating';part=m.plating;}
+ }
  if(!part)part=m[key];
  if(!part||part.broken||amount<=0)return;
  const before=part.hp;
@@ -988,8 +995,8 @@ function damageEnemyModule(e,amount,hitX,hitY){
  if(before>0&&part.hp<=0){
   part.broken=true;
   // Component destruction changes enemy combat capability, not only its appearance.
-  if(key==='treads'){e.s=Math.max(3,(e.s||8)*.58);e.moveDisabled=true;}
-  if(key==='engine'){e.s=Math.max(2,(e.s||8)*.72);e.engineDisabled=true;e.bossSpecialCd=Math.max(e.bossSpecialCd||0,2.5);}
+  if(key==='treads'){e.moveDisabled=true;}
+  if(key==='engine'){e.engineDisabled=true;e.bossSpecialCd=Math.max(e.bossSpecialCd||0,2.5);}
   if(key==='weapon'){e.attackDisabled=true;e.attackDamageScale=.35;}
   if(key==='turret'&&m.turrets){const active=m.turrets.filter(v=>!v.broken).length;e.turretDamageScale=Math.max(.25,active/3);}
   if(key==='plating')e.platingBroken=true;
