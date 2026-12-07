@@ -365,6 +365,19 @@ function drawTank(x,y){
    if(p.disabled){ctx.save();ctx.translate(px,mountY+3*sc);ctx.rotate((p.slot%2?1:-1)*.18);ctx.fillStyle='#292b25';ctx.fillRect(-18*sc,-5*sc,36*sc,10*sc);ctx.fillStyle='#665b48';ctx.fillRect(-13*sc,-12*sc,18*sc,8*sc);ctx.fillStyle='#b66b43';ctx.fillRect(5*sc,-10*sc,12*sc,5*sc);ctx.strokeStyle='#e06f52';ctx.lineWidth=2.5*sc;ctx.beginPath();ctx.moveTo(-14*sc,-16*sc);ctx.lineTo(14*sc,13*sc);ctx.moveTo(14*sc,-16*sc);ctx.lineTo(-14*sc,13*sc);ctx.stroke();ctx.restore()}
    if(garageOpen&&p.slot===selectedSlot){drawAimArc(px,mountY,p,sc);ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*sc;ctx.strokeRect(px-25*sc,mountY-38*sc,52*sc,42*sc)}
   });
+  // Keep structural damage readable on top of the atlas chassis.
+  if(playerModules.tracks.broken){
+   ctx.save();ctx.strokeStyle='#e08b52';ctx.lineWidth=3*sc;
+   ctx.beginPath();ctx.moveTo(-len*.47,y-5*sc);ctx.lineTo(-len*.24,y+9*sc);ctx.moveTo(len*.24,y-5*sc);ctx.lineTo(len*.47,y+9*sc);ctx.stroke();ctx.restore();
+  }
+  if(playerModules.engine.broken){
+   ctx.save();ctx.fillStyle='#171b17';ctx.fillRect(-len*.19,y-112*sc,len*.38,38*sc);
+   ctx.strokeStyle='#e08b52';ctx.lineWidth=2*sc;ctx.strokeRect(-len*.19,y-112*sc,len*.38,38*sc);
+   ctx.strokeStyle='#e08b52';ctx.beginPath();ctx.moveTo(-len*.13,y-105*sc);ctx.lineTo(len*.13,y-79*sc);ctx.moveTo(len*.13,y-105*sc);ctx.lineTo(-len*.13,y-79*sc);ctx.stroke();ctx.restore();
+  }
+  if(playerImpactMarks&&playerImpactMarks.length){
+   playerImpactMarks.forEach(mk=>{ctx.save();ctx.globalAlpha=Math.min(.75,mk.life/mk.max);ctx.strokeStyle=mk.color||'#d58a55';ctx.lineWidth=2.5*sc;ctx.beginPath();ctx.moveTo(mk.x-x-8*sc,mk.y-5*sc);ctx.lineTo(mk.x-x+3*sc,mk.y+2*sc);ctx.lineTo(mk.x-x-2*sc,mk.y+10*sc);ctx.stroke();ctx.restore()});
+  }
   ctx.restore();return;
  }
  if(eraIndex===0){drawStoneFortress(x,y);return;}
@@ -594,9 +607,11 @@ function drawEnemyFortress(e){
 function drawEraEnemy(e){
  const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout';
  ctx.save();ctx.translate(x,y);
- const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies;
- if(steelAtlasReady('enemies')&&atlas){const cell=steelEnemyAtlasCell(kind,eraIndex);if(cell){const cols=STEEL_ATLAS_LAYOUT.enemies.cols,rows=STEEL_ATLAS_LAYOUT.enemies.rows,col=cell[0],row=cell[1],sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}else{ctx.restore();return}}
- else{
+ const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies,cell=steelEnemyAtlasCell(kind,eraIndex);
+ if(steelAtlasReady('enemies')&&atlas&&cell){
+  const cols=STEEL_ATLAS_LAYOUT.enemies.cols,rows=STEEL_ATLAS_LAYOUT.enemies.rows,col=cell[0],row=cell[1],sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77);
+ }else{
  // chassis / wheels or era-appropriate propulsion
  ctx.fillStyle=p.dark;ctx.fillRect(-w/2,-4,w,12);
  const wheels=artillery?5:4;for(let i=0;i<wheels;i++){const wx=-w*.38+i*w*.19;ctx.fillStyle=p.edge;ctx.beginPath();ctx.arc(wx,2,artillery?6:5,0,Math.PI*2);ctx.fill();ctx.fillStyle=p.dark;ctx.beginPath();ctx.arc(wx,2,2.5,0,Math.PI*2);ctx.fill()}
