@@ -48,19 +48,19 @@ function steelWeaponAtlasDiagnostics(){
 loadSteelAtlas('fortress','images/fortress_atlas.png');
 loadSteelAtlas('weapons','images/weapons_atlas.png');
 loadSteelAtlas('enemies','images/enemies_atlas.png');
-const WEAPON_ATLAS_CELLS={stone_throw:[0,0],sling:[1,0],catapult:[4,0],bronze_throw:[2,0],bronze_bow:[1,1],battering:[7,1],ballista:[1,2],repeater:[5,2],firepot:[0,1],trebuchet:[6,1],bombard:[2,2],flame:[4,2],gatling:[6,2],fieldgun:[0,3],howitzer:[2,3],machinegun:[7,2],flak:[6,3],mortar:[0,4],rocketpod:[2,4],shotgun:[1,4],missile:[3,5],cluster:[4,5],siege:[3,4],acid:[4,3],drone:[1,8],laser:[3,7],tesla:[4,10],sonic:[6,7],plasma:[7,10],gravity:[0,9],cryo:[5,9],railgun:[5,10],homing:[5,8],spread:[0,5],pierce:[2,7]};
+const WEAPON_ATLAS_CELLS={stone_throw:[0,0],sling:[1,0],catapult:[4,0],bronze_throw:[2,0],bronze_bow:[1,1],battering:[7,1],ballista:[1,2],repeater:[5,2],firepot:[0,1],trebuchet:[6,1],bombard:[2,2],flame:[4,2],gatling:[6,2],fieldgun:[0,3],howitzer:[2,3],machinegun:[7,2],flak:[6,3],mortar:[0,4],rocketpod:[2,4],shotgun:[1,4],missile:[3,5],cluster:[4,5],siege:[3,4],acid:[4,3],drone:[1,8],laser:[3,7],tesla:[4,10],sonic:[6,7],plasma:[7,10],gravity:[0,9],cryo:[5,9],railgun:[5,10],homing:[5,8],spread:[0,5],pierce:[2,7],flint_spear:[3,0],bone_launcher:[5,0],log_sling:[6,0],thorn_trap:[7,0],stone_spike:[2,1],bronze_spear:[3,1],bronze_scorpion:[4,1],bronze_firepot:[5,1],bronze_ram:[0,2],bronze_repeater:[3,2],iron_lance:[1,3],iron_repeater:[3,3],iron_bomb:[5,3],iron_hook:[7,3],iron_mine:[4,4],castle_mangonel:[5,4],castle_crossbow:[6,4],castle_oil:[7,4],castle_stone_rain:[1,5],castle_ram:[2,5],steam_borer:[5,5],steam_harpoon:[6,5],steam_mine:[7,5],steam_flak:[0,6],industrial_autocannon:[1,6],industrial_rocket:[2,6],modern_sabot:[3,6],modern_flame:[4,6],modern_sam:[5,6],modern_rocket:[6,6],modern_emp:[7,6],modern_autocannon:[0,7],contemp_cruise:[1,7],contemp_thermobaric:[4,7],contemp_rail:[5,7],contemp_swarm:[7,7],contemp_thermite:[0,8],contemp_mine:[2,8],near_missile_swarm:[3,8],near_laser_array:[4,8],near_ion:[6,8],near_nanite:[7,8],near_shockwave:[1,9],near_interceptor:[2,9],future_antimatter:[3,9],future_singularity:[4,9],future_phase:[6,9],future_disruptor:[7,9],future_cryo_lance:[0,10],future_storm:[1,10],future_dark_matter:[2,10],future_sunlance:[3,10],future_quantum:[6,10]};
 
 const c=document.getElementById('field'),ctx=c.getContext('2d');let W=800,H=420,last=0,t=0,paused=true,speed=1,scrap=0,wave=1,level=1,hp=100,damage=18,armor=20,engine=100,baseWeight=42,hullLevel=0,armorKits=0,engineKits=0,suspensionLevel=0,upgradeLevels={gun:0,plate:0,motor:0},facilityLevels={works:0,ammo:0,reactor:0,maintenance:0},ammoReserve=30,defenseLevels={wall:0,flak:0,shield:0,repair:0},hostileShots=[],playerModules={armor:{hp:260,max:260},tracks:{hp:220,max:220,broken:false},engine:{hp:240,max:240,broken:false},guns:{}},playerImpactMarks=[],moduleArmorGrades={armor:0,tracks:0,engine:0},spareTurrets=[],emergencyRepairCooldown=0,facilityTick=0,defenseTick=0,moduleRepairTick=0,maintenanceRepairTick=0,autosaveTick=0,shieldCharge=0,commandTick=0,battleDoctrine={mode:'balanced',near:0,swarm:0,boss:false,artillery:0},selectedSlot=0,shots=[],particles=[],enemies=[],turretParts=[{type:'stone_throw',slot:0,x:.25,cd:0,angle:0}],garageOpen=false,garageRefreshTick=0,dragTurret=null,gameState='menu',nextFortressAt=90,bossWaveSpawned=0,nextEraBossWave=5,fortressKills=0,runEarnedPerks=0,perkPoints=0,eraSigils=0,eraResearch={salvage:0,repair:0,supply:0},eraRecords={},bestWave=1,eraIndex=0,perks={armor:0,fire:0,engine:0,scrap:0},unlockedWeapons=['stone_throw','sling','catapult'];
 const ERAS=[
-{name:'석기 시대',short:'STONE AGE',boss:'거대 맘모스',fortress:'돌과 통나무를 엮은 원시 이동 요새',weapons:['stone_throw','sling','catapult']},
-{name:'청동기 시대',short:'BRONZE AGE',boss:'청동 전쟁 골렘',fortress:'청동 장갑과 목재 망루를 갖춘 요새',weapons:['bronze_throw','bronze_bow','battering']},
-{name:'철기 시대',short:'IRON AGE',boss:'철갑 야수',fortress:'철제 외벽과 다층 포대를 갖춘 성채',weapons:['ballista','repeater','firepot']},
-{name:'중세 시대',short:'MEDIEVAL AGE',boss:'공성 괴수',fortress:'성루와 공성 포대를 갖춘 이동 성채',weapons:['trebuchet','bombard','flame']},
-{name:'산업 시대',short:'INDUSTRIAL AGE',boss:'증기 거신',fortress:'증기기관과 장갑 열차 구조의 요새',weapons:['gatling','fieldgun','howitzer','machinegun']},
-{name:'근대 시대',short:'MODERN AGE',boss:'초중장갑 병기',fortress:'고사포와 박격포를 갖춘 현대 요새',weapons:['flak','mortar','rocketpod','shotgun']},
-{name:'현대 시대',short:'CONTEMPORARY AGE',boss:'전략 전투 플랫폼',fortress:'유도 미사일과 정밀 타격 체계의 요새',weapons:['missile','cluster','siege','acid']},
-{name:'근미래 시대',short:'NEAR FUTURE',boss:'자율 병기 군단',fortress:'드론 편대와 전자전 체계의 요새',weapons:['drone','laser','tesla','sonic']},
-{name:'미래 시대',short:'FUTURE AGE',boss:'차원 붕괴 병기',fortress:'에너지 포대와 중력 추진을 갖춘 초거대 요새',weapons:['plasma','gravity','cryo','railgun']}
+{name:'석기 시대',short:'STONE AGE',boss:'거대 맘모스',fortress:'돌과 통나무를 엮은 원시 이동 요새',weapons:['stone_throw','sling','catapult','flint_spear','bone_launcher','log_sling','thorn_trap','stone_spike']},
+{name:'청동기 시대',short:'BRONZE AGE',boss:'청동 전쟁 골렘',fortress:'청동 장갑과 목재 망루를 갖춘 요새',weapons:['bronze_throw','bronze_bow','battering','bronze_spear','bronze_scorpion','bronze_firepot','bronze_ram','bronze_repeater']},
+{name:'철기 시대',short:'IRON AGE',boss:'철갑 야수',fortress:'철제 외벽과 다층 포대를 갖춘 성채',weapons:['ballista','repeater','firepot','iron_lance','iron_repeater','iron_bomb','iron_hook','iron_mine']},
+{name:'중세 시대',short:'MEDIEVAL AGE',boss:'공성 괴수',fortress:'성루와 공성 포대를 갖춘 이동 성채',weapons:['trebuchet','bombard','flame','castle_mangonel','castle_crossbow','castle_oil','castle_stone_rain','castle_ram']},
+{name:'산업 시대',short:'INDUSTRIAL AGE',boss:'증기 거신',fortress:'증기기관과 장갑 열차 구조의 요새',weapons:['gatling','fieldgun','howitzer','machinegun','steam_borer','steam_harpoon','steam_mine','steam_flak','industrial_autocannon','industrial_rocket']},
+{name:'근대 시대',short:'MODERN AGE',boss:'초중장갑 병기',fortress:'고사포와 박격포를 갖춘 현대 요새',weapons:['flak','mortar','rocketpod','shotgun','modern_sabot','modern_flame','modern_sam','modern_rocket','modern_emp','modern_autocannon']},
+{name:'현대 시대',short:'CONTEMPORARY AGE',boss:'전략 전투 플랫폼',fortress:'유도 미사일과 정밀 타격 체계의 요새',weapons:['missile','cluster','siege','acid','contemp_cruise','contemp_thermobaric','contemp_rail','contemp_swarm','contemp_thermite','contemp_mine']},
+{name:'근미래 시대',short:'NEAR FUTURE',boss:'자율 병기 군단',fortress:'드론 편대와 전자전 체계의 요새',weapons:['drone','laser','tesla','sonic','near_missile_swarm','near_laser_array','near_ion','near_nanite','near_shockwave','near_interceptor']},
+{name:'미래 시대',short:'FUTURE AGE',boss:'차원 붕괴 병기',fortress:'에너지 포대와 중력 추진을 갖춘 초거대 요새',weapons:['plasma','gravity','cryo','railgun','future_antimatter','future_singularity','future_phase','future_disruptor','future_cryo_lance','future_storm','future_dark_matter','future_sunlance','future_quantum']}
 ];
 function eraCanUse(type){const idx=ERAS.findIndex(e=>e.weapons.includes(type));return idx>=0&&idx<=eraIndex;}
 function eraName(){return ERAS[Math.min(eraIndex,ERAS.length-1)].name;}
@@ -100,6 +100,59 @@ gatling:{name:'개틀링 기관총',weight:34,power:.42,cool:.18,color:'#777d70'
 fieldgun:{name:'산업 야포',weight:45,power:1.9,cool:2.65,color:'#7c806b',desc:'산업화된 야전 직사포',mode:'heavy'},
 howitzer:{name:'산업 곡사포',weight:50,power:2.25,cool:3.3,color:'#7c806b',desc:'고각 포물선으로 후방을 타격',mode:'mortar',splash:52},
 flak:{name:'대공 고사포',weight:43,power:1.25,cool:1.45,color:'#858b78',desc:'고속 신관탄으로 공중 및 경장갑 제압',mode:'spread'}
+,flint_spear:{name:'부싯돌 창포',weight:12,power:0.62,cool:0.72,color:'#b7a38a',desc:'부싯돌 창포의 시대별 특화 공격',mode:'pierce'},
+bone_launcher:{name:'골편 발사기',weight:14,power:0.81,cool:1.09,color:'#b7a38a',desc:'골편 발사기의 시대별 특화 공격',mode:'spread'},
+log_sling:{name:'대형 투석구',weight:16,power:1.00,cool:1.46,color:'#b7a38a',desc:'대형 투석구의 시대별 특화 공격',mode:'stone'},
+thorn_trap:{name:'가시 함정포',weight:18,power:0.62,cool:1.83,color:'#b7a38a',desc:'가시 함정포의 시대별 특화 공격',mode:'mine',splash:44},
+stone_spike:{name:'석제 쐐기포',weight:20,power:0.81,cool:0.72,color:'#b7a38a',desc:'석제 쐐기포의 시대별 특화 공격',mode:'pierce'},
+bronze_spear:{name:'청동 장창포',weight:18,power:0.79,cool:0.97,color:'#b58b48',desc:'청동 장창포의 시대별 특화 공격',mode:'pierce'},
+bronze_scorpion:{name:'청동 스콜피온',weight:20,power:0.98,cool:1.34,color:'#b58b48',desc:'청동 스콜피온의 시대별 특화 공격',mode:'pierce'},
+bronze_firepot:{name:'청동 화염탄',weight:22,power:1.17,cool:1.71,color:'#b58b48',desc:'청동 화염탄의 시대별 특화 공격',mode:'acid'},
+bronze_ram:{name:'청동 충각포',weight:24,power:0.79,cool:2.08,color:'#b58b48',desc:'청동 충각포의 시대별 특화 공격',mode:'heavy'},
+bronze_repeater:{name:'청동 연노',weight:26,power:0.98,cool:0.97,color:'#b58b48',desc:'청동 연노의 시대별 특화 공격',mode:'machinegun'},
+iron_lance:{name:'철제 장창포',weight:24,power:0.96,cool:1.22,color:'#8b9289',desc:'철제 장창포의 시대별 특화 공격',mode:'pierce'},
+iron_repeater:{name:'철제 연노',weight:26,power:1.15,cool:1.59,color:'#8b9289',desc:'철제 연노의 시대별 특화 공격',mode:'machinegun'},
+iron_bomb:{name:'철편 폭탄포',weight:28,power:1.34,cool:1.96,color:'#8b9289',desc:'철편 폭탄포의 시대별 특화 공격',mode:'splash',splash:56},
+iron_hook:{name:'갈고리 작살포',weight:30,power:0.96,cool:2.33,color:'#8b9289',desc:'갈고리 작살포의 시대별 특화 공격',mode:'slow'},
+iron_mine:{name:'철제 지뢰포',weight:32,power:1.15,cool:1.22,color:'#8b9289',desc:'철제 지뢰포의 시대별 특화 공격',mode:'mine',splash:64},
+castle_mangonel:{name:'망고넬 투석기',weight:30,power:1.13,cool:1.47,color:'#98734c',desc:'망고넬 투석기의 시대별 특화 공격',mode:'mortar',splash:56},
+castle_crossbow:{name:'성채 대형 쇠뇌',weight:32,power:1.32,cool:1.84,color:'#98734c',desc:'성채 대형 쇠뇌의 시대별 특화 공격',mode:'pierce'},
+castle_oil:{name:'끓는 기름 투하구',weight:34,power:1.51,cool:2.21,color:'#98734c',desc:'끓는 기름 투하구의 시대별 특화 공격',mode:'flame'},
+castle_stone_rain:{name:'낙석 투하포',weight:36,power:1.13,cool:2.58,color:'#98734c',desc:'낙석 투하포의 시대별 특화 공격',mode:'spread'},
+castle_ram:{name:'공성 충각포',weight:38,power:1.32,cool:1.47,color:'#98734c',desc:'공성 충각포의 시대별 특화 공격',mode:'heavy'},
+steam_borer:{name:'증기 천공포',weight:36,power:1.30,cool:1.72,color:'#8c927e',desc:'증기 천공포의 시대별 특화 공격',mode:'pierce'},
+steam_harpoon:{name:'증기 작살포',weight:38,power:1.49,cool:2.09,color:'#8c927e',desc:'증기 작살포의 시대별 특화 공격',mode:'heavy'},
+steam_mine:{name:'압력 지뢰 발사기',weight:40,power:1.68,cool:2.46,color:'#8c927e',desc:'압력 지뢰 발사기의 시대별 특화 공격',mode:'mine',splash:72},
+steam_flak:{name:'회전식 대공포',weight:42,power:1.30,cool:2.83,color:'#8c927e',desc:'회전식 대공포의 시대별 특화 공격',mode:'spread'},
+industrial_autocannon:{name:'산업 자동포',weight:44,power:1.49,cool:1.72,color:'#8c927e',desc:'산업 자동포의 시대별 특화 공격',mode:'machinegun'},
+industrial_rocket:{name:'증기 로켓포',weight:46,power:1.68,cool:2.09,color:'#8c927e',desc:'증기 로켓포의 시대별 특화 공격',mode:'rocket',splash:84},
+modern_sabot:{name:'날개안정 철갑탄포',weight:42,power:1.47,cool:1.97,color:'#858b78',desc:'날개안정 철갑탄포의 시대별 특화 공격',mode:'pierce'},
+modern_flame:{name:'열압력 화염탄포',weight:44,power:1.66,cool:2.34,color:'#858b78',desc:'열압력 화염탄포의 시대별 특화 공격',mode:'splash',splash:76},
+modern_sam:{name:'지대공 유도탄',weight:46,power:1.85,cool:2.71,color:'#858b78',desc:'지대공 유도탄의 시대별 특화 공격',mode:'homing'},
+modern_rocket:{name:'중형 다연장 로켓',weight:48,power:1.47,cool:3.08,color:'#858b78',desc:'중형 다연장 로켓의 시대별 특화 공격',mode:'rocket',splash:84},
+modern_emp:{name:'전자기 펄스포',weight:50,power:1.66,cool:1.97,color:'#858b78',desc:'전자기 펄스포의 시대별 특화 공격',mode:'sonic'},
+modern_autocannon:{name:'쌍열 기관포',weight:52,power:1.85,cool:2.34,color:'#858b78',desc:'쌍열 기관포의 시대별 특화 공격',mode:'machinegun'},
+contemp_cruise:{name:'순항 미사일',weight:48,power:1.64,cool:2.22,color:'#9ca58e',desc:'순항 미사일의 시대별 특화 공격',mode:'homing'},
+contemp_thermobaric:{name:'열압력 탄두포',weight:50,power:1.83,cool:2.59,color:'#9ca58e',desc:'열압력 탄두포의 시대별 특화 공격',mode:'splash',splash:84},
+contemp_rail:{name:'전자식 레일포',weight:52,power:2.02,cool:2.96,color:'#9ca58e',desc:'전자식 레일포의 시대별 특화 공격',mode:'pierce'},
+contemp_swarm:{name:'군집 드론 발사기',weight:54,power:1.64,cool:3.33,color:'#9ca58e',desc:'군집 드론 발사기의 시대별 특화 공격',mode:'drone'},
+contemp_thermite:{name:'테르밋 부식포',weight:56,power:1.83,cool:2.22,color:'#9ca58e',desc:'테르밋 부식포의 시대별 특화 공격',mode:'acid'},
+contemp_mine:{name:'스마트 지뢰 살포기',weight:58,power:2.02,cool:2.59,color:'#9ca58e',desc:'스마트 지뢰 살포기의 시대별 특화 공격',mode:'mine',splash:100},
+near_missile_swarm:{name:'스웜 미사일 포드',weight:54,power:1.81,cool:2.47,color:'#75d8e8',desc:'스웜 미사일 포드의 시대별 특화 공격',mode:'cluster',splash:88},
+near_laser_array:{name:'다중 레이저 배열',weight:56,power:2.00,cool:2.84,color:'#75d8e8',desc:'다중 레이저 배열의 시대별 특화 공격',mode:'laser'},
+near_ion:{name:'이온 가속포',weight:58,power:2.19,cool:3.21,color:'#75d8e8',desc:'이온 가속포의 시대별 특화 공격',mode:'pierce'},
+near_nanite:{name:'나노머신 분사포',weight:60,power:1.81,cool:3.58,color:'#75d8e8',desc:'나노머신 분사포의 시대별 특화 공격',mode:'acid'},
+near_shockwave:{name:'공진 충격파포',weight:62,power:2.00,cool:2.47,color:'#75d8e8',desc:'공진 충격파포의 시대별 특화 공격',mode:'sonic'},
+near_interceptor:{name:'요격 드론 모함',weight:64,power:2.19,cool:2.84,color:'#75d8e8',desc:'요격 드론 모함의 시대별 특화 공격',mode:'drone'},
+future_antimatter:{name:'반물질 포',weight:60,power:1.98,cool:2.72,color:'#d58cff',desc:'반물질 포의 시대별 특화 공격',mode:'splash',splash:96},
+future_singularity:{name:'특이점 생성기',weight:62,power:2.17,cool:3.09,color:'#d58cff',desc:'특이점 생성기의 시대별 특화 공격',mode:'gravity',splash:100},
+future_phase:{name:'위상 관통포',weight:64,power:2.36,cool:3.46,color:'#d58cff',desc:'위상 관통포의 시대별 특화 공격',mode:'pierce'},
+future_disruptor:{name:'분자 분해포',weight:66,power:1.98,cool:3.83,color:'#d58cff',desc:'분자 분해포의 시대별 특화 공격',mode:'laser'},
+future_cryo_lance:{name:'절대영도 창',weight:68,power:2.17,cool:2.72,color:'#d58cff',desc:'절대영도 창의 시대별 특화 공격',mode:'slow'},
+future_storm:{name:'플라즈마 폭풍포',weight:70,power:2.36,cool:3.09,color:'#d58cff',desc:'플라즈마 폭풍포의 시대별 특화 공격',mode:'chain'},
+future_dark_matter:{name:'암흑물질 투사기',weight:72,power:1.98,cool:3.46,color:'#d58cff',desc:'암흑물질 투사기의 시대별 특화 공격',mode:'gravity',splash:120},
+future_sunlance:{name:'항성 창포',weight:74,power:2.17,cool:3.83,color:'#d58cff',desc:'항성 창포의 시대별 특화 공격',mode:'pierce'},
+future_quantum:{name:'양자 분열포',weight:76,power:2.36,cool:2.72,color:'#d58cff',desc:'양자 분열포의 시대별 특화 공격',mode:'cluster',splash:128},
 };
 const weaponOrder=Object.keys(specs),starterWeapons=['stone_throw','sling','catapult'];
 const weaponPerkCost={machinegun:1,shotgun:1,railgun:2,mortar:2,flame:1,tesla:2,cryo:1,plasma:2,rocketpod:2,laser:2,cluster:2,siege:3,acid:1,sonic:2,drone:2,mine:2,gravity:3};
