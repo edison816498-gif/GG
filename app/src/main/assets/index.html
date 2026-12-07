@@ -854,13 +854,21 @@ const AMMO_PROFILES={
  cluster:{mag:4,reload:6.4},mine:{mag:5,reload:4.5}
 };
 const SHOT_PATTERNS={
- machinegun:{kind:'burst',rounds:4,spread:.018},bullet:{kind:'single',rounds:1},heavy:{kind:'charged',charge:.42,rounds:1},
- siege:{kind:'charged',charge:.72,rounds:1},railgun:{kind:'charged',charge:.82,rounds:1},pierce:{kind:'charged',charge:.5,rounds:1},
- rocket:{kind:'salvo',rounds:4,spread:.055},cluster:{kind:'salvo',rounds:1},homing:{kind:'single',rounds:1},
- mortar:{kind:'single',rounds:1},catapult:{kind:'single',rounds:1},laser:{kind:'charged',charge:.38,rounds:1},
- tesla:{kind:'charged',charge:.58,rounds:1},gravity:{kind:'charged',charge:.78,rounds:1},plasma:{kind:'charged',charge:.48,rounds:1},
- sonic:{kind:'charged',charge:.35,rounds:1},flame:{kind:'stream',rounds:1},acid:{kind:'stream',rounds:1}
+ stone:{kind:'single',rounds:1},sling:{kind:'burst',rounds:2,spread:.035},catapult:{kind:'single',rounds:1},
+ bullet:{kind:'single',rounds:1},machinegun:{kind:'burst',rounds:4,spread:.018},heavy:{kind:'charged',charge:.42,rounds:1},
+ spread:{kind:'salvo',rounds:7,spread:.115},flak:{kind:'burst',rounds:3,spread:.035},
+ rocket:{kind:'salvo',rounds:4,spread:.055},mine:{kind:'charged',charge:.28,rounds:1},
+ mortar:{kind:'charged',charge:.24,rounds:1},homing:{kind:'single',rounds:1},drone:{kind:'charged',charge:.2,rounds:1},
+ laser:{kind:'charged',charge:.38,rounds:1},tesla:{kind:'charged',charge:.58,rounds:1},chain:{kind:'charged',charge:.42,rounds:1},
+ gravity:{kind:'charged',charge:.78,rounds:1},plasma:{kind:'charged',charge:.48,rounds:1},pierce:{kind:'charged',charge:.5,rounds:1},
+ siege:{kind:'charged',charge:.72,rounds:1},cluster:{kind:'salvo',rounds:1},slow:{kind:'charged',charge:.22,rounds:1},
+ splash:{kind:'charged',charge:.32,rounds:1},sonic:{kind:'charged',charge:.35,rounds:1},
+ flame:{kind:'stream',rounds:5},acid:{kind:'stream',rounds:1}
 };
+function weaponCombatDiagnostics(){
+ const modes=[...new Set(Object.values(specs).map(v=>v.mode))],missingPatterns=modes.filter(m=>!SHOT_PATTERNS[m]),missingAmmo=modes.filter(m=>!AMMO_PROFILES[m]),known=['stone','sling','catapult','bullet','machinegun','heavy','spread','flak','rocket','mine','mortar','homing','drone','laser','tesla','chain','gravity','plasma','pierce','siege','cluster','slow','splash','sonic','flame','acid'],unsupportedFireModes=modes.filter(m=>!known.includes(m));
+ return {weaponCount:Object.keys(specs).length,modeCount:modes.length,missingPatterns,missingAmmo,unsupportedFireModes,ok:!missingPatterns.length&&!missingAmmo.length&&!unsupportedFireModes.length};
+}
 function shotPattern(p){return SHOT_PATTERNS[specs[p.type]?.mode]||{kind:'single',rounds:1}}
 function ammoProfile(p){const mode=specs[p.type]?.mode||'bullet';return AMMO_PROFILES[mode]||AMMO_PROFILES.bullet}
 function ensureTurretAmmo(p){const a=ammoProfile(p);if(a.energy){if(!Number.isFinite(p.energy))p.energy=100;if(!Number.isFinite(p.heat))p.heat=0}else if(!Number.isFinite(p.ammo)){p.ammo=a.mag;p.ammoMax=a.mag}if(!Number.isFinite(p.reloadTimer))p.reloadTimer=0}
