@@ -69,6 +69,7 @@
 <footer class="bottom"><span>차고에서 모듈을 증축하십시오. 중량이 늘면 기동성이 감소합니다.</span><div class="actions"><button id="soundToggle" aria-label="사운드 음소거">SFX ON</button><input id="soundVolume" aria-label="효과음 볼륨" type="range" min="0" max="100" value="65" style="width:66px;accent-color:#d5a84b"><button id="pause">일시정지</button><button id="boost">배속 ×2</button></div></footer></div>
 <script>
 const STEEL_ART={},STEEL_ART_STATUS={fortress:'loading',weapons:'loading',enemies:'loading'};
+const STEEL_FORTRESS_BODY=new Image();STEEL_FORTRESS_BODY.decoding='async';STEEL_FORTRESS_BODY.src='images/fortress_body.webp';
 const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3,width:2752,height:1536},weapons:{cols:8,rows:12,width:1696,height:2528},enemies:{cols:5,rows:8,width:1792,height:2400}};
 const STEEL_ATLAS_RENDER={};
 function steelPrepareTransparentAtlas(im,key){
@@ -495,11 +496,16 @@ function drawTurret(x,y,p,scale){
  if(d.shield){ctx.save();ctx.strokeStyle=advanced?'#8beaff':'#83c5df';ctx.globalAlpha=.3+.1*Math.sin(t*3);ctx.lineWidth=(1.5+d.shield*.25)*sc;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12*sc;ctx.beginPath();ctx.ellipse(0,cy-42*sc,len*.53,(58+d.shield*1.5)*sc,0,Math.PI,Math.PI*2);ctx.stroke();ctx.restore()}
 }
 function drawTank(x,y){
- const atlas=STEEL_ATLAS_RENDER.fortress||STEEL_ART.fortress;
- if(steelAtlasReady('fortress')&&atlas){
-  const aw=atlas.naturalWidth||atlas.width,ah=atlas.naturalHeight||atlas.height,cols=3,rows=3,col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=Math.floor(col*aw/cols),sy=Math.floor(row*ah/rows),sw=Math.floor((col+1)*aw/cols)-sx,sh=Math.floor((row+1)*ah/rows)-sy,dw=Math.min(W*.56,570),dh=dw*(sh/sw),sc=Math.min(1.15,W/760),len=dw*.84,deckY=y-dh*.24;
-  ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.translate(x,0);
-  // The fortress atlas is the chassis layer: facilities, mounted weapons and damage states
+ const bodyReady=STEEL_FORTRESS_BODY.complete&&STEEL_FORTRESS_BODY.naturalWidth>0;
+ const atlas=bodyReady?STEEL_FORTRESS_BODY:(STEEL_ATLAS_RENDER.fortress||STEEL_ART.fortress);
+ if((bodyReady||steelAtlasReady('fortress'))&&atlas){
+  const aw=atlas.naturalWidth||atlas.width,ah=atlas.naturalHeight||atlas.height,cols=bodyReady?1:3,rows=bodyReady?1:3,col=bodyReady?0:eraIndex%cols,row=bodyReady?0:Math.floor(eraIndex/cols),sx=Math.floor(col*aw/cols),sy=Math.floor(row*ah/rows),sw=Math.floor((col+1)*aw/cols)-sx,sh=Math.floor((row+1)*ah/rows)-sy,dw=Math.min(W*.56,570),dh=dw*(sh/sw),sc=Math.min(1.15,W/760),len=dw*.84,deckY=y-dh*.24;
+  ctx.save();
+  if(bodyReady){ctx.save();ctx.translate(x*2,0);ctx.scale(-1,1);ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.restore();}
+  else ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);
+  ctx.translate(x,0);
+  if(bodyReady){ctx.save();ctx.fillStyle='#d7d9ce';ctx.font='bold '+Math.max(12,24*sc)+'px monospace';ctx.textAlign='center';ctx.fillText('01',-dw*.075,y-dh*.43);ctx.restore();}
+  // The fortress chassis artwork remains behind live facilities, mounted weapons and damage states.
   // must remain live overlays instead of disappearing behind an early return.
   drawFortressFacilities(len,deckY,sc);
   turretParts.forEach(p=>{
