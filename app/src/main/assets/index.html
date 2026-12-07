@@ -883,11 +883,11 @@ function turretSupplyPriority(p){
  return (urgent?18:anti?12:7)+(p.lastTarget&&p.lastTarget.hp>0?5:0)+Math.min(12,danger)+(p.slot===selectedSlot?1:0);
 }
 function bestReloadCandidate(){
- return turretParts.filter(q=>!q.disabled&&specs[q.type]&&!ammoProfile(q).energy&&q.ammo===0&&q.reloadTimer<=0)
+ return turretParts.filter(q=>!q.disabled&&specs[q.type]&&!ammoProfile(q).energy&&q.ammo<shotPattern(q).rounds&&q.reloadTimer<=0)
  .sort((a,b)=>turretSupplyPriority(b)-turretSupplyPriority(a)||a.slot-b.slot)[0]||null;
 }
 function turretCanFire(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);return a.energy?(p.energy>=a.heat&&!p.overheated):p.ammo>=(pattern.rounds||1)}
-function consumeTurretAmmo(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);if(a.energy){p.energy=Math.max(0,p.energy-a.heat);p.heat=Math.min(100,p.heat+a.heat);if(p.heat>=100)p.overheated=true}else{p.ammo=Math.max(0,p.ammo-(pattern.rounds||1));if(p.ammo===0)p.reloadTimer=a.reload/(1+facilityLevels.ammo*.11)}}
+function consumeTurretAmmo(p){ensureTurretAmmo(p);const a=ammoProfile(p),pattern=shotPattern(p);if(a.energy){p.energy=Math.max(0,p.energy-a.heat);p.heat=Math.min(100,p.heat+a.heat);if(p.heat>=100)p.overheated=true}else{p.ammo=Math.max(0,p.ammo-(pattern.rounds||1));if(p.ammo<pattern.rounds)p.reloadTimer=a.reload/(1+facilityLevels.ammo*.11)}}
 function updateTurretSupply(p,dt){
  ensureTurretAmmo(p);const a=ammoProfile(p);
  if(a.energy){
@@ -896,7 +896,7 @@ function updateTurretSupply(p,dt){
   if(p.overheated&&p.heat<=62)p.overheated=false;
  }else{
   if(p.reloadTimer>0)p.reloadTimer=Math.max(0,p.reloadTimer-dt*speed);
-  if(p.ammo===0&&p.reloadTimer===0&&ammoReserve>=1&&bestReloadCandidate()===p){ammoReserve-=1;p.ammo=p.ammoMax=a.mag}
+  if(p.ammo<shotPattern(p).rounds&&p.reloadTimer===0&&ammoReserve>=1&&bestReloadCandidate()===p){ammoReserve-=1;p.ammo=p.ammoMax=a.mag}
  }
 }
 function fireFrom(p,dt=1/60){
