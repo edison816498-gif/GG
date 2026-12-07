@@ -43,7 +43,7 @@ function steelEnemyAtlasDiagnostics(){
 }
 function steelWeaponAtlasDiagnostics(){
  const ids=Object.keys(specs||{}),mapped=ids.filter(k=>Object.prototype.hasOwnProperty.call(WEAPON_ATLAS_CELLS,k)),missing=ids.filter(k=>!Object.prototype.hasOwnProperty.call(WEAPON_ATLAS_CELLS,k)),cells=Object.values(WEAPON_ATLAS_CELLS),invalid=Object.entries(WEAPON_ATLAS_CELLS).filter(([k,v])=>!Array.isArray(v)||v.length!==2||v[0]<0||v[0]>=STEEL_ATLAS_LAYOUT.weapons.cols||v[1]<0||v[1]>=STEEL_ATLAS_LAYOUT.weapons.rows).map(([k])=>k),duplicates=Object.entries(WEAPON_ATLAS_CELLS).filter(([k,v],i,a)=>a.findIndex(([other,w])=>w[0]===v[0]&&w[1]===v[1])!==i).map(([k])=>k);
- return {total:ids.length,mapped:mapped.length,missing,invalid,duplicates,grid:'8x11 / 88 cells'};
+ return {total:ids.length,mapped:mapped.length,missing,invalid,duplicates,grid:'8x12 / 96 cells'};
 }
 loadSteelAtlas('fortress','images/fortress_atlas.png');
 loadSteelAtlas('weapons','images/weapons_atlas.png');
