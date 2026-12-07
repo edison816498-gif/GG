@@ -605,13 +605,14 @@ function drawEnemyFortress(e){
  ctx.restore();
 }
 function drawEraEnemy(e){
- const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout';
+ const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout',boss=!!(e.eraBoss||kind==='fortress'||kind==='war_engine');
  const bob=Math.sin(t*(scout?10:heavy?3.2:artillery?2.4:6)+(e.formationSlot||0)*.8)*(heavy?.35:scout?1.15:.7);
  ctx.save();ctx.translate(x,y+bob);
- const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies,cell=steelEnemyAtlasCell(kind,eraIndex);
+ const w=boss?116:artillery?72:heavy?65:assault?58:48,h=boss?77:artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies,cell=steelEnemyAtlasCell(kind,eraIndex);
  // Ground contact shadow and a moving dust trail give the atlas sprites weight and motion.
  ctx.save();ctx.globalAlpha=heavy?.34:.25;ctx.fillStyle='#080d09';ctx.beginPath();ctx.ellipse(0,3,artillery?43:heavy?39:scout?25:32,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
  if(e.s>0&&Math.sin(t*(scout?15:8)+(e.formationSlot||0))>.58){ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=eraIndex>=7?'#8c9aaf':'#c0b59a';for(let k=0;k<2;k++){const dx=24+k*10+Math.sin(t*5+k)*3;ctx.beginPath();ctx.arc(dx,1-k*2,2.2+k*.8,0,Math.PI*2);ctx.fill()}ctx.restore()}
+ if(boss){const m=ensureEnemyModules(e),shield=m.shield&&m.shield.hp>0,ratio=Math.max(0,e.hp/e.max),phase=ratio>.66?0:ratio>.33?1:2,pulse=.5+.5*Math.sin(t*3.2);ctx.save();ctx.globalAlpha=shield?.24+.18*pulse:.1+.07*pulse;ctx.strokeStyle=shield?'#83dff0':phase===2?'#ff7659':'#d8b56d';ctx.lineWidth=shield?3:2;ctx.beginPath();ctx.ellipse(0,-35,72+Math.sin(t*1.7)*2,51+Math.sin(t*1.7)*2,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=shield?.34:.22;ctx.lineWidth=2;ctx.setLineDash([9,7]);ctx.lineDashOffset=-t*13;ctx.beginPath();ctx.ellipse(0,-35,78,56,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);if(shield){ctx.globalAlpha=.18+.1*pulse;ctx.fillStyle='#73d8ed';ctx.beginPath();ctx.ellipse(0,-35,67,46,0,0,Math.PI*2);ctx.fill()}ctx.restore()}
  if(steelAtlasReady('enemies')&&atlas&&cell){
   const cols=STEEL_ATLAS_LAYOUT.enemies.cols,rows=STEEL_ATLAS_LAYOUT.enemies.rows,col=cell[0],row=cell[1],sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;
   ctx.imageSmoothingEnabled=true;const roleScale=heavy?1.08:artillery?1.12:assault?1:scout?.88:1.18,destW=116*roleScale,destH=77*roleScale;ctx.drawImage(atlas,sx,sy,sw,sh,-destW/2,-destH,destW,destH);
@@ -635,7 +636,8 @@ function drawEraEnemy(e){
  else{ctx.fillStyle=p.glow;ctx.fillRect(-7,top-8,25,4);ctx.fillStyle=p.edge;ctx.beginPath();ctx.arc(15,top-9,5,0,Math.PI*2);ctx.fill()}
  }
  ctx.fillStyle='#111713';ctx.fillRect(-w/2,top+7,w,3);ctx.fillStyle=p.glow;ctx.fillRect(-w/2,top+7,w*(e.hp/e.max),3);if(e.kind==='scout'&&e.dodgeFlash>0){e.dodgeFlash=Math.max(0,e.dodgeFlash-.016);ctx.strokeStyle=p.glow;ctx.globalAlpha=.65;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-w*.7,-15);ctx.lineTo(-w*.95,-22);ctx.moveTo(-w*.65,-8);ctx.lineTo(-w*.9,-2);ctx.stroke()}if(e.kind==='assault'&&e.chargeTime>0){ctx.strokeStyle='#ff9b55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-w*.55,-9);ctx.lineTo(-w*.9,-15);ctx.moveTo(-w*.55,-3);ctx.lineTo(-w*.95,2);ctx.stroke()}
- drawEnemyModuleDamage(e,false);
+ if(boss){const m=ensureEnemyModules(e);if(m.core&&(e.exposedCore||m.core.hp/m.core.max<.5)){ctx.save();ctx.globalAlpha=.35+.3*Math.sin(t*8);ctx.fillStyle='#ffe58a';ctx.shadowColor='#ffb84d';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,-62,18,0,Math.PI*2);ctx.fill();ctx.restore()}}
+ drawEnemyModuleDamage(e,boss);
  ctx.restore();
 }
 function pushShot(x,y,angle,type,extra={}){
