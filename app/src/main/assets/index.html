@@ -15,8 +15,21 @@
 </aside></main>
 <footer class="bottom"><span>차고에서 모듈을 증축하십시오. 중량이 늘면 기동성이 감소합니다.</span><div class="actions"><button id="soundToggle" aria-label="사운드 음소거">SFX ON</button><input id="soundVolume" aria-label="효과음 볼륨" type="range" min="0" max="100" value="65" style="width:66px;accent-color:#d5a84b"><button id="pause">일시정지</button><button id="boost">배속 ×2</button></div></footer></div>
 <script>
-const STEEL_ART={};
-function loadSteelAtlas(key,path){const im=new Image();im.decoding='async';im.onload=()=>{STEEL_ART[key]=im};im.src=path;STEEL_ART[key]=im}
+const STEEL_ART={},STEEL_ART_STATUS={fortress:'loading',weapons:'loading',enemies:'loading'};
+const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3},weapons:{cols:8,rows:12},enemies:{cols:5,rows:9}};
+function loadSteelAtlas(key,path){
+ const im=new Image();im.decoding='async';im.loading='eager';
+ const layout=STEEL_ATLAS_LAYOUT[key];
+ im.onload=()=>{
+  const valid=!!(layout&&im.naturalWidth>=layout.cols&&im.naturalHeight>=layout.rows);
+  STEEL_ART_STATUS[key]=valid?'ready':'invalid';
+  if(valid){STEEL_ART[key]=im}else{delete STEEL_ART[key];console.warn('STEEL FRONTIER atlas has invalid dimensions:',key,im.naturalWidth,im.naturalHeight)}
+ };
+ im.onerror=()=>{STEEL_ART_STATUS[key]='missing';delete STEEL_ART[key];console.warn('STEEL FRONTIER atlas could not be loaded:',path)};
+ im.src=path;STEEL_ART[key]=im;
+}
+function steelAtlasReady(key){const im=STEEL_ART[key];return STEEL_ART_STATUS[key]==='ready'&&!!(im&&im.complete&&im.naturalWidth&&im.naturalHeight)}
+function steelAtlasSummary(){return Object.keys(STEEL_ART_STATUS).map(k=>k+':'+STEEL_ART_STATUS[k]).join(' | ')}
 loadSteelAtlas('fortress','images/fortress_atlas.png');
 loadSteelAtlas('weapons','images/weapons_atlas.png');
 loadSteelAtlas('enemies','images/enemies_atlas.png');
@@ -216,7 +229,7 @@ function drawTurret(x,y,p,scale){
  const sp=specs[p.type],mode=sp.mode,era=Math.min(8,eraIndex),recoil=p.recoil||0;
  ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);
  const atlas=STEEL_ART.weapons,cell=WEAPON_ATLAS_CELLS[p.type]||WEAPON_ATLAS_CELLS[mode];
- if(atlas&&atlas.complete&&atlas.naturalWidth&&cell){const cols=8,rows=12,sx=Math.floor(cell[0]*atlas.naturalWidth/cols),sy=Math.floor(cell[1]*atlas.naturalHeight/rows),sw=Math.floor((cell[0]+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((cell[1]+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-43*scale,-62*scale,86*scale,68*scale);ctx.restore();return}
+ if(steelAtlasReady('weapons')&&atlas&&cell){const cols=8,rows=12,sx=Math.floor(cell[0]*atlas.naturalWidth/cols),sy=Math.floor(cell[1]*atlas.naturalHeight/rows),sw=Math.floor((cell[0]+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((cell[1]+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-43*scale,-62*scale,86*scale,68*scale);ctx.restore();return}
  const w=38*scale,h=17*scale;
  const metal=ctx.createLinearGradient(0,-h,0,5*scale);
  const palettes=[
@@ -325,7 +338,7 @@ function drawTurret(x,y,p,scale){
 }
 function drawTank(x,y){
  const atlas=STEEL_ART.fortress;
- if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=3,rows=3,col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy,dw=Math.min(W*.56,570),dh=dw*(sh/sw);ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
+ if(steelAtlasReady('fortress')&&atlas){const cols=3,rows=3,col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy,dw=Math.min(W*.56,570),dh=dw*(sh/sw);ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
  if(eraIndex===0){drawStoneFortress(x,y);return;}
  const scale=Math.min(1.15,W/760),length=Math.min(W*.82,hullLength()*scale),tier=chassisTier();
  ctx.save();ctx.translate(x,y);
@@ -554,7 +567,7 @@ function drawEraEnemy(e){
  const p=enemyEraPalette(),x=e.x,y=e.y,kind=e.kind,heavy=kind==='heavy',assault=kind==='assault',artillery=kind==='artillery',scout=kind==='scout';
  ctx.save();ctx.translate(x,y);
  const w=artillery?72:heavy?65:assault?58:48,h=artillery?48:heavy?43:assault?37:32,top=-h,atlas=STEEL_ART.enemies;
- if(atlas&&atlas.complete&&atlas.naturalWidth){const cols=5,rows=9,col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}
+ if(steelAtlasReady('enemies')&&atlas){const cols=5,rows=9,col=artillery?3:heavy?2:assault?1:0,row=Math.min(8,eraIndex),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-58,-77,116,77)}
  else{
  // chassis / wheels or era-appropriate propulsion
  ctx.fillStyle=p.dark;ctx.fillRect(-w/2,-4,w,12);
