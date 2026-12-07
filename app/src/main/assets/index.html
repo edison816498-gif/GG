@@ -871,7 +871,7 @@ function weaponCombatDiagnostics(){
  const explicitFireModes=['stone','sling','catapult','machinegun','heavy','spread','flak','rocket','mine','mortar','homing','drone','laser','tesla','plasma','pierce','flame','cluster','chain','slow','splash','acid','sonic','siege','gravity'];
  const fallbackFireModes=modes.filter(m=>!explicitFireModes.includes(m)),knownFireModes=[...explicitFireModes,'bullet'];
  const unsupportedFireModes=modes.filter(m=>!knownFireModes.includes(m));
- const invalidPatterns=modes.filter(m=>{const p=SHOT_PATTERNS[m],a=AMMO_PROFILES[m];return !p||!['single','burst','salvo','charged','stream'].includes(p.kind)||!Number.isFinite(p.rounds)||p.rounds<1||(p.charge!==undefined&&p.charge<0)||(a&&!a.energy&&p.rounds>a.mag)});
+ const invalidPatterns=modes.filter(m=>{const p=SHOT_PATTERNS[m],a=AMMO_PROFILES[m];return !p||!['single','burst','salvo','charged','stream'].includes(p.kind)||!Number.isFinite(p.rounds)||p.rounds<1||(p.charge!==undefined&&p.charge<0)||(a&&!a.energy&&p.rounds>a.mag)||(a&&a.energy&&(!Number.isFinite(a.heat)||a.heat<=0))});
  return {weaponCount:Object.keys(specs).length,modeCount:modes.length,missingPatterns,missingAmmo,invalidPatterns,unsupportedFireModes,explicitFireModes:explicitFireModes.filter(m=>modes.includes(m)),fallbackFireModes,ok:!missingPatterns.length&&!missingAmmo.length&&!invalidPatterns.length&&!unsupportedFireModes.length};
 }
 function shotPattern(p){return SHOT_PATTERNS[specs[p.type]?.mode]||{kind:'single',rounds:1}}
@@ -1030,7 +1030,7 @@ function enemyArmorInteraction(e,mode,shot){
  const sideFactor=rearHit?.78:frontHit?1.12:1;
  const intactShield=modules.shield&&!modules.shield.broken&&modules.shield.hp>0;
  const shieldBypass=['tesla','laser','plasma','railgun','gravity'].includes(mode);
- const shieldFactor=intactShield?(shieldBypass?.48:1):1;
+ const shieldFactor=intactShield?(shieldBypass?1:.52):1;
  const roleResistance=(e.kind==='heavy'&&['machinegun','bullet','spread','sling'].includes(mode))?.12:
   (e.kind==='artillery'&&['flame','acid','sonic'].includes(mode))?-.08:0;
  const coreHit=!!(e.exposedCore&&shot.moduleHit&&Number.isFinite(shot.hitX)&&Number.isFinite(shot.hitY)&&dy>-88&&dy<-38&&Math.abs(dx)<25);
