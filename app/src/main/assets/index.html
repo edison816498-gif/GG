@@ -17,8 +17,19 @@
 <script>
 const STEEL_ART={},STEEL_ART_STATUS={fortress:'loading',weapons:'loading',enemies:'loading'};
 const STEEL_ATLAS_RENDER={};
-function steelPrepareTransparentAtlas(im,key){const l=STEEL_ATLAS_LAYOUT[key],cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);let d;try{d=g.getImageData(0,0,cv.width,cv.height)}catch(e){return im}const a=d.data,lim=52*52*3,cw=cv.width/l.cols,ch=cv.height/l.rows;for(let r=0;r<l.rows;r++)for(let c=0;c<l.cols;c++){const x0=Math.floor(c*cw),y0=Math.floor(r*ch),x1=Math.floor((c+1)*cw)-1,y1=Math.floor((r+1)*ch)-1,w=x1-x0+1,h=y1-y0+1,seen=new Uint8Array(w*h),q=[],colors=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>{const i=(y*cv.width+x)*4;return[a[i],a[i+1],a[i+2]]}),near=(i,k)=>{const dr=a[i]-k[0],dg=a[i+1]-k[1],db=a[i+2]-k[2];return dr*dr+dg*dg+db*db<=lim},add=(x,y,k)=>{const xx=x-x0,yy=y-y0,z=yy*w+xx,i=(y*cv.width+x)*4;if(xx<0||yy<0||xx>=w||yy>=h||seen[z]||a[i+3]===0||!near(i,k))return;seen[z]=1;q.push([x,y,k])};for(let x=x0;x<=x1;x++)for(const k of colors){add(x,y0,k);add(x,y1,k)}for(let y=y0;y<=y1;y++)for(const k of colors){add(x0,y,k);add(x1,y,k)}while(q.length){const[x,y,k]=q.pop(),i=(y*cv.width+x)*4;a[i+3]=0;add(x-1,y,k);add(x+1,y,k);add(x,y-1,k);add(x,y+1,k)}}g.putImageData(d,0,0);return cv;}
-const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3,width:2752,height:1536},weapons:{cols:8,rows:12,width:1696,height:2528},enemies:{cols:5,rows:8,width:1792,height:2400}};
+function steelPrepareTransparentAtlas(im,key){
+ const l=STEEL_ATLAS_LAYOUT[key],cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);let d;try{d=g.getImageData(0,0,cv.width,cv.height)}catch(e){return im}const a=d.data,limit=52*52*3,cw=cv.width/l.cols,ch=cv.height/l.rows;
+ for(let r=0;r<l.rows;r++)for(let c=0;c<l.cols;c++){
+  const x0=Math.floor(c*cw),y0=Math.floor(r*ch),x1=Math.floor((c+1)*cw)-1,y1=Math.floor((r+1)*ch)-1,w=x1-x0+1,h=y1-y0+1,seen=new Uint8Array(w*h),stack=new Int32Array(w*h),colors=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]].map(([x,y])=>{const z=(y*cv.width+x)*4;return[a[z],a[z+1],a[z+2]]});
+  for(const color of colors){
+   let top=0;
+   const add=(x,y)=>{const xx=x-x0,yy=y-y0,k=yy*w+xx,z=(y*cv.width+x)*4;if(xx<0||yy<0||xx>=w||yy>=h||seen[k]||a[z+3]===0)return;const dr=a[z]-color[0],dg=a[z+1]-color[1],db=a[z+2]-color[2];if(dr*dr+dg*dg+db*db>limit)return;seen[k]=1;stack[top++]=k};
+   for(let x=x0;x<=x1;x++){add(x,y0);add(x,y1)}for(let y=y0;y<=y1;y++){add(x0,y);add(x1,y)}
+   while(top){const k=stack[--top],x=x0+k%w,y=y0+Math.floor(k/w),z=(y*cv.width+x)*4;a[z+3]=0;add(x-1,y);add(x+1,y);add(x,y-1);add(x,y+1)}
+  }
+ }
+ g.putImageData(d,0,0);return cv;
+}
 function loadSteelAtlas(key,path){
  const im=new Image();im.decoding='async';im.loading='eager';
  const layout=STEEL_ATLAS_LAYOUT[key];
