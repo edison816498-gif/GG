@@ -1149,6 +1149,7 @@ function loadGame(){
   document.getElementById('abar').style.width=Math.min(100,armor)+'%';
   document.getElementById('pause').textContent='일시정지';
   document.getElementById('boost').textContent=speed===1?'배속 ×2':'배속 ×1';
+  if(offlineScrap>0)saveGame(false);
  }catch(err){console.warn('Load failed',err)}
 }
 function chassisTier(){return Math.min(4,1+Math.max(Math.floor(hullLevel/2),Math.floor(Math.max(0,level-1)/5)))}
