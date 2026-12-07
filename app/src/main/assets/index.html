@@ -985,6 +985,13 @@ function damageEnemyModule(e,amount,hitX,hitY){
  part.hp=Math.max(0,part.hp-amount*.48);
  if(before>0&&part.hp<=0){
   part.broken=true;
+  // Component destruction changes enemy combat capability, not only its appearance.
+  if(key==='treads'){e.s=Math.max(3,(e.s||8)*.58);e.moveDisabled=true;}
+  if(key==='engine'){e.s=Math.max(2,(e.s||8)*.72);e.engineDisabled=true;e.bossSpecialCd=Math.max(e.bossSpecialCd||0,2.5);}
+  if(key==='weapon'){e.attackDisabled=true;e.attackDamageScale=.35;}
+  if(key==='turret'&&m.turrets){const active=m.turrets.filter(v=>!v.broken).length;e.turretDamageScale=Math.max(.25,active/3);}
+  if(key==='plating')e.platingBroken=true;
+  if(key==='core')e.coreDestroyed=true;
   const label=key==='core'?'적 요새 핵심부 피격':key==='turret'?'적 포탑 파괴':key==='engine'?'적 요새 엔진 파괴':key==='plating'?'장갑판 파괴':key==='treads'?'궤도/이동장치 파괴':'무장 파괴';
   if(key==='core'&&part.hp<=0){part.broken=true;e.hp=0;}
   burst(e.x+(key==='weapon'||key==='engine'?relX:0),e.y+(key==='treads'?0:key==='engine'?-48:key==='weapon'?-34:-18),key==='weapon'||key==='engine'?'#e9a45e':'#c6b99a',18,1.05);
