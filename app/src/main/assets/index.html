@@ -1140,6 +1140,7 @@ function loadGame(){
   if(d.playerModules&&typeof d.playerModules==="object"){for(const k of ["armor","tracks","engine"]){const q=d.playerModules[k];if(q&&Number.isFinite(q.hp)&&Number.isFinite(q.max))playerModules[k]={hp:Math.max(0,Math.min(q.max,q.hp)),max:Math.max(1,q.max),broken:!!q.broken||q.hp<=0}}if(d.playerModules.guns&&typeof d.playerModules.guns==="object"){playerModules.guns={};for(const [slot,q] of Object.entries(d.playerModules.guns)){const n=Number(slot);if(Number.isInteger(n)&&n>=0&&n<=5&&q&&Number.isFinite(q.hp)&&Number.isFinite(q.max))playerModules.guns[n]={hp:Math.max(0,Math.min(q.max,q.hp)),max:Math.max(1,q.max)}}}}
   moduleArmorGrades={armor:0,tracks:0,engine:0,...(d.moduleArmorGrades||{})};for(const k of Object.keys(moduleArmorGrades))moduleArmorGrades[k]=Math.max(0,Math.min(5,Math.floor(Number(moduleArmorGrades[k])||0)));spareTurrets=Array.isArray(d.spareTurrets)?d.spareTurrets.filter(p=>p&&specs[p.type]&&eraCanUse(p.type)).slice(0,12):[];emergencyRepairCooldown=Math.max(0,Number(d.emergencyRepairCooldown)||0);selectedSlot=Math.max(0,Math.min(5,Math.floor(d.selectedSlot)));speed=d.speed===2?2:1;t=Math.max(0,d.t);
   if(Array.isArray(d.turretParts)){const loaded=d.turretParts.filter(p=>p&&specs[p.type]&&eraCanUse(p.type)&&unlockedWeapons.includes(p.type)&&Number.isFinite(p.slot)&&p.slot>=0&&p.slot<=5).map(p=>({...p,x:Number.isFinite(p.x)?p.x:(.16+p.slot*.136),y:Number.isFinite(p.y)?Math.max(0,Math.min(1,p.y)):.93,cd:0,angle:Number.isFinite(p.angle)?p.angle:0,targetHold:0,lastTarget:null}));turretParts=loaded.length?loaded:[{type:ERAS[eraIndex].weapons[0],slot:0,x:.25,cd:0,angle:0}]};
+  const maintenanceLv=Math.max(0,Math.min(10,Math.floor(Number(d.facilityLevels?.maintenance)||0)));let offlineRepaired=0;if(offlineSeconds>0&&maintenanceLv>0){const cycles=Math.floor(offlineSeconds/Math.max(2.8,8.5-maintenanceLv*.55)),repairPool=cycles*(.45+maintenanceLv*.32),modules=[playerModules.armor,playerModules.tracks,playerModules.engine,...Object.values(playerModules.guns||{})].filter(q=>q&&Number.isFinite(q.hp)&&Number.isFinite(q.max)&&q.hp<q.max),share=modules.length?repairPool/modules.length:0;modules.forEach(q=>{const before=q.hp,cap=Math.min(q.max*.25,share);q.hp=Math.min(q.max,q.hp+cap);offlineRepaired+=q.hp-before;if(q===playerModules.armor||q===playerModules.tracks||q===playerModules.engine)q.broken=q.hp<=0});Object.entries(playerModules.guns||{}).forEach(([slot,q])=>{if(q&&q.hp>=q.max*.25){const p=turretParts.find(p=>p.slot===Number(slot));if(p)p.disabled=false}});}
   document.getElementById('scrap').textContent=scrap;
   document.getElementById('wave').textContent=wave;
   document.getElementById('level').textContent=level;
@@ -1149,7 +1150,7 @@ function loadGame(){
   document.getElementById('abar').style.width=Math.min(100,armor)+'%';
   document.getElementById('pause').textContent='일시정지';
   document.getElementById('boost').textContent=speed===1?'배속 ×2':'배속 ×1';
-  if(offlineScrap>0)saveGame(false);
+  if(offlineSeconds>0)saveGame(false);
  }catch(err){console.warn('Load failed',err)}
 }
 function chassisTier(){return Math.min(4,1+Math.max(Math.floor(hullLevel/2),Math.floor(Math.max(0,level-1)/5)))}
