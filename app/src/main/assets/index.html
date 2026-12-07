@@ -16,7 +16,7 @@
 <footer class="bottom"><span>차고에서 모듈을 증축하십시오. 중량이 늘면 기동성이 감소합니다.</span><div class="actions"><button id="soundToggle" aria-label="사운드 음소거">SFX ON</button><input id="soundVolume" aria-label="효과음 볼륨" type="range" min="0" max="100" value="65" style="width:66px;accent-color:#d5a84b"><button id="pause">일시정지</button><button id="boost">배속 ×2</button></div></footer></div>
 <script>
 const STEEL_ART={},STEEL_ART_STATUS={fortress:'loading',weapons:'loading',enemies:'loading'};
-const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3},weapons:{cols:8,rows:11},enemies:{cols:5,rows:8}};
+const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3},weapons:{cols:8,rows:12},enemies:{cols:5,rows:8}};
 function loadSteelAtlas(key,path){
  const im=new Image();im.decoding='async';im.loading='eager';
  const layout=STEEL_ATLAS_LAYOUT[key];
@@ -311,7 +311,7 @@ function drawTurret(x,y,p,scale){
  const sp=specs[p.type],mode=sp.mode,era=Math.min(8,weaponEraIndex(p.type)),lv=weaponLevel(p.type),recoil=p.recoil||0;
  ctx.save();ctx.translate(x,y);ctx.rotate(p.angle||0);
  const atlas=STEEL_ART.weapons,cell=WEAPON_ATLAS_CELLS[p.type]||WEAPON_ATLAS_CELLS[mode];
- if(steelAtlasReady('weapons')&&atlas&&cell){const cols=8,rows=11,sx=Math.floor(cell[0]*atlas.naturalWidth/cols),sy=Math.floor(cell[1]*atlas.naturalHeight/rows),sw=Math.floor((cell[0]+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((cell[1]+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-43*scale-recoil*scale,-62*scale,86*scale,68*scale);if(p.muzzle>0){ctx.save();ctx.globalAlpha=Math.min(1,p.muzzle/.13);ctx.fillStyle='#ffe4a3';ctx.shadowColor=sp.color||'#f3bd64';ctx.shadowBlur=20*scale;ctx.beginPath();ctx.moveTo(37*scale-recoil*scale,-29*scale);ctx.lineTo((49+p.muzzle*22)*scale-recoil*scale,-24*scale);ctx.lineTo(37*scale-recoil*scale,-18*scale);ctx.closePath();ctx.fill();ctx.restore()}ctx.restore();return}
+ if(steelAtlasReady('weapons')&&atlas&&cell){const cols=8,rows=12,sx=Math.floor(cell[0]*atlas.naturalWidth/cols),sy=Math.floor(cell[1]*atlas.naturalHeight/rows),sw=Math.floor((cell[0]+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((cell[1]+1)*atlas.naturalHeight/rows)-sy;ctx.imageSmoothingEnabled=true;ctx.drawImage(atlas,sx,sy,sw,sh,-43*scale-recoil*scale,-62*scale,86*scale,68*scale);if(p.muzzle>0){ctx.save();ctx.globalAlpha=Math.min(1,p.muzzle/.13);ctx.fillStyle='#ffe4a3';ctx.shadowColor=sp.color||'#f3bd64';ctx.shadowBlur=20*scale;ctx.beginPath();ctx.moveTo(37*scale-recoil*scale,-29*scale);ctx.lineTo((49+p.muzzle*22)*scale-recoil*scale,-24*scale);ctx.lineTo(37*scale-recoil*scale,-18*scale);ctx.closePath();ctx.fill();ctx.restore()}ctx.restore();return}
  const w=38*scale,h=17*scale;
  const metal=ctx.createLinearGradient(0,-h,0,5*scale);
  const palettes=[
