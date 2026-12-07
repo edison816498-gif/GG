@@ -1014,20 +1014,28 @@ function enemyArmorInteraction(e,mode,shot){
  return {armor:Math.max(0,Math.min(.9,armor*sideFactor+roleResistance)),penetration,topWeak,shieldFactor,coreHit};
 }
 function penetrationProfile(mode){
- return ({stone:0,sling:.06,catapult:.18,battering:.22,ballista:.34,repeater:.12,firepot:0,trebuchet:.25,bombard:.42,gatling:.16,fieldgun:.48,howitzer:.42,machinegun:.2,flak:.28,mortar:.36,rocket:.32,homing:.3,cluster:.22,siege:.58,pierce:.62,laser:.5,railgun:.78,plasma:.56,tesla:.3,sonic:.12,acid:.24,gravity:.18,drone:.26,bullet:.14,spread:.04,flame:0,mine:.2,splash:.12,slow:0,chain:.1})[mode]??.1;
+ return ({
+  stone:0,sling:.06,catapult:.22,battering:.28,ballista:.42,repeater:.18,firepot:.04,
+  trebuchet:.3,bombard:.48,gatling:.18,fieldgun:.54,howitzer:.46,machinegun:.22,
+  flak:.34,mortar:.4,rocket:.38,homing:.34,cluster:.26,siege:.62,pierce:.68,
+  laser:.52,railgun:.82,plasma:.6,tesla:.34,sonic:.16,acid:.3,gravity:.24,drone:.3,
+  bullet:.16,spread:.06,flame:0,mine:.24,splash:.18,slow:.04,chain:.14,
+  heavy:.5,light:.16, // Legacy weapon modes
+ })[mode]??.12;
 }
 function weaponMatchupFactor(e,mode){
  const kind=e.kind||'scout',boss=!!(e.eraBoss||kind==='fortress'||kind==='war_engine');
- const antiArmor=['heavy','siege','pierce','railgun','laser','plasma','fieldgun','ballista','bombard'].includes(mode);
- const antiSwarm=['flak','spread','machinegun','bullet','sonic','flame','chain','sling'].includes(mode);
- const siege=['catapult','mortar','howitzer','rocket','homing','cluster','gravity','splash','acid'].includes(mode);
+ const antiArmor=['heavy','siege','pierce','railgun','laser','plasma','fieldgun','ballista','bombard','iron_bomb','iron_lance','bronze_scorpion','modern_sabot','steam_borer','near_ion','future_phase','future_sunlance'].includes(mode);
+ const antiSwarm=['flak','spread','machinegun','bullet','sonic','flame','chain','sling','industrial_autocannon','modern_autocannon','near_shockwave'].includes(mode);
+ const siege=['catapult','mortar','howitzer','rocket','homing','cluster','gravity','splash','acid','mine','drone','contemp_thermobaric','future_antimatter','future_dark_matter'].includes(mode);
  let factor=1;
- if(antiArmor&&(boss||kind==='heavy'))factor+=.14;
- if(antiSwarm&&(kind==='scout'||kind==='assault'))factor+=.12;
- if(siege&&(kind==='artillery'||kind==='fortress'||kind==='war_engine'))factor+=.10;
- if(kind==='artillery'&&['flame','acid','sonic'].includes(mode))factor+=.08;
- if(kind==='heavy'&&['machinegun','bullet','spread','sling'].includes(mode))factor-=.10;
- return Math.max(.78,Math.min(1.3,factor));
+ if(antiArmor&&(boss||kind==='heavy'))factor+=.16;
+ if(antiSwarm&&(kind==='scout'||kind==='assault'))factor+=.14;
+ if(siege&&(kind==='artillery'||kind==='fortress'||kind==='war_engine'))factor+=.12;
+ if(kind==='artillery'&&['flame','acid','sonic','mine'].includes(mode))factor+=.1;
+ if(kind==='heavy'&&['machinegun','bullet','spread','sling','flak'].includes(mode))factor-=.12;
+ if(kind==='scout'&&['mortar','siege','heavy','gravity'].includes(mode))factor-=.06;
+ return Math.max(.76,Math.min(1.32,factor));
 }
 function damageEnemy(e,amount,s={}){
  const guarded=e.kind!=='heavy'&&enemies.some(q=>q!==e&&q.hp>0&&q.kind==='heavy'&&Math.abs(q.x-e.x)<(q.guardStrength>=3?132: q.guardStrength>=1?112:92));
