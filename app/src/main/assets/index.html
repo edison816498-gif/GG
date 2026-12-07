@@ -353,7 +353,20 @@ function drawTurret(x,y,p,scale){
 }
 function drawTank(x,y){
  const atlas=STEEL_ART.fortress;
- if(steelAtlasReady('fortress')&&atlas){const cols=3,rows=3,col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy,dw=Math.min(W*.56,570),dh=dw*(sh/sw);ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);ctx.restore();return}
+ if(steelAtlasReady('fortress')&&atlas){
+  const cols=3,rows=3,col=eraIndex%cols,row=Math.floor(eraIndex/cols),sx=Math.floor(col*atlas.naturalWidth/cols),sy=Math.floor(row*atlas.naturalHeight/rows),sw=Math.floor((col+1)*atlas.naturalWidth/cols)-sx,sh=Math.floor((row+1)*atlas.naturalHeight/rows)-sy,dw=Math.min(W*.56,570),dh=dw*(sh/sw),sc=Math.min(1.15,W/760),len=dw*.84,deckY=y-dh*.24;
+  ctx.save();ctx.drawImage(atlas,sx,sy,sw,sh,x-dw/2,y-dh+9,dw,dh);
+  // The fortress atlas is the chassis layer: facilities, mounted weapons and damage states
+  // must remain live overlays instead of disappearing behind an early return.
+  drawFortressFacilities(len,deckY,sc);
+  turretParts.forEach(p=>{
+   const px=x-dw*.42+len*turretX(p),mountY=deckY-18*sc+(turretY(p)-.93)*28*sc;
+   drawTurretSupport(px,mountY,p,sc);drawTurret(px,mountY,p,sc);
+   if(p.disabled){ctx.save();ctx.translate(px,mountY+3*sc);ctx.rotate((p.slot%2?1:-1)*.18);ctx.fillStyle='#292b25';ctx.fillRect(-18*sc,-5*sc,36*sc,10*sc);ctx.fillStyle='#665b48';ctx.fillRect(-13*sc,-12*sc,18*sc,8*sc);ctx.fillStyle='#b66b43';ctx.fillRect(5*sc,-10*sc,12*sc,5*sc);ctx.strokeStyle='#e06f52';ctx.lineWidth=2.5*sc;ctx.beginPath();ctx.moveTo(-14*sc,-16*sc);ctx.lineTo(14*sc,13*sc);ctx.moveTo(14*sc,-16*sc);ctx.lineTo(-14*sc,13*sc);ctx.stroke();ctx.restore()}
+   if(garageOpen&&p.slot===selectedSlot){drawAimArc(px,mountY,p,sc);ctx.strokeStyle='#f2c45e';ctx.lineWidth=2*sc;ctx.strokeRect(px-25*sc,mountY-38*sc,52*sc,42*sc)}
+  });
+  ctx.restore();return;
+ }
  if(eraIndex===0){drawStoneFortress(x,y);return;}
  const scale=Math.min(1.15,W/760),length=Math.min(W*.82,hullLength()*scale),tier=chassisTier();
  ctx.save();ctx.translate(x,y);
