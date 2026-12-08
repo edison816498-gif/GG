@@ -70,7 +70,7 @@
 <script>
 const STEEL_ART={},STEEL_ART_STATUS={fortress:'loading',weapons:'loading',enemies:'loading'};
 const STEEL_FORTRESS_BODY=new Image();STEEL_FORTRESS_BODY.decoding='async';STEEL_FORTRESS_BODY.src='images/fortress_body.webp';
-const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3,width:2752,height:1536},weapons:{cols:8,rows:12,width:1696,height:2528},enemies:{cols:5,rows:8,width:1792,height:2400}};
+const STEEL_ATLAS_LAYOUT={fortress:{cols:3,rows:3,width:2752,height:1536},weapons:{cols:8,rows:12,width:1696,height:2528},enemies:{cols:5,rows:8,width:400,height:536}};
 const STEEL_ATLAS_RENDER={};
 function steelPrepareTransparentAtlas(im,key){
  const l=STEEL_ATLAS_LAYOUT[key],cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);let d;try{d=g.getImageData(0,0,cv.width,cv.height)}catch(e){return im}const a=d.data,limit=52*52*3,cw=cv.width/l.cols,ch=cv.height/l.rows;
