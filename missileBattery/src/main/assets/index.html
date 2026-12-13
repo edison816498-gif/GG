@@ -31,8 +31,9 @@ small{display:block;margin:4px 0;opacity:.7;font-size:11px}
 <script>
 (()=>{
 const $=i=>document.getElementById(i),cv=$('c'),X=cv.getContext('2d');
-X.scale(RS,RS);
+
 const W=200,H=220,RS=3,GY=120,CX=100,SK='mbg1';
+X.scale(RS,RS);
 const ER=[['구석기','투석','수동 채굴기'],['청동기','화살비','곡괭이 채굴대'],['고대','발리스타','노예 채굴장'],['중세','불화살','수차 채굴기'],['화약','대포','증기 채굴기'],['산업','로켓','디젤 채굴기'],['세계대전','다연장 로켓','전기 채굴기'],['냉전','미사일','원자력 발전기'],['현대','유도 미사일','채굴 로봇'],['미래','레이저','레이저 채굴기']];
 const RT=[1.4,1.5,1,.8,.8,1.1,2,1.3,1.6,2.2],LN=['정밀','광역','속사','특수'],LG=['정','광','속','특'];
 const fresh=()=>({gold:0,ore:0,era:0,wave:1,cyc:0,cool:0,lane:[0,1,2,3,0,1,2,3],u:{dmg:0,rate:0,shot:0,slots:1,gen:0,dome:0,l:[0,0,0,0]},t:Date.now()});
