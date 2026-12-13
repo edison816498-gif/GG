@@ -1,4 +1,4 @@
-name: Android APK
+name: Android APKs
 on:
   workflow_dispatch:
   push:
@@ -6,9 +6,11 @@ on:
       - main
     paths:
       - 'app/src/main/**'
-      - 'app/build.gradle'
-      - 'build.gradle'
-      - 'settings.gradle'
+      - 'app/build.gradle.kts'
+      - 'missileBattery/**'
+      - 'missileBattery/build.gradle.kts'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
       - '.github/workflows/android.yml'
 permissions:
   contents: read
@@ -51,17 +53,25 @@ jobs:
           echo "STEEL_FRONTIER_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "STEEL_FRONTIER_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
           echo "STEEL_FRONTIER_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-      - name: Build signed release APK
-        run: gradle --no-daemon assembleRelease
-      - name: Verify APK signature
+      - name: Build Steel Frontier
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Build Missile Battery
+        run: gradle --no-daemon :missileBattery:assembleRelease
+      - name: Verify APK signatures
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
-          test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-      - name: Upload signed APK
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs missileBattery/build/outputs/apk/release/missileBattery-release.apk
+      - name: Upload Steel Frontier APK
         uses: actions/upload-artifact@v4
         with:
           name: steel-frontier-release-apk
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Missile Battery APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: missile-battery-release-apk
+          path: missileBattery/build/outputs/apk/release/missileBattery-release.apk
           if-no-files-found: error
           retention-days: 30
