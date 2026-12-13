@@ -10,7 +10,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 body{margin:0 auto;padding:8px;max-width:440px;background:var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,"Courier New",monospace}
 #hud div{font-size:13px}
 #h1{font-weight:bold}
-canvas{display:block;width:100%;margin:6px 0;image-rendering:pixelated;border:1px solid var(--fg)}
+canvas{display:block;width:100%;margin:6px 0;image-rendering:auto;border:1px solid var(--fg)}
 button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--fg);border-radius:0;padding:6px 8px;text-align:left;touch-action:manipulation}
 button:disabled{opacity:.35}
 button:active:not(:disabled){background:var(--fg);color:var(--bg)}
@@ -22,7 +22,7 @@ small{display:block;margin:4px 0;opacity:.7;font-size:11px}
 #m.on{display:flex}#m div{background:var(--bg);border:1px solid var(--fg);padding:16px;max-width:300px;text-align:center}
 </style></head><body>
 <div id="hud"><div id="h1"></div><div id="h2"></div><div id="h3"></div></div>
-<canvas id="c" width="200" height="220"></canvas>
+<canvas id="c" width="600" height="660"></canvas>
 <div class="row"><button id="boss"></button><button id="pres"></button></div>
 <div class="row" id="sl"></div>
 <small>포대 번호를 누르면 노선이 바뀝니다. 정밀: 치명타·보스 · 광역: 폭발 범위 · 속사: 연사 · 특수: 둔화·기절, 방어막 관통</small>
@@ -31,7 +31,8 @@ small{display:block;margin:4px 0;opacity:.7;font-size:11px}
 <script>
 (()=>{
 const $=i=>document.getElementById(i),cv=$('c'),X=cv.getContext('2d');
-const W=200,H=220,GY=120,CX=100,SK='mbg1';
+X.scale(RS,RS);
+const W=200,H=220,RS=3,GY=120,CX=100,SK='mbg1';
 const ER=[['구석기','투석','수동 채굴기'],['청동기','화살비','곡괭이 채굴대'],['고대','발리스타','노예 채굴장'],['중세','불화살','수차 채굴기'],['화약','대포','증기 채굴기'],['산업','로켓','디젤 채굴기'],['세계대전','다연장 로켓','전기 채굴기'],['냉전','미사일','원자력 발전기'],['현대','유도 미사일','채굴 로봇'],['미래','레이저','레이저 채굴기']];
 const RT=[1.4,1.5,1,.8,.8,1.1,2,1.3,1.6,2.2],LN=['정밀','광역','속사','특수'],LG=['정','광','속','특'];
 const fresh=()=>({gold:0,ore:0,era:0,wave:1,cyc:0,cool:0,lane:[0,1,2,3,0,1,2,3],u:{dmg:0,rate:0,shot:0,slots:1,gen:0,dome:0,l:[0,0,0,0]},t:Date.now()});
@@ -95,7 +96,7 @@ function step(dt){
  pr=pr.filter(p=>p.life>0&&p.y<H&&p.x>-20&&p.x<W+20);en=en.filter(e=>!e.gone);
  if(dHp<=0){say('방어 실패 - 같은 웨이브 재도전');if(boss)bossEnd(false);else{en=[];pr=[];spQ=0;pause=1.5}}}
 let CF='#eee',CB='#0a0a0a',bgc=null,cc=0;
-function mkbg(){bgc=document.createElement('canvas');bgc.width=W;bgc.height=H;const g=bgc.getContext('2d');
+function mkbg(){bgc=document.createElement('canvas');bgc.width=W*RS;bgc.height=H*RS;const g=bgc.getContext('2d');g.scale(RS,RS);
  g.fillStyle=CB;g.fillRect(0,0,W,H);g.fillStyle=CF;g.fillRect(0,GY,W,1);
  for(let y=GY+2;y<H;y++)for(let x=y%2;x<W;x+=2)if(((x*7+y*13)%11)/11>.55+(y-GY)/250)g.fillRect(x,y,1,1);
  g.globalAlpha=.5;for(let i=0;i<40;i++)g.fillRect((i*53)%W,(i*37)%(GY-30),1,1);g.globalAlpha=1;
@@ -134,13 +135,102 @@ function drawHome(e,hp){
  X.fillStyle=CB;pix(CX-19,GY+4,38,4);X.fillStyle=CF;X.strokeRect(CX-18.5,GY+4.5,37,3);pix(CX-18,GY+5,36*Math.max(0,hp),2);
 }
 function drawLauncher(i,e,ln){
- const [px,py]=slotPos(i),x=Math.round(px),y=Math.round(py),a=ang[i],co=Math.cos(a),si=Math.sin(a);
- // Four upgrade paths have different silhouettes, then each era changes the chassis.
- if(e<2){pix(x-3,y-2,6,4);if(ln===0){seg(x,y-1,x+co*8,y+si*8);pix(x-1,y-3,3,2)}else if(ln===1){seg(x,y,x+co*4,y+si*4);pix(x-3,y-3,6,2)}else if(ln===2){seg(x-1,y-1,x+co*5,y+si*5);seg(x+1,y+1,x+co*5+1,y+si*5+1)}else{pix(x-4,y-4,8,1);pix(x-1,y-1,3,3);pix(x-3,y+3,2,2)}}
- else if(e<4){pix(x-4,y-3,8,6);pix(x-5,y+2,10,2);if(ln===0){seg(x,y,x+co*10,y+si*10);pix(x-1,y-4,3,3)}else if(ln===1){seg(x,y,x+co*5,y+si*5);pix(x-3,y-4,6,3)}else if(ln===2){seg(x-2,y-1,x+co*7-2,y+si*7-1);seg(x+2,y+1,x+co*7+2,y+si*7+1)}else{for(let k=0;k<3;k++)pix(x-4+k*4,y-5,2,2);pix(x-2,y-2,4,4)}}
- else if(e<7){pix(x-4,y-3,8,6);pix(x-5,y+2,10,2);if(ln===0){seg(x,y,x+co*12,y+si*12);pix(x-2,y-4,4,3)}else if(ln===1){pix(x-3,y-6,6,7);seg(x,y-3,x+co*5,y+si*5)}else if(ln===2){for(let k=-2;k<=2;k+=4)seg(x+k,y-2,x+co*8+k,y+si*8-2)}else{pix(x-5,y-5,10,2);pix(x-3,y-3,6,6);pix(x-1,y-7,2,2)}}
- else if(e<9){pix(x-5,y-4,10,8);pix(x-6,y+3,12,2);if(ln===0){seg(x,y,x+co*14,y+si*14);pix(x-2,y-5,4,3)}else if(ln===1){pix(x-4,y-7,8,8);pix(x-2,y-9,4,3)}else if(ln===2){for(let k=-3;k<=3;k+=3)seg(x+k,y-2,x+co*9+k,y+si*9-2)}else{X.strokeRect(x-5,y-5,10,10);X.strokeRect(x-2,y-2,4,4);pix(x-1,y-8,3,3)}}
- else{pix(x-5,y-3,10,6);pix(x-7,y-1,3,3);pix(x+4,y-1,3,3);if(ln===0){seg(x,y,x+co*15,y+si*15);pix(x-2,y-5,4,3)}else if(ln===1){pix(x-4,y-8,8,8);pix(x-2,y-11,4,3)}else if(ln===2){for(let k=-4;k<=4;k+=4)seg(x+k,y-3,x+co*10+k,y+si*10-3)}else{X.strokeRect(x-6,y-6,12,12);X.strokeRect(x-3,y-3,6,6);pix(x-1,y-10,3,3)}}
+ const [px,py]=slotPos(i),x=Math.round(px),y=Math.round(py),a=ang[i];
+ X.save();X.translate(x,y);X.rotate(a);
+ X.lineJoin='round';X.lineCap='round';
+ const poly=(pts)=>{X.beginPath();X.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)X.lineTo(pts[k][0],pts[k][1]);X.closePath();X.fill()};
+ const line=(pts,w=1)=>{X.lineWidth=w;X.beginPath();X.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)X.lineTo(pts[k][0],pts[k][1]);X.stroke()};
+ const wheel=(cx,cy,r)=>{X.lineWidth=1;X.beginPath();X.arc(cx,cy,r,0,Math.PI*2);X.stroke();X.beginPath();X.arc(cx,cy,Math.max(.7,r*.28),0,Math.PI*2);X.fill();line([[cx-r*.65,cy],[cx+r*.65,cy]],.55)};
+ // Reinforced mount: clear gap between the weapon and its ground platform.
+ poly([[-6,3],[-5,1],[5,1],[7,3],[6,4],[-6,4]]);
+ line([[-4,1],[-3,-1],[3,-1],[5,1]],.8);
+ if(e===0){
+  // Stone-age torsion catapult / sling thrower.
+  poly([[-4,0],[-3,-3],[-1,-4],[3,-3],[5,0]]);
+  line([[-3,-2],[-5,-8],[-4,-9]],1.25);line([[3,-2],[5,-7],[4,-9]],1.25);
+  line([[-4,-8],[0,-11],[4,-8]],.8);
+  if(ln===0){line([[0,-3],[8,-13]],1.6);line([[8,-13],[10,-15]],.8);X.beginPath();X.arc(10,-15,1.7,0,Math.PI*2);X.fill()}
+  else if(ln===1){line([[-3,-7],[0,-13],[4,-7]],1.2);line([[0,-13],[0,-4]],.6);X.beginPath();X.arc(0,-13,1.5,0,Math.PI*2);X.stroke()}
+  else if(ln===2){line([[-2,-5],[3,-12]],1.4);line([[0,-5],[5,-12]],1.4);line([[2,-5],[7,-12]],1.4)}
+  else{X.beginPath();X.arc(0,-7,4,Math.PI,Math.PI*2);X.stroke();line([[-4,-7],[4,-7]],1);X.beginPath();X.arc(0,-11,1.7,0,Math.PI*2);X.fill()}
+ }else if(e===1){
+  // Early wooden bow / arrow rack with visible stave and taut string.
+  poly([[-5,0],[-4,-3],[4,-3],[5,0]]);
+  if(ln===0){X.beginPath();X.moveTo(0,-2);X.quadraticCurveTo(-10,-9,0,-18);X.quadraticCurveTo(10,-9,0,-2);X.stroke();line([[0,-18],[0,-2]],.65);line([[0,-10],[12,-10]],1.15);poly([[12,-10],[9,-11.5],[9,-8.5]])}
+  else if(ln===1){for(let k=-2;k<=2;k++){X.beginPath();X.moveTo(k*1.4,-3);X.quadraticCurveTo(k*5,-10,k*1.4,-17);X.stroke()}line([[-8,-9],[8,-9]],.7)}
+  else if(ln===2){for(let k=-2;k<=2;k++){line([[k*1.4,-3],[k*1.4+1,-14]],1);poly([[k*1.4+1,-14],[k*1.4-.3,-11],[k*1.4+2.3,-11]])}}
+  else{X.beginPath();X.arc(0,-10,6,Math.PI,Math.PI*2);X.stroke();line([[-6,-10],[6,-10]],.8);line([[0,-16],[0,-3]],.7)}
+ }else if(e===2){
+  // Ancient torsion ballista: twin arms, crossbeam, bowstring and heavy bolt.
+  poly([[-6,0],[-5,-4],[5,-4],[7,0]]);
+  poly([[-3,-3],[-2,-8],[2,-8],[3,-3]]);
+  line([[-4,-6],[-10,-15]],1.8);line([[4,-6],[10,-15]],1.8);
+  line([[-10,-15],[0,-12],[10,-15]],.9);
+  if(ln===0){line([[0,-9],[13,-17]],1.8);line([[13,-17],[15,-19]],.8)}
+  else if(ln===1){line([[-10,-15],[10,-15]],1.5);for(let k=-1;k<=1;k++)line([[k*3,-13],[k*3,-18]],.8)}
+  else if(ln===2){for(let k=-1;k<=1;k++)line([[k*2,-8],[k*2+8,-17]],1.1)}
+  else{X.strokeRect(-4,-12,8,5);X.beginPath();X.arc(0,-10,5,Math.PI,Math.PI*2);X.stroke()}
+ }else if(e===3){
+  // Medieval counterweight siege engine with timber frame and sling.
+  poly([[-6,0],[-5,-3],[5,-3],[7,0]]);
+  line([[-5,-2],[-3,-13],[3,-13],[5,-2]],1.5);line([[-6,-2],[0,-9],[6,-2]],1);
+  line([[-3,-12],[8,-19]],2);line([[8,-19],[11,-21]],.9);
+  line([[-3,-12],[4,-7]],.65);X.beginPath();X.arc(11,-21,1.8,0,Math.PI*2);X.fill();
+  if(ln===1){line([[-7,-6],[7,-6]],1.5);for(let k=-2;k<=2;k++)pix(k*2,-8,1,2)}
+ }else if(e===4){
+  // Gunpowder cannon: barrel bore, trunnions and carriage.
+  poly([[-6,0],[-5,-3],[5,-3],[7,0]]);wheel(-3,1,2);wheel(4,1,2);
+  poly([[-3,-3],[-2,-8],[1,-10],[7,-10],[8,-7],[3,-5],[2,-3]]);
+  X.strokeRect(5,-10,3,3);line([[-2,-5],[4,-5]],.6);
+  if(ln===1){X.strokeRect(1,-12,9,5);line([[2,-13],[10,-13]],1)}
+  else if(ln===2){line([[0,-8],[9,-13]],1.3);line([[0,-6],[9,-11]],1.3)}
+  else if(ln===3){X.beginPath();X.arc(2,-8,5,0,Math.PI*2);X.stroke();pix(1,-9,2,2)}
+ }else if(e===5){
+  // Industrial launcher: riveted chassis, pressure cylinder and finned rocket.
+  poly([[-7,0],[-6,-4],[6,-4],[8,0]]);wheel(-4,1,2);wheel(5,1,2);
+  X.strokeRect(-3,-8,7,5);line([[-2,-9],[-2,-12],[3,-12],[3,-9]],1);
+  if(ln===0){poly([[0,-8],[3,-12],[10,-18],[13,-18],[11,-15],[4,-8]])}
+  else if(ln===1){X.strokeRect(-5,-13,12,8);for(let k=-4;k<=4;k+=4)line([[k,-13],[k+2,-17]],.8)}
+  else if(ln===2){for(let k=-2;k<=2;k+=2){line([[k,-8],[k+5,-17]],1.1)}}
+  else{X.strokeRect(-4,-13,10,9);X.beginPath();X.arc(1,-9,4,0,Math.PI*2);X.stroke()}
+ }else if(e===6){
+  // World-war multiple rocket launcher with distinct tubes and braced legs.
+  poly([[-7,0],[-6,-4],[6,-4],[8,0]]);wheel(-4,1,2.2);wheel(5,1,2.2);
+  line([[-4,-3],[-2,-11],[4,-11],[6,-3]],1.1);
+  for(let k=0;k<4;k++){X.strokeRect(-4+k*2.5,-16,1.7,7);line([[-3.2+k*2.5,-16],[-2.4+k*2.5,-18]],.6)}
+  if(ln===0){line([[0,-10],[0,-21]],1.5);poly([[-1,-21],[0,-24],[1,-21]])}
+  else if(ln===1){X.strokeRect(-6,-17,13,8);line([[-6,-17],[7,-17]],1)}
+  else if(ln===3){X.strokeRect(-5,-17,11,8);X.strokeRect(-2,-14,5,3)}
+ }else if(e===7){
+  // Cold-war guided missile rack with elevation rails and stabilization feet.
+  poly([[-8,0],[-6,-4],[6,-4],[8,0]]);wheel(-5,1,2);wheel(5,1,2);
+  line([[-5,-3],[-3,-13],[4,-13],[6,-3]],1.2);
+  for(let k=-1;k<=1;k++){line([[k*3,-12],[k*3+1,-22]],1.4);line([[k*3+1,-22],[k*3+2,-24]],.7)}
+  if(ln===1){X.strokeRect(-7,-17,14,8);line([[-7,-17],[7,-17]],1)}
+  if(ln===2){for(let k=-2;k<=2;k++)line([[k*2,-12],[k*2+2,-23]],1)}
+  if(ln===3){X.strokeRect(-5,-17,10,8);X.beginPath();X.arc(0,-13,5,Math.PI,Math.PI*2);X.stroke()}
+ }else if(e===8){
+  // Modern vertical launch cell, radar dish and independent support legs.
+  poly([[-8,0],[-7,-4],[7,-4],[8,0]]);
+  X.strokeRect(-5,-16,10,13);for(let k=-3;k<=3;k+=3){line([[k,-16],[k,-20]],1);X.strokeRect(k-1,-20,2,4)}
+  line([[-7,-3],[-9,1]],1.2);line([[7,-3],[9,1]],1.2);
+  if(ln===0){line([[0,-16],[0,-27]],2);poly([[-2,-27],[0,-31],[2,-27]])}
+  else if(ln===1){X.strokeRect(-7,-19,14,10);line([[-7,-19],[7,-19]],1)}
+  else if(ln===2){for(let k=-2;k<=2;k++)line([[k*2,-16],[k*2,-26]],1.3)}
+  else{X.beginPath();X.arc(0,-17,7,Math.PI,Math.PI*2);X.stroke();X.strokeRect(-4,-15,8,6)}
+ }else{
+  // Futuristic magnetic accelerator / energy projector with layered coils.
+  poly([[-9,0],[-7,-4],[7,-4],[9,0]]);
+  X.strokeRect(-6,-12,12,9);for(let k=-5;k<=5;k+=2){line([[k,-12],[k+1,-17]],.8)}
+  X.strokeRect(-4,-18,8,7);X.strokeRect(-2,-22,4,4);
+  if(ln===0){line([[0,-18],[0,-32]],2.2);line([[-2,-29],[0,-33],[2,-29]],1)}
+  else if(ln===1){X.beginPath();X.arc(0,-16,10,Math.PI,Math.PI*2);X.stroke();X.beginPath();X.arc(0,-16,6,Math.PI,Math.PI*2);X.stroke()}
+  else if(ln===2){for(let k=-2;k<=2;k++)line([[k*2,-18],[k*2,-30]],1.5)}
+  else{X.beginPath();X.arc(0,-16,9,0,Math.PI*2);X.stroke();X.beginPath();X.arc(0,-16,5,0,Math.PI*2);X.stroke();pix(-1,-17,3,3)}
+ }
+ // Visible lane marker and tiny upgrade rivets.
+ X.lineWidth=.7;X.strokeRect(-5,4,10,2);for(let k=-3;k<=3;k+=3)pix(k,-1,1,1);
+ X.restore();
 }
 function drawProjectile(p,e){
  const x=p.x,y=p.y,a=Math.atan2(p.vy,p.vx),ln=p.ln,era=p.era??e;
@@ -187,7 +277,7 @@ function drawEnemyUnit(e,era){
  if(e.sl>0){X.globalAlpha=.55;X.strokeRect(x-5,y-5,10,10);X.globalAlpha=1}
 }
 function draw(){
- if(++cc%30==1)cols();X.drawImage(bgc,0,0);X.fillStyle=CF;X.strokeStyle=CF;
+ if(++cc%30==1)cols();X.save();X.setTransform(1,0,0,1,0,0);X.drawImage(bgc,0,0,cv.width,cv.height);X.restore();X.fillStyle=CF;X.strokeStyle=CF;
  const era=E(),hp=Math.max(0,dHp/domeMax());
  // Two enemy citadels frame the battlefield; central friendly fortress is unmistakable.
  drawEnemyFort(9,1,era);drawEnemyFort(W-9,-1,era);
