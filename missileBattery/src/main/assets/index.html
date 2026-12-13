@@ -38,13 +38,13 @@ const fresh=()=>({gold:0,ore:0,era:0,wave:1,cyc:0,cool:0,lane:[0,1,2,3,0,1,2,3],
 let S;
 try{const r=JSON.parse(localStorage.getItem(SK));S=Object.assign(fresh(),r);S.u=Object.assign(fresh().u,r&&r.u)}catch(e){S=fresh()}
 const E=()=>Math.min(S.era,9),GW=()=>E()*10+S.wave-1,ehp=()=>10*1.16**GW()*2.6**S.cyc,pm=()=>1.7**S.cyc;
-const dmgOf=()=>6*2.4**E()*1.15**S.u.dmg*pm(),rateOf=()=>RT[E()]*(1+.06*S.u.rate);
+const dmgOf=()=>6*2.4**E()*1.15**S.u.dmg*pm(),rateOf=()=>Math.min(3,RT[E()]*(1+.06*Math.min(20,S.u.rate)));
 const income=()=>.4*2.2**E()*1.3**S.u.gen*pm(),domeMax=()=>40*1.14**GW()*1.25**S.u.dome,eatk=()=>1.14**GW();
 const SU=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No'];
 function fmt(n){if(n<1000)return n<10?n.toFixed(1):''+Math.floor(n);let i=0;while(n>=1000&&i<SU.length-1){n/=1000;i++}return n.toFixed(n<10?2:n<100?1:0)+SU[i]}
 let en=[],pr=[],pa=[],bm=[],spQ=0,spT=0,pause=.3,dHp=1,boss=null,toast='',toastT=0,flash=0,tt=0,hid=0;
 const cd=Array(8).fill(0),ang=Array(8).fill(-1.57);
-const slotPos=i=>{const o=[3,4,2,5,1,6,0,7][i],a=Math.PI*(o+.5)/8;return[CX-Math.cos(a)*17,GY-Math.sin(a)*17]};
+const slotPos=i=>[[38,103],[56,92],[74,80],[91,67],[109,67],[126,80],[144,92],[162,103]][i]||[100,65];
 const say=t=>{toast=t;toastT=2.4};
 function boom(x,y){for(let i=0;i<4&&pa.length<150;i++)pa.push({x,y,vx:(Math.random()-.5)*40,vy:(Math.random()-.5)*40,t:.3})}
 function mk(ty){const L=Math.random()<.5,x=L?-4:W+4,h=ehp(),o={ty,x,y:GY-3,hp:h,sp:14+Math.random()*4,sl:0,st:0};
@@ -70,7 +70,7 @@ function fire(i,t,x0,y0,ln,L){const ee=E(),n=1+S.u.shot,mode=ee<4?0:ee<7?1:ee<9?
  for(let k=0;k<n;k++){
   const ao=(k-(n-1)/2)*.1+(ln==0?0:(Math.random()-.5)*(mode==0?.2:.06)),c=Math.cos(ao),s=Math.sin(ao);
   if(mode==3){bm.push([x0,y0,t.x,t.y,.1]);if(t.hp>0&&!t.gone)hit(t,{d:dm,ln,L});continue}
-  if(pr.length<400)pr.push({x:x0,y:y0,vx:bx*c-by*s,vy:bx*s+by*c,g,d:dm,ln,L,r,h:mode==2,life:2.5})}}
+  if(pr.length<400)pr.push({x:x0,y:y0,vx:bx*c-by*s,vy:bx*s+by*c,g,d:dm,ln,L,r,h:mode==2,era:ee,life:2.5})}}
 function step(dt){
  tt+=dt;S.gold+=income()*dt;
  if(pause>0){pause-=dt;if(pause<=0)startWave();return}
@@ -143,13 +143,21 @@ function drawLauncher(i,e,ln){
  else{pix(x-5,y-3,10,6);pix(x-7,y-1,3,3);pix(x+4,y-1,3,3);if(ln===0){seg(x,y,x+co*15,y+si*15);pix(x-2,y-5,4,3)}else if(ln===1){pix(x-4,y-8,8,8);pix(x-2,y-11,4,3)}else if(ln===2){for(let k=-4;k<=4;k+=4)seg(x+k,y-3,x+co*10+k,y+si*10-3)}else{X.strokeRect(x-6,y-6,12,12);X.strokeRect(x-3,y-3,6,6);pix(x-1,y-10,3,3)}}
 }
 function drawProjectile(p,e){
- const x=p.x,y=p.y,a=Math.atan2(p.vy,p.vx),ln=p.ln;
+ const x=p.x,y=p.y,a=Math.atan2(p.vy,p.vx),ln=p.ln,era=p.era??e;
  X.save();X.translate(x,y);X.rotate(a);
- if(ln===0){pix(-4,0,7,1);pix(2,-1,2,3);pix(-5,-1,2,3)}
- else if(ln===1){pix(-2,-2,5,4);pix(2,-3,2,6);pix(-4,-1,2,2)}
- else if(ln===2){pix(-3,0,6,1);pix(-2,-2,3,1);pix(-2,2,3,1)}
- else{X.strokeRect(-3,-3,6,6);pix(-1,-1,3,3);pix(-6,-1,2,2);pix(4,-1,2,2)}
- if(e>=5){pix(-7,0,3,1);if(ln===1||ln===3)pix(-9,-1,3,3)}
+ if(era===0){pix(-3,-1,5,3);pix(2,-2,2,5);pix(-5,0,2,1)}
+ else if(era===1){pix(-5,0,8,1);pix(2,-2,1,5);pix(-6,-1,2,3)}
+ else if(era===2){pix(-6,-1,10,2);pix(3,-2,3,4);pix(-7,0,2,1)}
+ else if(era===3){pix(-5,-1,8,2);pix(2,-2,3,4);pix(-7,-2,2,4);pix(-9,-1,2,2)}
+ else if(era===4){pix(-4,-2,7,4);pix(3,-3,2,6);pix(-7,-1,3,2)}
+ else if(era===5){pix(-5,-2,9,4);pix(3,-3,3,6);pix(-8,-1,3,2);pix(-10,-2,2,4)}
+ else if(era===6){pix(-6,-2,10,4);pix(3,-3,3,6);pix(-9,-3,3,2);pix(-9,2,3,2)}
+ else if(era===7){pix(-7,-2,12,4);pix(4,-3,3,6);seg(-5,-3,-8,-5);seg(-5,3,-8,5)}
+ else if(era===8){pix(-8,-2,13,4);pix(4,-3,4,6);pix(-5,-4,5,2);pix(-5,3,5,2);pix(-10,-1,2,2)}
+ else{seg(-7,0,5,0);pix(4,-2,3,5);pix(-9,-2,3,5);pix(-2,-3,5,1);pix(-2,2,5,1)}
+ if(ln===1){X.strokeRect(-2,-4,7,8);pix(-3,-2,2,4)}
+ else if(ln===2){pix(-4,-3,7,1);pix(-4,2,7,1)}
+ else if(ln===3){X.strokeRect(-3,-3,7,7);pix(-1,-1,3,3)}
  X.restore();
 }
 function drawEnemyUnit(e,era){
@@ -159,13 +167,21 @@ function drawEnemyUnit(e,era){
   else if(era<7){pix(x-10,y-7,20,14);pix(x-13,y-3,26,7);pix(x-7,y-12,14,6);for(let k=-8;k<=8;k+=8){seg(x+k,y-11,x+k*1.5,y-17);pix(x+k*1.5-1,y-18,3,3)}pix(x-3,y-4,6,5)}
   else{pix(x-12,y-8,24,16);pix(x-15,y-3,30,8);pix(x-8,y-13,16,5);seg(x-11,y-12,x-17,y-18);seg(x+11,y-12,x+17,y-18);pix(x-5,y-4,10,6);pix(x-2,y-10,4,3)}
  }else if(t==='f'){
-  pix(x-2,y-1,5,3);seg(x-2,y,x-7,y-3-step);seg(x+2,y,x+7,y-3+step);pix(x-1,y-3,3,2);pix(x+4,y-4,2,2)
+  if(era<3){pix(x-2,y-1,5,2);seg(x-2,y,x-8,y-4-step);seg(x+2,y,x+8,y-4+step);pix(x+4,y-4,2,2)}
+  else if(era<6){pix(x-3,y-1,7,3);seg(x-2,y,x-9,y-5-step);seg(x+2,y,x+9,y-5+step);pix(x-1,y-4,3,2)}
+  else{pix(x-4,y-1,8,3);seg(x-3,y,x-11,y-5-step);seg(x+3,y,x+11,y-5+step);pix(x-2,y-4,5,2);pix(x+4,y-3,3,2)}
  }else if(t==='r'){
-  pix(x-3,y-2,7,4);seg(x-3,y,x-6,y+2);seg(x+2,y,x+5,y+2);pix(x+3,y-2,3,2)
+  if(era<3){pix(x-3,y-2,6,4);seg(x-2,y,x-6,y+3);seg(x+2,y,x+6,y+3)}
+  else if(era<6){pix(x-4,y-2,8,4);pix(x+2,y-4,3,3);seg(x-3,y+1,x-6,y+4);seg(x+3,y+1,x+6,y+4)}
+  else{pix(x-4,y-3,9,5);pix(x+2,y-5,4,4);pix(x-6,y-1,3,2);pix(x+4,y-1,3,2)}
  }else if(t==='s'){
-  pix(x-4,y-4,8,8);pix(x-6,y-2,12,5);pix(x-3,y-6,6,2);pix(x-2,y-1,2,2);pix(x+2,y-1,2,2)
+  if(era<3){pix(x-4,y-4,8,8);pix(x-6,y-2,12,5);pix(x-3,y-6,6,2)}
+  else if(era<6){pix(x-5,y-5,10,10);pix(x-7,y-2,14,6);pix(x-3,y-8,6,3);pix(x-1,y-2,3,3)}
+  else{pix(x-6,y-5,12,10);pix(x-8,y-2,16,6);pix(x-4,y-8,8,3);pix(x-2,y-3,4,4);pix(x+3,y-3,3,4)}
  }else{
-  pix(x-2,y-3,5,5);pix(x-4,y-1,2,4);pix(x+3,y-1,2,4);pix(x-1,y+2,2,2);pix(x+2,y+2,2,2);pix(x-1,y-5,3,2)
+  if(era<3){pix(x-2,y-3,5,5);pix(x-4,y-1,2,4);pix(x+3,y-1,2,4);pix(x-1,y+2,2,2);pix(x+2,y+2,2,2)}
+  else if(era<6){pix(x-3,y-4,7,7);pix(x-5,y-2,11,5);pix(x-2,y-7,5,3);pix(x-4,y+3,3,3);pix(x+3,y+3,3,3)}
+  else{pix(x-4,y-4,9,8);pix(x-6,y-2,13,6);pix(x-2,y-8,6,4);pix(x-5,y+3,4,3);pix(x+4,y+3,4,3);pix(x-1,y-2,3,3)}
  }
  if(e.st>0){pix(x-2,y-8,5,2);pix(x-1,y-10,3,2)}
  if(e.sl>0){X.globalAlpha=.55;X.strokeRect(x-5,y-5,10,10);X.globalAlpha=1}
@@ -188,8 +204,8 @@ let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);toastT-=dt;if(toastT<=0)toast='';flash-=dt;
  for(const q of pa){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}pa=pa.filter(q=>q.t>0);for(const b of bm)b[4]-=dt;bm=bm.filter(b=>b[4]>0);
  draw();requestAnimationFrame(loop)}
-const UP=[['dmg','공격력',l=>10*1.3**l,'gold'],['rate','연사 속도',l=>15*1.32**l,'gold'],['shot','발사 수',l=>150*4.5**l,'gold',7],['slots','포대 증설',l=>60*3.5**(l-1),'gold',8],
- ...[0,1,2,3].map(k=>['l'+k,LN[k]+' 노선',l=>20*1.35**l,'gold']),['gen','발전기',l=>5*1.4**l,'ore'],['dome','방벽',l=>5*1.4**l,'ore']];
+const UP=[['dmg','공격력',l=>10*1.45**l,'gold',30],['rate','연사 속도',l=>35*1.55**l,'gold',20],['shot','발사 수',l=>220*5**l,'gold',4],['slots','포대 증설',l=>100*5**(l-1),'gold',8],
+ ...[0,1,2,3].map(k=>['l'+k,LN[k]+' 노선',l=>35*1.6**l,'gold',20]),['gen','발전기',l=>8*1.6**l,'ore',30],['dome','방벽',l=>8*1.6**l,'ore',30]];
 const isL=k=>k.length==2&&k[0]=='l',lv=k=>isL(k)?S.u.l[+k[1]]:S.u[k];
 const ub=UP.map(u=>{const b=document.createElement('button');
  b.onclick=()=>{const l=lv(u[0]),c=u[2](l);if(u[4]&&l>=u[4])return;if(S[u[3]]<c)return;S[u[3]]-=c;if(isL(u[0]))S.u.l[+u[0][1]]++;else S.u[u[0]]++;ref()};
