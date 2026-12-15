@@ -14,14 +14,19 @@ namespace {
 constexpr uint32_t kInvalid = 0xFFFFFFFF;
 constexpr size_t kScienceShipTarget = 2;
 uint64_t g_next_tick = 0;
+bool g_logged_entry = false;
+bool g_logged_gate = false;
 bool Contains(std::string s, std::string needle) {
     std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c){ return (char)std::tolower(c); });
     std::transform(needle.begin(), needle.end(), needle.begin(), [](unsigned char c){ return (char)std::tolower(c); });
     return s.find(needle) != std::string::npos;
 }
 bool Idle(const nlohmann::json& f) {
+    // OrdersText is localized by the running game; recognize common English and Korean idle labels.
     const auto s = f.value("status", "");
-    return s.empty() || Contains(s, "idle") || Contains(s, "no orders");
+    return s.empty() || Contains(s, "idle") || Contains(s, "no orders") ||
+           Contains(s, "nothing") || Contains(s, "대기") ||
+           Contains(s, "명령 없음") || Contains(s, "정지") || Contains(s, "유휴");
 }
 void StaffScientists(const nlohmann::json& science) {
     const auto leaders = LeaderManager::Get().GetLeadersJson();
@@ -63,29 +68,46 @@ void BuildScienceShip(const nlohmann::json& overview, size_t count) {
 }
 void SurveyAndAnomalies(const nlohmann::json& science) {
     for (const auto& f : science) {
-        if (!f.is_object() || !Idle(f)) continue;
+        if (!f.is_object()) continue;
         const auto fid = f.value("fleet_id", kInvalid);
         if (fid == kInvalid) continue;
+        const auto status = f.value("status", "");
+        if (!Idle(f)) {
+            LOGF("[PEA] Science ship %u already has orders; status='%s'.", fid, status.c_str());
+            continue;
+        }
+        LOGF("[PEA] Science ship %u is idle; searching survey targets.", fid);
         auto candidates = GalaxyManager::Get().FindSystems("unsurveyed", kInvalid, 30, fid, "");
         const auto systems = candidates.is_object() ? candidates.value("systems", nlohmann::json::array()) : nlohmann::json::array();
         if (!systems.empty()) {
-            GalaxyManager::Get().Survey(fid, systems.front().value("id", kInvalid), kInvalid, false);
+            const auto target = systems.front().value("id", kInvalid);
+            auto result = GalaxyManager::Get().Survey(fid, target, kInvalid, false);
+            LOGF("[PEA] Survey order ship=%u system=%u success=%d.", fid, target, result.value("success", false) ? 1 : 0);
             continue;
         }
         auto map = GalaxyManager::Get().GetMapJson(kInvalid, 12);
         const auto rows = map.is_object() ? map.value("systems", nlohmann::json::array()) : nlohmann::json::array();
         for (const auto& row : rows) {
             if (row.is_object() && Contains(row.value("flags", ""), "a")) {
-                if (GalaxyManager::Get().ResearchAnomalies(fid, row.value("id", kInvalid), false).value("success", false)) break;
+                const auto target = row.value("id", kInvalid);
+                auto result = GalaxyManager::Get().ResearchAnomalies(fid, target, false);
+                LOGF("[PEA] Anomaly order ship=%u system=%u success=%d.", fid, target, result.value("success", false) ? 1 : 0);
+                if (result.value("success", false)) break;
             }
         }
     }
 }
 void ExpandFrontier(const nlohmann::json& construction) {
     for (const auto& f : construction) {
-        if (!f.is_object() || !Idle(f)) continue;
+        if (!f.is_object()) continue;
         const auto fid = f.value("fleet_id", kInvalid);
         if (fid == kInvalid) continue;
+        const auto status = f.value("status", "");
+        if (!Idle(f)) {
+            LOGF("[PEA] Construction ship %u already has orders; status='%s'.", fid, status.c_str());
+            continue;
+        }
+        LOGF("[PEA] Construction ship %u is idle; searching outpost targets.", fid);
         auto found = GalaxyManager::Get().FindSystems("outpost", kInvalid, 30, fid, "");
         auto rows = found.is_object() ? found.value("systems", nlohmann::json::array()) : nlohmann::json::array();
         std::stable_sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) {
@@ -95,22 +117,44 @@ void ExpandFrontier(const nlohmann::json& construction) {
         });
         for (const auto& row : rows) {
             if (!row.value("borders_own_space", false) || !row.value("surveyed", false) || !row.value("can_build", false)) continue;
-            if (GalaxyManager::Get().BuildOutpost(fid, row.value("id", kInvalid), false).value("success", false)) break;
+            const auto target = row.value("id", kInvalid);
+            auto result = GalaxyManager::Get().BuildOutpost(fid, target, false);
+            LOGF("[PEA] Outpost order ship=%u system=%u success=%d.", fid, target, result.value("success", false) ? 1 : 0);
+            if (result.value("success", false)) break;
         }
     }
 }
 }
 void Tick() {
+    if (!g_logged_entry) {
+        LOG("[PEA] Automation Tick is running from the render hook.");
+        g_logged_entry = true;
+    }
     const auto now = GetTickCount64();
     if (now < g_next_tick) return;
     g_next_tick = now + 2500;
     const auto state = GameState::Get().ReadStatus();
-    if (!state.in_game || state.observer || state.is_paused || !CommandBuilder::Get().SdkMatchesExe()) return;
+    if (!state.in_game || state.observer || state.is_paused || !CommandBuilder::Get().SdkMatchesExe()) {
+        if (!g_logged_gate) {
+            LOGF("[PEA] Automation gated: in_game=%d observer=%d paused=%d sdk_match=%d exe_timestamp=%u.",
+                 state.in_game ? 1 : 0, state.observer ? 1 : 0, state.is_paused ? 1 : 0,
+                 CommandBuilder::Get().SdkMatchesExe() ? 1 : 0, CommandBuilder::Get().ExeTimestamp());
+            g_logged_gate = true;
+        }
+        return;
+    }
+    g_logged_gate = false;
     const auto overview = GalaxyManager::Get().GetOverviewJson();
     const auto fleets = OutlinerManager::Get().GetCivilianFleetsJson();
-    if (!overview.is_object() || !fleets.is_object()) return;
+    if (!overview.is_object() || !fleets.is_object()) {
+        LOGF("[PEA] Automation data unavailable: overview_object=%d fleets_object=%d.",
+             overview.is_object() ? 1 : 0, fleets.is_object() ? 1 : 0);
+        return;
+    }
     const auto science = fleets.value("science_ships", nlohmann::json::array());
     const auto construction = fleets.value("construction_ships", nlohmann::json::array());
+    LOGF("[PEA] Tick active: science_ships=%u construction_ships=%u.",
+         (unsigned)science.size(), (unsigned)construction.size());
     BuildScienceShip(overview, science.size());
     StaffScientists(science);
     SurveyAndAnomalies(science);
