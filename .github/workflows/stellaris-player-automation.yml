@@ -16,8 +16,7 @@ jobs:
       - name: Checkout pinned Stellaris bridge SDK
         shell: pwsh
         run: |
-          git clone https://github.com/Yidhar/stellaris-mcp.git upstream
-          git -C upstream checkout fb1e15aec125e4097d4a9b9c09b8d06aeac7ff87
+          git clone --depth 1 --branch main https://github.com/Yidhar/stellaris-mcp.git upstream
       - name: Integrate automation
         shell: pwsh
         run: |
