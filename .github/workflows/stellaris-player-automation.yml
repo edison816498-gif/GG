@@ -48,7 +48,7 @@ jobs:
           Copy-Item upstream/plugin/stl-plugin.json package/PlayerEmpireAutomation/
           Copy-Item stellaris/PlayerEmpireAutomation/README_KO.md package/PlayerEmpireAutomation/
           $manifest = Get-Content package/PlayerEmpireAutomation/stl-plugin.json -Raw | ConvertFrom-Json
-          if ($manifest.id -ne "player-empire-automation" -or $manifest.version -ne "0.1.9") { throw "Wrong plugin manifest in payload: id=$($manifest.id), version=$($manifest.version)" }
+          if ($manifest.id -ne "player-empire-automation" -or $manifest.version -ne "0.1.10") { throw "Wrong plugin manifest in payload: id=$($manifest.id), version=$($manifest.version)" }
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
