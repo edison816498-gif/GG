@@ -6,6 +6,7 @@
 #include "ship_designer.hpp"
 #include "command_builder.hpp"
 #include <algorithm>
+#include <cctype>
 #include <string>
 
 namespace bridge::automation {
@@ -34,7 +35,7 @@ void StaffScientists(const nlohmann::json& science) {
         bool assigned = false;
         for (const auto& l : hired) {
             if (!l.is_object() || !Contains(l.value("class", ""), "scientist")) continue;
-            if (l.value("assignment_type", 0) == 0 && !l.value("is_councilor", false)) {
+            if (l.value("assignment_type", "") == "unassigned" && !l.value("is_councilor", false)) {
                 auto result = LeaderManager::Get().AssignLeader(l.value("id", kInvalid), "ship", fid);
                 if (result.value("success", false)) { assigned = true; break; }
             }
