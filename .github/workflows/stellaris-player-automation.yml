@@ -47,6 +47,12 @@ jobs:
           Copy-Item $dll package/PlayerEmpireAutomation/
           Copy-Item upstream/plugin/stl-plugin.json package/PlayerEmpireAutomation/
           Copy-Item stellaris/PlayerEmpireAutomation/README_KO.md package/PlayerEmpireAutomation/
+          Copy-Item stellaris/PlayerEmpireAutomation/install.ps1 package/PlayerEmpireAutomation/
+          Copy-Item stellaris/PlayerEmpireAutomation/uninstall.ps1 package/PlayerEmpireAutomation/
+          $required = @("stellaris_bridge.dll","stl-plugin.json","README_KO.md","install.ps1","uninstall.ps1")
+          foreach ($file in $required) {
+            if (!(Test-Path (Join-Path "package/PlayerEmpireAutomation" $file))) { throw "Package file missing: $file" }
+          }
           Compress-Archive -Path package/PlayerEmpireAutomation/* -DestinationPath package/PlayerEmpireAutomation_4.6.2.zip -Force
       - uses: actions/upload-artifact@v4
         with:
