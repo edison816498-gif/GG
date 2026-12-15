@@ -9,6 +9,7 @@
 #include <cctype>
 #include <string>
 #include <set>
+#include <map>
 
 namespace bridge::automation {
 namespace {
@@ -82,6 +83,54 @@ void FillCouncilVacancies() {
             LOGF("[PEA] Council vacancy fill leader=%u seat=%u success=%d.",
                  leader_id, seat_id, result.value("success", false) ? 1 : 0);
             if (result.value("success", false)) occupied.insert(seat_id);
+        }
+    }
+}
+void FillGovernorVacancies() {
+    const auto leaders = LeaderManager::Get().GetLeadersJson();
+    if (!leaders.is_object()) return;
+    const auto hired = leaders.value("hired_leaders", nlohmann::json::array());
+    const auto pool = leaders.value("pool_candidates", nlohmann::json::array());
+
+    // Build one eligible leader per currently assignable colony. The bridge asks
+    // the game's CAssignLeaderCommand::IsValid, so occupied or illegal slots are excluded.
+    std::map<uint32_t, uint32_t> vacancy_to_leader;
+    bool has_official = false;
+    for (const auto& leader : hired) {
+        if (!leader.is_object()) continue;
+        const auto cls = leader.value("class", "");
+        if (!Contains(cls, "official") && !Contains(cls, "governor")) continue;
+        has_official = true;
+        const auto id = leader.value("id", kInvalid);
+        if (id == kInvalid) continue;
+        const auto assignments = LeaderManager::Get().GetAssignmentsJson(id);
+        if (!assignments.is_object()) continue;
+        for (const auto& slot : assignments.value("slots", nlohmann::json::array())) {
+            if (!slot.is_object() || slot.value("slot", "") != "governor") continue;
+            const auto planet = slot.value("target_id", kInvalid);
+            if (planet == kInvalid || vacancy_to_leader.count(planet)) continue;
+            vacancy_to_leader.emplace(planet, id);
+        }
+    }
+    for (const auto& vacancy : vacancy_to_leader) {
+        auto result = LeaderManager::Get().AssignLeader(vacancy.second, "governor", vacancy.first);
+        LOGF("[PEA] Governor vacancy fill leader=%u planet=%u success=%d.",
+             vacancy.second, vacancy.first, result.value("success", false) ? 1 : 0);
+    }
+
+    // If there is no hired official at all, recruit one from the normal candidate pool.
+    // The game's hire command enforces resource cost and leader capacity.
+    if (!has_official) {
+        for (const auto& candidate : pool) {
+            if (!candidate.is_object()) continue;
+            const auto cls = candidate.value("class", "");
+            if (!Contains(cls, "official") && !Contains(cls, "governor")) continue;
+            const auto id = candidate.value("id", kInvalid);
+            if (id == kInvalid) continue;
+            auto result = LeaderManager::Get().HireLeader(id);
+            LOGF("[PEA] Official replacement hire candidate=%u success=%d.",
+                 id, result.value("success", false) ? 1 : 0);
+            break;
         }
     }
 }
@@ -190,6 +239,7 @@ void Tick() {
     BuildScienceShip(overview, science.size());
     StaffScientists(science);
     FillCouncilVacancies();
+    FillGovernorVacancies();
     SurveyAndAnomalies(science);
     ExpandFrontier(construction);
 }
