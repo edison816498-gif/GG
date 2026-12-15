@@ -1,4 +1,4 @@
-# Player Empire Automation — Stellaris 4.6.2
+# Player Empire Automation — Stellaris 4.6.2 — plugin 0.1.10
 
 ## 설치 및 업데이트
 1. ZIP을 다운로드한 뒤 압축을 풉니다.
