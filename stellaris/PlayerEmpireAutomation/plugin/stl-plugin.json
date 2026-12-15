@@ -2,7 +2,7 @@
   "schema": 2,
   "id": "player-empire-automation",
   "name": "Player Empire Automation",
-  "version": "0.1.0",
+  "version": "0.1.9",
   "description": "Expansion-first automation for the local player empire only.",
   "dll": "stellaris_bridge.dll",
   "game": { "exe_timestamps": ["0x6B12A621"] },
