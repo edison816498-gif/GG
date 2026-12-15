@@ -42,7 +42,7 @@ internal static class Program
                 catch (JsonException) { }
             }
 
-            var target = Path.Combine(plugins, "PlayerEmpireAutomation");
+            var target = Path.Combine(plugins, PluginId);
             if (Directory.Exists(target))
                 throw new InvalidOperationException("설치 대상 폴더가 이미 존재하지만 모드 소유권을 확인하지 못했습니다. 다른 파일을 보호하기 위해 설치를 중단했습니다.");
 
