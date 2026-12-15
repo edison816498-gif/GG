@@ -35,8 +35,9 @@ void StaffScientists(const nlohmann::json& science) {
     if (!leaders.is_object()) return;
     const auto hired = leaders.value("hired_leaders", nlohmann::json::array());
     const auto pool = leaders.value("pool_candidates", nlohmann::json::array());
+    bool hire_requested = false;
     for (const auto& f : science) {
-        if (!f.is_object() || !Idle(f) || f.contains("leader_name")) continue;
+        if (!f.is_object() || f.contains("leader_name")) continue;
         const auto fid = f.value("fleet_id", kInvalid);
         if (fid == kInvalid) continue;
         bool assigned = false;
@@ -44,13 +45,20 @@ void StaffScientists(const nlohmann::json& science) {
             if (!l.is_object() || !Contains(l.value("class", ""), "scientist")) continue;
             if (l.value("assignment_type", "") == "unassigned" && !l.value("is_councilor", false)) {
                 auto result = LeaderManager::Get().AssignLeader(l.value("id", kInvalid), "ship", fid);
+                LOGF("[PEA] Scientist replacement assign leader=%u ship=%u success=%d.",
+                     l.value("id", kInvalid), fid, result.value("success", false) ? 1 : 0);
                 if (result.value("success", false)) { assigned = true; break; }
             }
         }
-        if (assigned) continue;
-        for (const auto& c : pool) {
-            if (!c.is_object() || !Contains(c.value("class", ""), "scientist")) continue;
-            LeaderManager::Get().HireLeader(c.value("id", kInvalid));
+        if (assigned || hire_requested) continue;
+        for (const auto& candidate : pool) {
+            if (!candidate.is_object() || !Contains(candidate.value("class", ""), "scientist")) continue;
+            const auto id = candidate.value("id", kInvalid);
+            if (id == kInvalid) continue;
+            auto result = LeaderManager::Get().HireLeader(id);
+            LOGF("[PEA] Scientist replacement hire candidate=%u success=%d.",
+                 id, result.value("success", false) ? 1 : 0);
+            hire_requested = result.value("success", false);
             break;
         }
     }
