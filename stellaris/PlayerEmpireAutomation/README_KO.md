@@ -6,9 +6,9 @@
 3. 압축을 푼 폴더에서 `install.ps1`을 실행합니다. PowerShell 실행 정책으로 차단되면 해당 파일을 우클릭해 PowerShell로 실행하거나, PowerShell에서 해당 폴더로 이동해 `powershell -ExecutionPolicy Bypass -File .\\install.ps1`을 실행합니다.
 4. 설치 후 런처의 플러그인/플레이셋 화면에서 **Player Empire Automation**을 활성화하고 게임을 시작합니다.
 
-설치기는 Documents\\Paradox Interactive\\Stellaris\\plugins 아래에서 manifest의 ID가 정확히 `player-empire-automation`인 기존 플러그인만 찾아 백업 폴더로 이동한 뒤 새 파일을 설치합니다. 백업은 Documents\\Paradox Interactive\\Stellaris\\plugin-backups에 보관합니다. 동일 이름의 폴더라도 manifest ID가 다르거나 확인되지 않으면 덮어쓰지 않고 중단합니다. 다른 플러그인, 세이브, 게임 파일은 삭제하지 않습니다.
+설치기는 Documents\\Paradox Interactive\\Stellaris\\plugins 아래에서 manifest의 ID가 정확히 `player-empire-automation`인 기존 플러그인만 찾아 완전히 삭제한 뒤 새 파일을 설치합니다. 동일 이름의 폴더라도 manifest ID가 다르거나 확인되지 않으면 덮어쓰지 않고 중단합니다. 다른 플러그인, 세이브, 게임 파일은 삭제하지 않습니다.
 
-제거하려면 압축을 푼 폴더의 `uninstall.ps1`을 실행하세요. 동일한 manifest ID의 플러그인 폴더만 백업 위치로 이동합니다.
+제거하려면 압축을 푼 폴더의 `uninstall.ps1`을 실행하세요. 동일한 manifest ID의 플러그인 폴더만 완전히 삭제합니다.
 
 ## 자동화
 - 과학선 2척을 목표로 게임 내 조선소에서 정상 비용으로 건조
