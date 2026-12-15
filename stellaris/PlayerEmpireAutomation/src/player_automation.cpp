@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <string>
+#include <set>
 
 namespace bridge::automation {
 namespace {
@@ -50,6 +51,37 @@ void StaffScientists(const nlohmann::json& science) {
             if (!c.is_object() || !Contains(c.value("class", ""), "scientist")) continue;
             LeaderManager::Get().HireLeader(c.value("id", kInvalid));
             break;
+        }
+    }
+}
+void FillCouncilVacancies() {
+    const auto leaders = LeaderManager::Get().GetLeadersJson();
+    if (!leaders.is_object()) return;
+    const auto hired = leaders.value("hired_leaders", nlohmann::json::array());
+    std::set<uint32_t> occupied;
+    for (const auto& l : hired) {
+        if (!l.is_object()) continue;
+        const auto seat = l.value("council_position_id", kInvalid);
+        if (seat != kInvalid) occupied.insert(seat);
+    }
+    // Ask the game's own CAssignLeaderCommand::IsValid which council seats
+    // each leader can legally occupy. A seat is filled only when no leader
+    // currently references its council_position_id.
+    for (const auto& l : hired) {
+        if (!l.is_object()) continue;
+        const auto leader_id = l.value("id", kInvalid);
+        if (leader_id == kInvalid) continue;
+        const auto assignments = LeaderManager::Get().GetAssignmentsJson(leader_id);
+        if (!assignments.is_object()) continue;
+        const auto seats = assignments.value("council", nlohmann::json::array());
+        for (const auto& seat : seats) {
+            if (!seat.is_object() || !seat.value("can_assign", false)) continue;
+            const auto seat_id = seat.value("target_id", kInvalid);
+            if (seat_id == kInvalid || occupied.count(seat_id)) continue;
+            auto result = LeaderManager::Get().AssignLeader(leader_id, "council", seat_id);
+            LOGF("[PEA] Council vacancy fill leader=%u seat=%u success=%d.",
+                 leader_id, seat_id, result.value("success", false) ? 1 : 0);
+            if (result.value("success", false)) occupied.insert(seat_id);
         }
     }
 }
@@ -157,6 +189,7 @@ void Tick() {
          (unsigned)science.size(), (unsigned)construction.size());
     BuildScienceShip(overview, science.size());
     StaffScientists(science);
+    FillCouncilVacancies();
     SurveyAndAnomalies(science);
     ExpandFrontier(construction);
 }
