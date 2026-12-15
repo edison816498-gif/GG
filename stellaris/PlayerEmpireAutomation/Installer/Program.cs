@@ -24,8 +24,21 @@ internal static class Program
             if (!manifestDoc.RootElement.TryGetProperty("id", out var id) || id.GetString() != PluginId)
                 throw new InvalidOperationException("설치 패키지의 플러그인 ID가 일치하지 않습니다.");
 
+            // This exact folder is reserved for this plugin ID. Remove it even if
+            // its old manifest is missing, malformed, or has a stale version.
+            var target = Path.Combine(plugins, PluginId);
+            if (Directory.Exists(target))
+                Directory.Delete(target, recursive: true);
+
+            // Remove duplicate installs of this same plugin elsewhere under the
+            // plugin root, but never touch folders with another or unknown plugin ID.
             var oldDirs = Directory.EnumerateFiles(plugins, "stl-plugin.json", SearchOption.AllDirectories)
-                .Select(Path.GetDirectoryName).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
+                .Select(Path.GetDirectoryName)
+                .Where(p => !string.IsNullOrWhiteSpace(p) &&
+                            !string.Equals(Path.GetFullPath(p!), Path.GetFullPath(target),
+                                StringComparison.OrdinalIgnoreCase))
+                .Distinct()
+                .ToList();
 
             foreach (var dir in oldDirs)
             {
@@ -37,10 +50,6 @@ internal static class Program
                 }
                 catch (JsonException) { }
             }
-
-            var target = Path.Combine(plugins, PluginId);
-            if (Directory.Exists(target))
-                throw new InvalidOperationException("설치 대상 폴더가 이미 존재하지만 모드 소유권을 확인하지 못했습니다. 다른 파일을 보호하기 위해 설치를 중단했습니다.");
 
             Directory.CreateDirectory(target);
             File.WriteAllBytes(Path.Combine(target, "stl-plugin.json"), manifestBytes);
