@@ -274,7 +274,7 @@ class Simulation:
             d=self.nearest_deposit(m.x,m.y,65,kind="water" if is_water else None,exclude=None if is_water else "water")
             if d and d.amount>0:
                 m.progress+=(.8 if is_water else 1.2)*dt
-                while m.progress>=1 and d.amount>0 and m.stored<20:
+                while m.progress>=1 and d.amount>0 and (m.output_fluids.get("water",0)<100 if is_water else m.stored<20):
                     m.progress-=1;d.amount=max(0,d.amount-1)
                     if is_water:
                         m.output_fluids["water"]=m.output_fluids.get("water",0)+1
@@ -314,33 +314,33 @@ class Simulation:
             fluid_before=dict(b.output_fluids)
             if b.kind=="smelter":
                 for ore,plate in (("iron_ore","iron_plate"),("copper_ore","copper_plate")):
-                    n=min(b.input_items.get(ore,0),1.6*dt)
+                    n=min(b.input_items.get(ore,0),1.6*dt,max(0.0,60-b.output_items.get(plate,0)))
                     if n>0:
                         b.input_items[ore]-=n
                         b.output_items[plate]=b.output_items.get(plate,0)+n
             elif b.kind=="refinery":
-                n=min(b.input_fluids.get("crude_oil",0),dt)
+                n=min(b.input_fluids.get("crude_oil",0),dt,min((100-b.output_fluids.get(k,0))/r for k,r in (("heavy_fuel",.4),("diesel",.4),("gasoline",.2),("petroleum_gas",.2))))
                 if n>0:
                     b.input_fluids["crude_oil"]-=n
                     for k,r in (("heavy_fuel",.4),("diesel",.4),("gasoline",.2),("petroleum_gas",.2)):
                         b.output_fluids[k]=b.output_fluids.get(k,0)+n*r
             elif b.kind=="chemical_plant":
-                amount=min(dt/3,b.input_items.get("saltpeter",0)/2,b.input_fluids.get("water",0))
+                amount=min(dt/3,b.input_items.get("saltpeter",0)/2,b.input_fluids.get("water",0),max(0.0,100-b.output_fluids.get("nitric_acid",0)))
                 if amount>0:
                     b.input_items["saltpeter"]-=2*amount;b.input_fluids["water"]-=amount
                     b.output_fluids["nitric_acid"]=b.output_fluids.get("nitric_acid",0)+amount
                 for raw,product in (("coal_ore","charcoal"),("sulfur_ore","sulfur")):
-                    amount=min(dt,b.input_items.get(raw,0))
+                    amount=min(dt,b.input_items.get(raw,0),max(0.0,(60-b.output_items.get(product,0))/.8))
                     if amount>0:
                         b.input_items[raw]-=amount
                         b.output_items[product]=b.output_items.get(product,0)+amount*.8
-                amount=min(dt/3,b.input_fluids.get("nitric_acid",0),b.input_items.get("charcoal",0),b.input_items.get("sulfur",0))
+                amount=min(dt/3,b.input_fluids.get("nitric_acid",0),b.input_items.get("charcoal",0),b.input_items.get("sulfur",0),max(0.0,(60-b.output_items.get("gunpowder",0))/2))
                 if amount>0:
                     b.input_fluids["nitric_acid"]-=amount
                     b.input_items["charcoal"]-=amount;b.input_items["sulfur"]-=amount
                     b.output_items["gunpowder"]=b.output_items.get("gunpowder",0)+2*amount
             elif b.kind=="research_lab":
-                n=min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0),dt/4)
+                n=min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0),dt/4,max(0.0,60-b.output_items.get("research_data",0)))
                 if n>0:
                     b.input_items["iron_plate"]-=n
                     b.input_items["copper_plate"]-=n
@@ -352,7 +352,7 @@ class Simulation:
                 if "mortar_shell" in self.unlocked:
                     recipes.append(("mortar_shell",{"iron_plate":3,"gunpowder":3},2,4))
                 for product,inputs,yield_count,cycle in recipes:
-                    amount=dt/cycle
+                    amount=min(dt/cycle,max(0.0,(60-b.output_items.get(product,0))/yield_count))
                     for item,qty in inputs.items():
                         amount=min(amount,b.input_items.get(item,0)/qty)
                     if amount<=0:continue
