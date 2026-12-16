@@ -14,7 +14,7 @@ class Simulation:
         self.items=[];self.enemies=[];self.bullets=[]
         self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell","water")}
         self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.pollution_cloud_decay=0.008;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
-        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator","pipe","fluid_tank","fluid_pump","water_pump","storage_chest"}
+        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator","pipe","fluid_tank","fluid_pump","water_pump","storage_chest","inserter"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
     def _spend_stock(self,item,amount):
@@ -55,6 +55,18 @@ class Simulation:
             if self.iron_plate<cost:
                 return x,y,False,f"철판 부족: {cost}개 필요"
             return x,y,True,f"설치 가능 · 철판 {cost}개"
+        if kind=="inserter":
+            x=40+round((x-40)/BELT_LENGTH)*BELT_LENGTH
+            y=40+round((y-40)/BELT_LENGTH)*BELT_LENGTH
+            dx,dy=((1,0),(0,1),(-1,0),(0,-1))[direction%4]
+            belt_x,belt_y=x-dx*BELT_LENGTH,y-dy*BELT_LENGTH
+            target_x,target_y=x+dx*BELT_LENGTH,y+dy*BELT_LENGTH
+            if not any(math.hypot(c.x-belt_x,c.y-belt_y)<=16 for c in self.conveyors):
+                return x,y,False,"투입기 뒤쪽에 컨베이어가 필요합니다."
+            if not any(math.hypot(b.x-target_x,b.y-target_y)<=b.radius+12 for b in self.buildings if b.kind not in ("inserter","pipe","power_pole")):
+                return x,y,False,"투입기 앞쪽에 생산시설이 필요합니다."
+            if self.iron_plate<12:return x,y,False,"철판 부족: 12개 필요"
+            return x,y,True,"설치 가능 · 철판 12개"
         if kind not in self.unlocked:
             return x,y,False,"연구 잠금 상태입니다."
         if any(math.hypot(b.x-x,b.y-y)<b.radius+30 for b in self.buildings):
@@ -63,7 +75,7 @@ class Simulation:
             return x,y,False,"광물 매장지 위에 배치해야 합니다."
         if kind=="water_pump" and self.nearest_deposit(x,y,65,kind="water") is None:
             return x,y,False,"지하수 매장지 위에 배치해야 합니다."
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20,"inserter":12}
         if kind not in costs:
             return x,y,False,"알 수 없는 건물입니다."
         if self.iron_plate<costs[kind]:
@@ -105,9 +117,9 @@ class Simulation:
             self.buildings.append(Building("pipe",x,y))
             self.message="파이프 설치 완료"
             return True
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20,"inserter":12}
         self._spend_stock("iron_plate",costs[kind])
-        self.buildings.append(Building(kind,x,y))
+        self.buildings.append(Building(kind,x,y,direction=direction%4))
         self.message=kind+" 설치 완료"
         return True
     def preview_demolish(self,x,y):
@@ -146,7 +158,7 @@ class Simulation:
             self.message=f"{label} 철거 완료 · 철판 {refund}개 반환"
         else:
             self.buildings.remove(target)
-            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
+            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20,"inserter":12}
             refund=costs.get(target.kind,0)*0.5
             self.message=f"{target.kind} 철거 완료 · 철판 {refund:g}개 반환"
         if refund:
@@ -192,6 +204,11 @@ class Simulation:
             "storage_chest":{"iron_ore","copper_ore","saltpeter","crude_oil","coal_ore","sulfur_ore","iron_plate","copper_plate","charcoal","sulfur","gunpowder","cannon_round","heavy_mg_round","mortar_shell","research_data"},
         }
         return next((v for v in self.buildings if kind in accepts.get(v.kind,set()) and v.input_items.get(kind,0)<60 and math.hypot(v.x-ex,v.y-ey)<=48),None)
+
+    def _inserter_at_end(self,i):
+        belt=self.conveyors[i];dx,dy=belt.vector
+        ex,ey=belt.x+dx*BELT_LENGTH,belt.y+dy*BELT_LENGTH
+        return next((b for b in self.buildings if b.kind=="inserter" and b.direction%4==belt.direction%4 and math.hypot(b.x-ex,b.y-ey)<=16),None)
 
     def _belt_source(self,i):
         """Return a producer touching the belt's entry end and its transportable outputs."""
@@ -343,7 +360,10 @@ class Simulation:
             if item.progress<BELT_LENGTH:continue
             nxt=self._belt_next(item.conveyor_index)
             if nxt is not None:item.conveyor_index=nxt;item.progress=0;continue
+            inserter=self._inserter_at_end(item.conveyor_index)
             receiver=self._belt_receiver(item.conveyor_index,item.kind)
+            if inserter is not None and not inserter.powered:
+                receiver=None
             if receiver:
                 if receiver.kind=="refinery" and item.kind=="crude_oil":
                     receiver.input_fluids["crude_oil"]=receiver.input_fluids.get("crude_oil",0)+1
