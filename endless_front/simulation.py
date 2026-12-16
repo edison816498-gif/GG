@@ -90,9 +90,9 @@ class Simulation:
                 for k,r in (("heavy_fuel",.4),("diesel",.4),("gasoline",.2),("petroleum_gas",.2)):self.inventory[k]+=n*r
             elif b.kind=="chemical_plant":
                 n=min(b.input_items.get("saltpeter",0)/2,dt/3)
-                b.input_items["saltpeter"]-=2*n;self.inventory["nitric_acid"]+=n
-                n=min(b.input_items.get("coal_ore",0),dt);b.input_items["coal_ore"]-=n;self.inventory["charcoal"]+=n*.8
-                n=min(b.input_items.get("sulfur_ore",0),dt);b.input_items["sulfur_ore"]-=n;self.inventory["sulfur"]+=n*.8
+                b.input_items["saltpeter"]=b.input_items.get("saltpeter",0)-2*n;self.inventory["nitric_acid"]+=n
+                n=min(b.input_items.get("coal_ore",0),dt);b.input_items["coal_ore"]=b.input_items.get("coal_ore",0)-n;self.inventory["charcoal"]+=n*.8
+                n=min(b.input_items.get("sulfur_ore",0),dt);b.input_items["sulfur_ore"]=b.input_items.get("sulfur_ore",0)-n;self.inventory["sulfur"]+=n*.8
                 n=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"],dt/3)
                 self.inventory["nitric_acid"]-=n;self.inventory["charcoal"]-=n;self.inventory["sulfur"]-=n;self.inventory["gunpowder"]+=2*n
             elif b.kind=="research_lab":

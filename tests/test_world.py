@@ -152,7 +152,7 @@ def test_raid_targets_polluting_industry_instead_of_base():
 
 def test_enemy_attacks_polluting_building_then_returns_to_base():
     s=Simulation(World(41));factory=Building("chemical_plant",900,900);factory.pollution_mass=35;factory.hp=12
-    s.buildings.append(factory)
+    s.buildings=[factory]
     e=Enemy(factory.x,factory.y,target_building=factory);s.enemies.append(e)
     s.update(.01)
     assert factory not in s.buildings
