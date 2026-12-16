@@ -243,6 +243,7 @@ class Simulation:
                 fluids.update(b.output_fluids)
                 if b.kind in ("pipe","fluid_tank"):fluids.update(b.input_fluids)
             for fluid in fluids:
+                flow=(24.0 if any(b.kind=="fluid_pump" for b in component) else 8.0)*dt
                 sources=[]
                 for b in component:
                     if b.output_fluids.get(fluid,0)>0:
@@ -393,7 +394,9 @@ class Simulation:
 
     def _building_pollution_rate(self,b):
         if not b.powered:return 0.0
-        rates={"miner":0.08,"smelter":0.16,"refinery":0.20,"chemical_plant":0.24,"ammo_factory":0.18,"research_lab":0.04,"burner_generator":0.12}
+        rates={"miner":0.08,"water_pump":0.01,"smelter":0.16,"refinery":0.20,"chemical_plant":0.24,"ammo_factory":0.18,"research_lab":0.04,"burner_generator":0.12}
+        if b.kind=="water_pump":
+            return rates["water_pump"] if b.output_fluids.get("water",0)>0 else 0.0
         if b.kind=="burner_generator":
             return rates["burner_generator"] if b.input_items.get("coal_ore",0)>0 else 0.0
         if b.kind=="miner":
@@ -402,10 +405,10 @@ class Simulation:
         if b.kind=="smelter":
             return rates["smelter"] if any(b.input_items.get(k,0)>0 for k in ("iron_ore","copper_ore")) else 0.0
         if b.kind=="refinery":
-            return rates["refinery"] if b.input_items.get("crude_oil",0)>0 else 0.0
+            return rates["refinery"] if b.input_fluids.get("crude_oil",0)>0 else 0.0
         if b.kind=="chemical_plant":
             raw=any(b.input_items.get(k,0)>0 for k in ("saltpeter","coal_ore","sulfur_ore"))
-            intermediates=min(b.input_items.get("nitric_acid",0),b.input_items.get("charcoal",0),b.input_items.get("sulfur",0))>0
+            intermediates=min(b.input_fluids.get("nitric_acid",0),b.input_items.get("charcoal",0),b.input_items.get("sulfur",0))>0
             return rates["chemical_plant"] if raw or intermediates else 0.0
         if b.kind=="ammo_factory":
             cannon=min(b.input_items.get("gunpowder",0),b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0))>0
