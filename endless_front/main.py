@@ -21,7 +21,7 @@ PANEL_W = 260
 def run():
     pygame.init()
     screen=pygame.display.set_mode((SCREEN_W,SCREEN_H),pygame.RESIZABLE)
-    pygame.display.set_caption("ENDLESS FRONT — Prototype 0.5.0")
+    pygame.display.set_caption("ENDLESS FRONT — Factory Systems 0.6.0")
     clock=pygame.time.Clock();world=World();sim=Simulation(world);renderer=Renderer(screen)
     camera=[WORLD_W/2-SCREEN_W/2,WORLD_H/2-SCREEN_H/2]
     zoom=1.0;selected=None;direction=0;research_panel=False;running=True
