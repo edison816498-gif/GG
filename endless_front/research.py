@@ -39,7 +39,7 @@ class Research:
 
 RESEARCH = {
     "ballistics": Research("ballistics", "탄도학", {"research_data": 20, "iron_plate": 15}, (), ("cannon_turret", "cannon_round", "ammo_factory", "chemical_plant"), "기본 기관포와 기관포탄 생산을 해금합니다."),
-    "heavy_weapons": Research("heavy_weapons", "중화기 설계", {"research_data": 45, "iron_plate": 35, "copper_plate": 20}, ("ballistics",), ("heavy_machine_gun",), "중기관총과 고속 탄약 생산을 해금합니다."),
+    "heavy_weapons": Research("heavy_weapons", "중화기 설계", {"research_data": 45, "iron_plate": 35, "copper_plate": 20}, ("ballistics",), ("heavy_machine_gun", "heavy_mg_round"), "중기관총과 고속 탄약 생산을 해금합니다."),
     "indirect_fire": Research("indirect_fire", "곡사 탄도 계산", {"research_data": 65, "iron_plate": 50, "gunpowder": 20}, ("ballistics",), ("mortar", "mortar_shell"), "박격포와 곡사 포격을 해금합니다."),
     "chemical_warfare": Research("chemical_warfare", "화학 추진제", {"research_data": 80, "copper_plate": 35, "gunpowder": 30}, ("ballistics",), ("flamethrower",), "화학 공장과 화염방사기를 해금합니다."),
     "oil_processing": Research("oil_processing", "석유 정제 기술", {"research_data": 35, "iron_plate": 25}, ("ballistics",), ("oil_well", "refinery", "oil_refining"), "유정과 정유소, 연료 분별 생산을 해금합니다."),

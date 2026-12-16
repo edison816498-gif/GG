@@ -50,3 +50,20 @@ def test_ballistics_unlocks_chemical_chain_without_circular_dependency():
     assert s.research("ballistics")
     assert "chemical_plant" in s.unlocked
     assert "chemical_plant" not in RESEARCH["chemical_warfare"].unlocks
+
+def test_heavy_machine_gun_consumes_ammo_at_high_rate():
+    s=Simulation(World(41));t=Building("heavy_machine_gun",100,100);s.buildings.append(t)
+    s.enemies.append(Enemy(200,100));s.inventory["heavy_mg_round"]=2
+    s.update(.01)
+    assert s.inventory["heavy_mg_round"]==1
+    assert s.bullets and s.bullets[0].damage==9
+
+def test_mortar_uses_shell_and_has_splash_damage():
+    s=Simulation(World(41));t=Building("mortar",100,100);s.buildings.append(t)
+    target=Enemy(200,100);near=Enemy(220,110);s.enemies.extend([target,near])
+    s.inventory["mortar_shell"]=1;s.update(.01)
+    assert s.inventory["mortar_shell"]==0
+    shot=s.bullets[0]
+    assert shot.splash>0 and shot.damage==120
+    shot.x,shot.y=target.x,target.y;s.update(.001)
+    assert near.hp<65

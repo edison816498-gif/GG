@@ -14,7 +14,7 @@ class Building:
     ammo:float=0.0
     @property
     def radius(self):
-        return {"miner":27,"smelter":31,"turret":29,"refinery":36,"chemical_plant":34,"ammo_factory":34,"cannon_turret":34}.get(self.kind,24)
+        return {"miner":27,"smelter":31,"turret":29,"refinery":36,"chemical_plant":34,"ammo_factory":34,"cannon_turret":34,"heavy_machine_gun":30,"mortar":35}.get(self.kind,24)
 @dataclass
 class Conveyor:
     x:float
@@ -41,3 +41,4 @@ class Bullet:
     target:Enemy
     speed:float=430.0
     damage:float=22.0
+    splash:float=0.0

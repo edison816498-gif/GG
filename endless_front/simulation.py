@@ -12,7 +12,7 @@ class Simulation:
         self.buildings=[Building("miner",520,520),Building("smelter",664,520),Building("turret",BASE_POS[0]+95,BASE_POS[1])]
         self.conveyors=[Conveyor(568,520,0),Conveyor(616,520,0)]
         self.items=[];self.enemies=[];self.bullets=[]
-        self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data")}
+        self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell")}
         self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.spawn_timer=8.0;self.kills=0
         self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
@@ -33,7 +33,7 @@ class Simulation:
         if kind not in self.unlocked:self.message="해당 건물은 연구로 잠금 해제해야 합니다.";return False
         if any(math.hypot(b.x-x,b.y-y)<b.radius+30 for b in self.buildings):self.message="다른 건물과 너무 가깝습니다.";return False
         if kind=="miner" and self.nearest_deposit(x,y,65) is None:self.message="자원 매장지 위에 채굴기를 배치해야 합니다.";return False
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
         if kind not in costs:return False
         if self.iron_plate<costs[kind]:self.message=f"철판이 부족합니다. 필요량: {costs[kind]}";return False
         self.iron_plate-=costs[kind];self.inventory["iron_plate"]=self.iron_plate;self.buildings.append(Building(kind,x,y));self.message=kind+" 설치 완료";return True
@@ -103,6 +103,10 @@ class Simulation:
             elif b.kind=="ammo_factory":
                 n=min(self.inventory["copper_plate"],self.inventory["iron_plate"],self.inventory["gunpowder"],dt/2)
                 self.inventory["copper_plate"]-=n;self.inventory["iron_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["cannon_round"]+=4*n
+                n=min(self.inventory["copper_plate"],self.inventory["gunpowder"],dt/2)
+                self.inventory["copper_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["heavy_mg_round"]+=8*n
+                n=min(self.inventory["iron_plate"]/3,self.inventory["gunpowder"]/3,dt/4)
+                self.inventory["iron_plate"]-=3*n;self.inventory["gunpowder"]-=3*n;self.inventory["mortar_shell"]+=2*n
         self.iron_plate=self.inventory["iron_plate"]
 
     def bottleneck_report(self):
@@ -124,6 +128,10 @@ class Simulation:
                 alerts.append("탄약공장 원료 부족")
             elif b.kind=="cannon_turret" and self.inventory["cannon_round"]<1:
                 alerts.append("기관포탄 부족")
+            elif b.kind=="heavy_machine_gun" and self.inventory["heavy_mg_round"]<1:
+                alerts.append("중기관총 탄약 부족")
+            elif b.kind=="mortar" and self.inventory["mortar_shell"]<1:
+                alerts.append("박격포탄 부족")
         return list(dict.fromkeys(alerts))[:3]
 
     def update(self,dt):
@@ -131,22 +139,33 @@ class Simulation:
         if self.spawn_timer<=0:
             a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS;self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620));self.spawn_timer=max(3,11-self.elapsed/150)
         for b in self.buildings:
-            if b.kind not in ("turret","cannon_turret"):continue
+            if b.kind not in ("turret","cannon_turret","heavy_machine_gun","mortar"):continue
             b.cooldown-=dt
             if b.cooldown<=0 and self.enemies:
-                e=min(self.enemies,key=lambda q:math.hypot(q.x-b.x,q.y-b.y));dist=math.hypot(e.x-b.x,e.y-b.y);reach=520 if b.kind=="cannon_turret" else 390
+                e=min(self.enemies,key=lambda q:math.hypot(q.x-b.x,q.y-b.y));dist=math.hypot(e.x-b.x,e.y-b.y);reach=620 if b.kind=="mortar" else (520 if b.kind=="cannon_turret" else 390)
                 if dist<reach:
                     if b.kind=="cannon_turret":
                         if self.inventory["cannon_round"]<1:continue
                         self.inventory["cannon_round"]-=1;self.bullets.append(Bullet(b.x,b.y,e,360,90));b.cooldown=1.35
+                    elif b.kind=="heavy_machine_gun":
+                        if self.inventory["heavy_mg_round"]<1:continue
+                        self.inventory["heavy_mg_round"]-=1;self.bullets.append(Bullet(b.x,b.y,e,560,9));b.cooldown=.16
+                    elif b.kind=="mortar":
+                        if self.inventory["mortar_shell"]<1:continue
+                        self.inventory["mortar_shell"]-=1;self.bullets.append(Bullet(b.x,b.y,e,230,120,92));b.cooldown=2.8
                     else:self.bullets.append(Bullet(b.x,b.y,e));b.cooldown=.55
         for p in self.bullets[:]:
             e=p.target
             if e not in self.enemies:self.bullets.remove(p);continue
             dx,dy=e.x-p.x,e.y-p.y;dist=math.hypot(dx,dy);step=p.speed*dt
             if dist<=step+8:
-                e.hp-=p.damage;self.bullets.remove(p)
-                if e.hp<=0 and e in self.enemies:self.enemies.remove(e);self.kills+=1;self.inventory["research_data"]+=2
+                e.hp-=p.damage
+                if p.splash:
+                    for other in self.enemies:
+                        if other is not e and math.hypot(other.x-e.x,other.y-e.y)<=p.splash:other.hp-=p.damage*.65
+                self.bullets.remove(p)
+                for target in self.enemies[:]:
+                    if target.hp<=0:self.enemies.remove(target);self.kills+=1;self.inventory["research_data"]+=2
             elif dist:p.x+=dx/dist*step;p.y+=dy/dist*step
         bx,by=BASE_POS
         for e in self.enemies[:]:

@@ -27,15 +27,15 @@ class Renderer:
             b=sim.conveyors[item.conveyor_index];dx,dy=b.vector;d=min(item.progress,BELT_LENGTH);x=(b.x+dx*d-ox)*zoom;y=(b.y+dy*d-oy)*zoom
             pygame.draw.circle(s,ic.get(item.kind,(191,151,89)),(int(x),int(y)),max(3,int(5*zoom)))
         bx,by=BASE_POS;pygame.draw.circle(s,(82,88,91),(int((bx-ox)*zoom),int((by-oy)*zoom)),int(62*zoom));pygame.draw.circle(s,(170,180,181),(int((bx-ox)*zoom),int((by-oy)*zoom)),int(45*zoom),max(2,int(5*zoom)));pygame.draw.rect(s,(190,160,95),((bx-ox-20)*zoom,(by-oy-20)*zoom,40*zoom,40*zoom))
-        colors={"miner":(201,157,76),"smelter":(111,125,133),"turret":(177,82,61),"refinery":(83,147,139),"chemical_plant":(112,155,91),"ammo_factory":(153,126,80),"cannon_turret":(185,73,55),"research_lab":(96,143,170)}
+        colors={"miner":(201,157,76),"smelter":(111,125,133),"turret":(177,82,61),"refinery":(83,147,139),"chemical_plant":(112,155,91),"ammo_factory":(153,126,80),"cannon_turret":(185,73,55),"research_lab":(96,143,170),"heavy_machine_gun":(165,88,60),"mortar":(112,104,143)}
         for b in sim.buildings:
             x,y=(b.x-ox)*zoom,(b.y-oy)*zoom;pygame.draw.circle(s,(28,32,31),(int(x),int(y)),int((b.radius+4)*zoom));pygame.draw.circle(s,colors.get(b.kind,(150,150,150)),(int(x),int(y)),max(2,int(b.radius*zoom)))
             if b.kind in ("turret","cannon_turret"):pygame.draw.line(s,(225,207,167),(x,y),(x+(34 if b.kind=="cannon_turret" else 26)*zoom,y-5*zoom),max(2,int(6*zoom)))
         hud=pygame.Surface((s.get_width(),176),pygame.SRCALPHA);hud.fill((14,18,18,225));s.blit(hud,(0,0));v=sim.inventory
         lines=[f"ENDLESS FRONT | 철판 {v['iron_plate']:.0f} 구리판 {v['copper_plate']:.0f} | 기지 {sim.base_hp:.0f} | 격퇴 {sim.kills}",
-        f"질산염 {v['saltpeter']:.0f} 질산 {v['nitric_acid']:.1f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 연구자료 {v['research_data']:.0f}",
+        f"질산염 {v['saltpeter']:.0f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 중기관총탄 {v['heavy_mg_round']:.0f} 박격포탄 {v['mortar_shell']:.0f}",
         f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 완료 연구 {len(sim.completed_research)}",
-        "1 채굴기 2 제련소 3 포탑 4 컨베이어 5 정유소 6 화학공장 7 탄약공장 8 기관포 | 9 연구실",
+        "1~9 산업·기본무기 | F1 중기관총 · F2 박격포",
         "WASD 이동 · 휠 확대 · 좌클릭 설치 · R 컨베이어 회전 · T 연구 패널 · ESC 취소",("병목: "+(" · ".join(sim.bottleneck_report()) if sim.bottleneck_report() else "없음")),sim.message]
         for i,line in enumerate(lines):s.blit(self.font.render(line,True,(230,232,218)),(18,5+i*24))
         if selected:s.blit(self.small.render("건설 선택: "+selected,True,(255,220,140)),(s.get_width()-220,12))
