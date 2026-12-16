@@ -216,6 +216,58 @@ class Simulation:
             for b in component:
                 if b.power_demand==0:b.powered=True
 
+    def _update_fluid_networks(self,dt):
+        fluid_kinds={"pipe","fluid_tank","fluid_pump","water_pump","refinery","chemical_plant"}
+        nodes=[b for b in self.buildings if b.kind in fluid_kinds]
+        if not nodes:return
+        adjacency=[[] for _ in nodes]
+        for i,a in enumerate(nodes):
+            for j in range(i+1,len(nodes)):
+                b=nodes[j]
+                infrastructure=a.kind in ("pipe","fluid_tank","fluid_pump") or b.kind in ("pipe","fluid_tank","fluid_pump")
+                limit=72.0 if infrastructure else 92.0
+                if math.hypot(a.x-b.x,a.y-b.y)<=limit:
+                    adjacency[i].append(j);adjacency[j].append(i)
+        seen=set()
+        accepts={"refinery":{"crude_oil"},"chemical_plant":{"water","nitric_acid"}}
+        for root in range(len(nodes)):
+            if root in seen:continue
+            stack=[root];seen.add(root);component=[]
+            while stack:
+                i=stack.pop();component.append(nodes[i])
+                for j in adjacency[i]:
+                    if j not in seen:seen.add(j);stack.append(j)
+            flow=(24.0 if any(b.kind=="fluid_pump" for b in component) else 8.0)*dt
+            fluids=set()
+            for b in component:
+                fluids.update(b.output_fluids)
+                if b.kind in ("pipe","fluid_tank"):fluids.update(b.input_fluids)
+            for fluid in fluids:
+                sources=[]
+                for b in component:
+                    if b.output_fluids.get(fluid,0)>0:
+                        sources.append((b,"output_fluids"))
+                    elif b.kind in ("pipe","fluid_tank") and b.input_fluids.get(fluid,0)>0:
+                        sources.append((b,"input_fluids"))
+                for source,source_attr in sources:
+                    source_store=getattr(source,source_attr)
+                    for sink in component:
+                        if sink is source:continue
+                        is_storage=sink.kind in ("pipe","fluid_tank")
+                        if not is_storage and fluid not in accepts.get(sink.kind,set()):continue
+                        capacity=500.0 if sink.kind=="fluid_tank" else (20.0 if sink.kind=="pipe" else 100.0)
+                        current=sink.input_fluids.get(fluid,0)
+                        amount=min(source_store.get(fluid,0),flow,max(0.0,capacity-current))
+                        if amount<=0:continue
+                        source_store[fluid]-=amount
+                        sink.input_fluids[fluid]=current+amount
+                        if source_attr=="output_fluids":
+                            self.inventory[fluid]=max(0.0,self.inventory.get(fluid,0)-amount)
+                        flow-=amount
+                        if flow<=1e-9:break
+                    if flow<=1e-9:break
+                if flow<=1e-9:continue
+
     def _update_logistics(self,dt):
         for m in (b for b in self.buildings if b.kind in ("miner","water_pump") and b.powered):
             is_water=m.kind=="water_pump"
@@ -421,6 +473,7 @@ class Simulation:
         self.elapsed+=dt
         self._update_power_networks(dt)
         self._update_logistics(dt)
+        self._update_fluid_networks(dt)
         self.pollution+=self._pollution_rate()*dt
         self._update_pollution_clouds(dt)
         if self.pollution>=self.pollution_threshold:
