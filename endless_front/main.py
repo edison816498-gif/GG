@@ -35,14 +35,14 @@ def run():
                 if e.key==pygame.K_ESCAPE: selected=None;research_panel=False
                 elif e.key==pygame.K_t: research_panel=not research_panel;selected=None
                 elif research_panel and e.key in research_keys: sim.research(research_keys[e.key])
-                elif selected=="conveyor" and e.key in (pygame.K_r,pygame.K_e,pygame.K_q):
+                elif selected in ("conveyor","splitter") and e.key in (pygame.K_r,pygame.K_e,pygame.K_q):
                     direction=(direction+(1 if e.key in (pygame.K_r,pygame.K_e) else -1))%4
             elif e.type==pygame.MOUSEWHEEL:
                 zoom=max(.55,min(1.6,zoom+e.y*.08))
             elif e.type==pygame.MOUSEBUTTONDOWN:
                 mx,my=e.pos
                 if e.button==3:
-                    if selected=="conveyor" and mx<panel_x: direction=(direction+1)%4
+                    if selected in ("conveyor","splitter") and mx<panel_x: direction=(direction+1)%4
                     else: selected=None
                 elif e.button==1:
                     if mx>=panel_x:
@@ -50,7 +50,7 @@ def run():
                             index=(my-92)//25;kind,name,cost=BUILDINGS[index]
                             if kind in sim.unlocked: selected=kind;research_panel=False
                             else: sim.message=name+" 연구가 잠겨 있습니다."
-                        elif 600<=my<644 and selected=="conveyor": direction=(direction+1)%4
+                        elif 600<=my<644 and selected in ("conveyor","splitter"): direction=(direction+1)%4
                         elif 650<=my<690: selected=None
                         elif 700<=my<744: selected="demolish";research_panel=False
                     elif selected and not research_panel:
