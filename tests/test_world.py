@@ -111,7 +111,7 @@ def test_stalled_full_miner_does_not_generate_pollution():
     assert s._pollution_rate()==0
 
 def test_ammo_factory_pollution_requires_an_unlocked_working_recipe():
-    s=Simulation(World(41));factory=Building("ammo_factory",1000,1000);s.buildings.append(factory)
+    s=Simulation(World(41));s.buildings=[];factory=Building("ammo_factory",1000,1000);s.buildings.append(factory)
     s.inventory.update(gunpowder=5,copper_plate=5,iron_plate=0)
     assert s._pollution_rate()==0
     s.unlocked.add("heavy_mg_round")
