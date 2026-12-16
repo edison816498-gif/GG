@@ -40,6 +40,7 @@ class Renderer:
             "fluid_pump": ((89,132,133),(47,75,76),(162,194,180)),
             "water_pump": ((91,142,139),(48,86,82),(168,199,175)),
             "storage_chest": ((142,111,68),(80,60,39),(190,152,96)),
+            "inserter": ((130,137,117),(66,75,64),(193,189,145)),
             "turret": ((156,77,60),(91,48,42),(207,128,92)),
             "cannon_turret": ((174,70,54),(96,43,38),(218,128,91)),
             "heavy_machine_gun": ((155,86,60),(88,48,42),(210,139,99)),
@@ -63,6 +64,11 @@ class Renderer:
             if b.kind=="fluid_pump":
                 pygame.draw.circle(surface,(45,55,53),(int(x),int(y)),max(4,int(8*z)))
                 pygame.draw.line(surface,trim,(x,y-h*.3),(x+w*.35,y-h*.55),max(2,int(3*z)))
+        elif b.kind=="inserter":
+            dx,dy=((1,0),(0,1),(-1,0),(0,-1))[getattr(b,"direction",0)%4]
+            pygame.draw.circle(surface,(47,54,49),(int(x),int(y)),max(4,int(8*z)))
+            pygame.draw.line(surface,(66,74,67),(x,y),(x+dx*23*z,y+dy*23*z),max(3,int(5*z)))
+            pygame.draw.circle(surface,trim,(int(x+dx*23*z),int(y+dy*23*z)),max(3,int(5*z)))
         elif b.kind=="storage_chest":
             pygame.draw.rect(surface,(85,62,39),(int(x-w*.42),int(y-h*.28),int(w*.84),int(h*.55)),border_radius=3)
             pygame.draw.rect(surface,trim,(int(x-w*.42),int(y-h*.28),int(w*.84),int(h*.55)),2,border_radius=3)
@@ -223,7 +229,7 @@ class Renderer:
             nearby=[pair for pair in nearby if pair[0]<=pair[1].radius+12]
             if nearby:
                 b=min(nearby,key=lambda pair:pair[0])[1]
-                name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","burner_generator":"석탄 화력 발전기","power_pole":"전신주","pipe":"파이프","fluid_tank":"유체 저장 탱크","fluid_pump":"유체 펌프","water_pump":"지하수 펌프","storage_chest":"보관 상자","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
+                name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","burner_generator":"석탄 화력 발전기","power_pole":"전신주","pipe":"파이프","fluid_tank":"유체 저장 탱크","fluid_pump":"유체 펌프","water_pump":"지하수 펌프","storage_chest":"보관 상자","inserter":"투입기","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
                 inputs=list(b.input_items.items())
                 outputs=list(b.output_items.items())
                 fluid_in=list(b.input_fluids.items())
@@ -277,7 +283,7 @@ class Renderer:
             px,py,valid,reason=preview
             sx,sy=(px-ox)*zoom,(py-oy)*zoom
             tint=(92,225,132) if valid else (238,82,72)
-            if selected in ("conveyor","splitter","underground_belt"):
+            if selected in ("conveyor","splitter","underground_belt","inserter"):
                 dx,dy=((1,0),(0,1),(-1,0),(0,-1))[belt_direction%4]
                 half=BELT_LENGTH*.46*zoom
                 a=(sx-dx*half,sy-dy*half);b=(sx+dx*half,sy+dy*half)
@@ -294,7 +300,7 @@ class Renderer:
                 s.blit(ghost,(0,0))
             else:
                 ghost=pygame.Surface(s.get_size(),pygame.SRCALPHA)
-                self._building(ghost,SimpleNamespace(kind=selected),sx,sy,zoom)
+                self._building(ghost,SimpleNamespace(kind=selected,direction=belt_direction),sx,sy,zoom)
                 ghost.set_alpha(125 if valid else 90)
                 s.blit(ghost,(0,0))
                 pygame.draw.circle(s,tint,(int(sx),int(sy)),max(12,int(31*zoom)),max(2,int(2*zoom)))
