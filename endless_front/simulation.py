@@ -310,6 +310,7 @@ class Simulation:
         return list(dict.fromkeys(alerts))[:3]
 
     def _building_pollution_rate(self,b):
+        if not b.powered:return 0.0
         rates={"miner":0.08,"smelter":0.16,"refinery":0.20,"chemical_plant":0.24,"ammo_factory":0.18,"research_lab":0.04,"burner_generator":0.12}
         if b.kind=="burner_generator":
             return rates["burner_generator"] if b.input_items.get("coal_ore",0)>0 else 0.0
