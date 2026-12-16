@@ -473,7 +473,7 @@ class Simulation:
         if b.kind=="water_pump":
             return rates["water_pump"] if b.output_fluids.get("water",0)>0 else 0.0
         if b.kind=="burner_generator":
-            return rates["burner_generator"] if b.input_items.get("coal_ore",0)>0 else 0.0
+            return rates["burner_generator"] if b.power_output>0 else 0.0
         if b.kind=="miner":
             deposit=self.nearest_deposit(b.x,b.y,65)
             return rates["miner"] if deposit is not None and b.stored<20 and deposit.amount>0 else 0.0
