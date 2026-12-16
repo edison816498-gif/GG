@@ -362,7 +362,7 @@ class Renderer:
             s.blit(self.small.render(name,True,col),(x+18,y+4))
             label=self.small.render(status,True,(159,207,153) if unlocked else (190,120,105))
             s.blit(label,(x+248-label.get_width(),y+4))
-        if selected in ("conveyor","splitter","underground_belt"):
+        if selected in ("conveyor","splitter","underground_belt","inserter"):
             pygame.draw.rect(s,(65,82,72),(x+12,600,236,40),border_radius=5)
             orient="세로 방향 ↑" if direction%2 else "가로 방향 →"
             s.blit(self.small.render("방향 회전  ·  "+orient,True,(240,224,180)),(x+22,613))
