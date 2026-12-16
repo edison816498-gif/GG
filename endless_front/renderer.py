@@ -47,7 +47,18 @@ class Renderer:
         self._poly(surface, top, [(x-w*.55,y),(x,y-h*.34),(x+w*.55,y),(x,y+h*.34)])
         # Roof panels, vents and equipment vary by facility.
         self._poly(surface, trim, [(x-w*.30,y),(x,y-h*.19),(x+w*.28,y),(x,y+h*.17)])
-        if b.kind in ("refinery","chemical_plant","burner_generator"):
+        if b.kind=="power_pole":
+            pygame.draw.line(surface,(73,78,69),(x,y-h*.28),(x,y-h*1.75),max(2,int(4*z)))
+            pygame.draw.line(surface,(185,178,143),(x-w*.42,y-h*1.35),(x+w*.42,y-h*1.35),max(2,int(3*z)))
+            pygame.draw.line(surface,(185,178,143),(x-w*.30,y-h*1.08),(x+w*.30,y-h*1.08),max(1,int(2*z)))
+        elif b.kind=="solar_panel":
+            panel=pygame.Rect(int(x-w*.42),int(y-h*.30),max(8,int(w*.84)),max(6,int(h*.45)))
+            pygame.draw.rect(surface,(35,61,82),panel,border_radius=2)
+            for px in range(1,4):
+                pygame.draw.line(surface,(116,157,181),(panel.left+panel.width*px/4,panel.top),(panel.left+panel.width*px/4,panel.bottom),max(1,int(z)))
+            for py in range(1,3):
+                pygame.draw.line(surface,(116,157,181),(panel.left,panel.top+panel.height*py/3),(panel.right,panel.top+panel.height*py/3),max(1,int(z)))
+        elif b.kind in ("refinery","chemical_plant","burner_generator"):
             for i in (-.22, .08, .28):
                 pygame.draw.rect(surface, (185,194,178), (int(x+i*w),int(y-h*.55),max(3,int(5*z)),int(h*.72)))
                 pygame.draw.ellipse(surface, (76,91,83), (int(x+i*w-2*z),int(y-h*.59),int(9*z),int(5*z)))
