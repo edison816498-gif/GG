@@ -5,7 +5,7 @@ from .simulation import Simulation
 from .renderer import Renderer
 
 BUILDINGS = [
-    ("miner", "채굴기", 0), ("conveyor", "컨베이어", 2),
+    ("miner", "채굴기", 0), ("conveyor", "컨베이어", 2), ("splitter", "분배기", 12),
     ("smelter", "제련소", 45), ("turret", "기관총 포탑", 65),
     ("refinery", "정유 시설", 80), ("chemical_plant", "화학 공장", 90),
     ("ammo_factory", "탄약 공장", 110), ("cannon_turret", "대포 포탑", 130),
