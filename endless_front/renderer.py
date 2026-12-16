@@ -1,63 +1,168 @@
-import math,pygame
+import math, pygame
 from .config import BASE_POS
 from .simulation import BELT_LENGTH
 from .research import RESEARCH
+
+
 class Renderer:
-    def __init__(self,screen):
-        self.screen=screen;self.font=pygame.font.SysFont("malgungothic",18);self.small=pygame.font.SysFont("malgungothic",13)
-    def draw(self,world,sim,camera,zoom,selected,belt_direction=0,research_panel=False):
-        s=self.screen;s.fill((48,58,48));ox,oy=camera
+    """Factorio-inspired top-down 2.5D renderer: continuous ground, raised structures and cast shadows."""
+    def __init__(self, screen):
+        self.screen = screen
+        self.font = pygame.font.SysFont("malgungothic", 18)
+        self.small = pygame.font.SysFont("malgungothic", 13)
+
+    def _poly(self, surface, color, points):
+        pygame.draw.polygon(surface, color, [(int(x), int(y)) for x, y in points])
+
+    def _building(self, surface, b, x, y, z):
+        # Soft cast shadow and a beveled industrial footprint.
+        w = {"miner": 34, "smelter": 39, "refinery": 48, "chemical_plant": 44,
+             "ammo_factory": 44, "research_lab": 42}.get(b.kind, 34) * z
+        h = w * .72
+        shadow = pygame.Rect(int(x-w*.55), int(y-h*.20+8*z), max(2,int(w*1.15)), max(2,int(h*.82)))
+        pygame.draw.ellipse(surface, (22,27,24), shadow)
+        base = [(x-w*.55,y),(x,y-h*.30),(x+w*.55,y),(x,y+h*.34)]
+        self._poly(surface, (39,46,43), [(a,b+5*z) for a,b in base])
+        self._poly(surface, (69,77,72), base)
+        palette = {
+            "miner": ((176,130,65),(112,78,42),(220,180,102)),
+            "smelter": ((113,132,143),(68,82,91),(168,184,188)),
+            "refinery": ((81,145,139),(48,91,91),(151,190,174)),
+            "chemical_plant": ((116,151,91),(66,95,58),(178,194,125)),
+            "ammo_factory": ((153,124,77),(91,72,48),(198,169,111)),
+            "research_lab": ((91,139,164),(55,85,109),(160,194,210)),
+            "turret": ((156,77,60),(91,48,42),(207,128,92)),
+            "cannon_turret": ((174,70,54),(96,43,38),(218,128,91)),
+            "heavy_machine_gun": ((155,86,60),(88,48,42),(210,139,99)),
+            "mortar": ((111,100,143),(64,57,88),(166,155,194)),
+        }
+        top, side, trim = palette.get(b.kind, ((130,135,132),(75,80,78),(190,190,180)))
+        # Front/right walls create visible height without an isometric grid.
+        self._poly(surface, side, [(x,y-h*.30),(x+w*.55,y),(x+w*.55,y+h*.25),(x,y+h*.59)])
+        self._poly(surface, tuple(max(0,c-18) for c in side), [(x,y-h*.30),(x-w*.55,y),(x-w*.55,y+h*.24),(x,y+h*.59)])
+        self._poly(surface, top, [(x-w*.55,y),(x,y-h*.34),(x+w*.55,y),(x,y+h*.34)])
+        # Roof panels, vents and equipment vary by facility.
+        self._poly(surface, trim, [(x-w*.30,y),(x,y-h*.19),(x+w*.28,y),(x,y+h*.17)])
+        if b.kind in ("refinery","chemical_plant"):
+            for i in (-.22, .08, .28):
+                pygame.draw.rect(surface, (185,194,178), (int(x+i*w),int(y-h*.55),max(3,int(5*z)),int(h*.72)))
+                pygame.draw.ellipse(surface, (76,91,83), (int(x+i*w-2*z),int(y-h*.59),int(9*z),int(5*z)))
+        elif b.kind in ("turret","cannon_turret","heavy_machine_gun","mortar"):
+            pygame.draw.circle(surface, (45,49,47), (int(x),int(y)), max(4,int(13*z)))
+            pygame.draw.circle(surface, trim, (int(x),int(y)), max(3,int(10*z)))
+            length = (32 if b.kind=="cannon_turret" else 25) * z
+            pygame.draw.line(surface, (54,58,56), (x,y-h*.10), (x+length,y-h*.46), max(3,int(7*z)))
+            pygame.draw.line(surface, (190,185,164), (x,y-h*.10), (x+length,y-h*.46), max(1,int(3*z)))
+        else:
+            pygame.draw.rect(surface, (49,58,57), (int(x-w*.12),int(y-h*.20),max(4,int(w*.24)),max(3,int(h*.20))))
+            pygame.draw.line(surface, (213,190,132), (x-w*.32,y+h*.06), (x+w*.32,y+h*.06), max(1,int(2*z)))
+
+    def draw(self, world, sim, camera, zoom, selected, belt_direction=0, research_panel=False):
+        s = self.screen
+        s.fill((65,76,58))
+        ox, oy = camera
+        # Continuous natural ground: irregular patches instead of visible tile cells.
         for x,y,k in world.decor:
             sx,sy=(x-ox)*zoom,(y-oy)*zoom
-            if -12<sx<s.get_width()+12 and -12<sy<s.get_height()+12:
-                if k=="grass":pygame.draw.circle(s,(57,73,53),(int(sx),int(sy)),max(1,int(2*zoom)))
-                elif k=="rock":pygame.draw.ellipse(s,(82,84,75),(sx-5*zoom,sy-3*zoom,10*zoom,6*zoom))
-                else:pygame.draw.circle(s,(48,65,47),(int(sx),int(sy)),max(2,int(5*zoom)),1)
-        # Soft, continuous pollution plumes around working industrial buildings.
+            if not (-35<sx<s.get_width()+35 and -35<sy<s.get_height()+35): continue
+            if k == "grass":
+                pygame.draw.ellipse(s,(72,86,62),(sx-12*zoom,sy-5*zoom,24*zoom,10*zoom))
+                pygame.draw.ellipse(s,(91,103,70),(sx-4*zoom,sy-2*zoom,8*zoom,4*zoom))
+            elif k == "rock":
+                pygame.draw.ellipse(s,(54,60,53),(sx-8*zoom,sy-2*zoom,17*zoom,9*zoom))
+                pygame.draw.ellipse(s,(112,116,99),(sx-7*zoom,sy-5*zoom,14*zoom,8*zoom))
+            else:
+                pygame.draw.ellipse(s,(49,69,48),(sx-11*zoom,sy-4*zoom,22*zoom,8*zoom))
+                pygame.draw.ellipse(s,(83,98,65),(sx-7*zoom,sy-2*zoom,14*zoom,4*zoom))
+
+        # Soft pollution haze remains spatial and translucent.
         plume=pygame.Surface(s.get_size(),pygame.SRCALPHA)
         for b in sim.buildings:
             mass=getattr(b,"pollution_mass",0.0)
-            if mass<0.4:continue
+            if mass<0.4: continue
             x,y=(b.x-ox)*zoom,(b.y-oy)*zoom
             radius=min(280.0,32.0+math.sqrt(mass)*18.0)*zoom
-            if x+radius<0 or y+radius<0 or x-radius>s.get_width() or y-radius>s.get_height():continue
+            if x+radius<0 or y+radius<0 or x-radius>s.get_width() or y-radius>s.get_height(): continue
             alpha=min(34,int(5+mass*.32))
             pygame.draw.circle(plume,(118,132,104,alpha),(int(x),int(y)),max(1,int(radius)))
-            pygame.draw.circle(plume,(137,145,112,max(2,alpha//2)),(int(x),int(y)),max(1,int(radius*.58)))
         s.blit(plume,(0,0))
-        dc={"iron":(120,132,133),"copper":(176,105,65),"saltpeter":(198,190,143),"oil":(54,57,62),"coal":(35,37,39),"sulfur":(202,184,76)}
+
+        # Mineral seams are rough, clustered outcrops rather than flat circles.
+        dc={"iron":(126,137,137),"copper":(171,105,70),"saltpeter":(191,185,145),
+            "oil":(48,52,52),"coal":(39,42,42),"sulfur":(191,177,82)}
         for d in world.deposits:
-            if d.amount<=0:continue
-            x,y=(d.x-ox)*zoom,(d.y-oy)*zoom;r=d.radius*zoom
-            if -r<x<s.get_width()+r and -r<y<s.get_height()+r:
-                pygame.draw.circle(s,(42,45,43),(int(x),int(y)),max(1,int(r)));pygame.draw.circle(s,dc.get(d.kind,(120,132,133)),(int(x),int(y)),max(1,int(r*.72)))
+            if d.amount<=0: continue
+            x,y=(d.x-ox)*zoom,(d.y-oy)*zoom
+            radius=d.radius*zoom
+            if -radius<x<s.get_width()+radius and -radius<y<s.get_height()+radius:
+                pygame.draw.ellipse(s,(43,48,43),(x-radius,y-radius*.55+5*zoom,2*radius,1.1*radius))
+                pygame.draw.ellipse(s,dc.get(d.kind,(120,132,133)),(x-radius*.78,y-radius*.48,1.56*radius,.88*radius))
+                for n in range(5):
+                    a=n*2.399
+                    px=x+math.cos(a)*radius*.43;py=y+math.sin(a)*radius*.24
+                    pygame.draw.ellipse(s,tuple(min(255,c+18) for c in dc.get(d.kind,(120,132,133))),
+                                        (px-4*zoom,py-3*zoom,8*zoom,6*zoom))
+
+        # Conveyors have recessed dark beds, raised side rails and moving belt slats.
         for belt in sim.conveyors:
-            x,y=(belt.x-ox)*zoom,(belt.y-oy)*zoom;dx,dy=belt.vector;h=BELT_LENGTH*.43*zoom
-            pygame.draw.line(s,(35,39,38),(x-dx*h,y-dy*h),(x+dx*h,y+dy*h),max(7,int(18*zoom)));pygame.draw.line(s,(176,139,76),(x-dx*h,y-dy*h),(x+dx*h,y+dy*h),max(3,int(10*zoom)))
-        ic={"iron_ore":(170,174,170),"copper_ore":(224,135,80),"saltpeter":(230,222,172),"crude_oil":(35,37,40),"coal_ore":(20,22,23),"sulfur_ore":(215,190,75)}
+            x,y=(belt.x-ox)*zoom,(belt.y-oy)*zoom
+            dx,dy=belt.vector
+            half=BELT_LENGTH*.46*zoom
+            a=(x-dx*half,y-dy*half);b=(x+dx*half,y+dy*half)
+            width=max(8,int(20*zoom))
+            pygame.draw.line(s,(30,35,33),(a[0],a[1]+3*zoom),(b[0],b[1]+3*zoom),width+4)
+            pygame.draw.line(s,(111,105,83),a,b,width)
+            pygame.draw.line(s,(188,158,102),a,b,max(2,int(2*zoom)))
+            for t in (-.65,-.25,.15,.55):
+                px=x+dx*half*t;py=y+dy*half*t
+                pygame.draw.line(s,(64,69,62),(px-dy*6*zoom,py+dx*6*zoom),(px+dy*6*zoom,py-dx*6*zoom),max(1,int(2*zoom)))
+            pygame.draw.line(s,(178,150,99),(x-dy*8*zoom,y+dx*8*zoom),(x+dy*8*zoom,y-dx*8*zoom),max(1,int(2*zoom)))
+
+        # Ore pieces sit on top of the moving belt surface.
+        ic={"iron_ore":(174,181,177),"copper_ore":(220,139,91),"saltpeter":(225,218,181),
+            "crude_oil":(43,46,44),"coal_ore":(24,27,27),"sulfur_ore":(215,190,83)}
         for item in sim.items:
-            b=sim.conveyors[item.conveyor_index];dx,dy=b.vector;d=min(item.progress,BELT_LENGTH);x=(b.x+dx*d-ox)*zoom;y=(b.y+dy*d-oy)*zoom
-            pygame.draw.circle(s,ic.get(item.kind,(191,151,89)),(int(x),int(y)),max(3,int(5*zoom)))
-        bx,by=BASE_POS;pygame.draw.circle(s,(82,88,91),(int((bx-ox)*zoom),int((by-oy)*zoom)),int(62*zoom));pygame.draw.circle(s,(170,180,181),(int((bx-ox)*zoom),int((by-oy)*zoom)),int(45*zoom),max(2,int(5*zoom)));pygame.draw.rect(s,(190,160,95),((bx-ox-20)*zoom,(by-oy-20)*zoom,40*zoom,40*zoom))
-        colors={"miner":(201,157,76),"smelter":(111,125,133),"turret":(177,82,61),"refinery":(83,147,139),"chemical_plant":(112,155,91),"ammo_factory":(153,126,80),"cannon_turret":(185,73,55),"research_lab":(96,143,170),"heavy_machine_gun":(165,88,60),"mortar":(112,104,143)}
-        for b in sim.buildings:
-            x,y=(b.x-ox)*zoom,(b.y-oy)*zoom;pygame.draw.circle(s,(28,32,31),(int(x),int(y)),int((b.radius+4)*zoom));pygame.draw.circle(s,colors.get(b.kind,(150,150,150)),(int(x),int(y)),max(2,int(b.radius*zoom)))
-            if b.kind in ("turret","cannon_turret"):pygame.draw.line(s,(225,207,167),(x,y),(x+(34 if b.kind=="cannon_turret" else 26)*zoom,y-5*zoom),max(2,int(6*zoom)))
+            belt=sim.conveyors[item.conveyor_index];dx,dy=belt.vector
+            d=min(item.progress,BELT_LENGTH)
+            x=(belt.x+dx*d-ox)*zoom;y=(belt.y+dy*d-oy)*zoom
+            pygame.draw.ellipse(s,(28,31,29),(x-5*zoom,y-2*zoom,11*zoom,6*zoom))
+            pygame.draw.ellipse(s,ic.get(item.kind,(191,151,89)),(x-4*zoom,y-4*zoom,8*zoom,6*zoom))
+
+        # Main command fortress / base.
+        bx,by=BASE_POS
+        x,y=(bx-ox)*zoom,(by-oy)*zoom
+        pygame.draw.ellipse(s,(29,35,32),(x-72*zoom,y-26*zoom,144*zoom,62*zoom))
+        pygame.draw.ellipse(s,(94,105,100),(x-66*zoom,y-34*zoom,132*zoom,60*zoom))
+        pygame.draw.ellipse(s,(145,155,146),(x-55*zoom,y-31*zoom,110*zoom,48*zoom))
+        self._poly(s,(102,117,110),[(x-30*zoom,y-12*zoom),(x,y-32*zoom),(x+30*zoom,y-12*zoom),(x,y+8*zoom)])
+        self._poly(s,(174,151,103),[(x-25*zoom,y-12*zoom),(x,y-28*zoom),(x+25*zoom,y-12*zoom),(x,y+4*zoom)])
+        pygame.draw.rect(s,(64,72,68),(int(x-8*zoom),int(y-12*zoom),16*zoom,22*zoom))
+        pygame.draw.line(s,(209,183,121),(x,y-22*zoom),(x,y-57*zoom),max(2,int(2*zoom)))
+
+        # Industrial structures cast shadows and expose roof/wall depth.
+        for b in sorted(sim.buildings,key=lambda v:v.y):
+            x,y=(b.x-ox)*zoom,(b.y-oy)*zoom
+            if -100<x<s.get_width()+100 and -100<y<s.get_height()+100:
+                self._building(s,b,x,y,zoom)
+
+        # Enemies use matching perspective, shadow and body highlights.
         for e in sim.enemies:
             x,y=(e.x-ox)*zoom,(e.y-oy)*zoom
-            if -20<x<s.get_width()+20 and -20<y<s.get_height()+20:
-                if e.target_building in sim.buildings:
-                    tx,ty=(e.target_building.x-ox)*zoom,(e.target_building.y-oy)*zoom
-                    pygame.draw.line(s,(132,67,55),(x,y),(tx,ty),max(1,int(1.5*zoom)))
-                radius=max(4,int((14 if e.kind=="heavy" else 9 if e.kind=="raider" else 11)*zoom))
-                body={"infantry":(183,66,49),"heavy":(93,105,116),"raider":(208,157,55)}.get(e.kind,(183,66,49))
-                pygame.draw.circle(s,(42,24,22),(int(x),int(y)),radius+2)
-                pygame.draw.circle(s,body,(int(x),int(y)),radius)
-                pygame.draw.circle(s,(238,205,150),(int(x),int(y)),max(2,radius//3))
-                bar_w=max(10,int(30*zoom))
-                max_hp={"infantry":65.0,"heavy":190.0,"raider":82.0}.get(e.kind,65.0)
-                pygame.draw.rect(s,(40,30,28),(int(x-bar_w/2),int(y-radius-7),bar_w,3))
-                pygame.draw.rect(s,body,(int(x-bar_w/2),int(y-radius-7),int(bar_w*max(0,e.hp)/max_hp),3))
+            if not (-24<x<s.get_width()+24 and -24<y<s.get_height()+24): continue
+            if e.target_building in sim.buildings:
+                tx,ty=(e.target_building.x-ox)*zoom,(e.target_building.y-oy)*zoom
+                pygame.draw.line(s,(132,67,55),(x,y),(tx,ty),max(1,int(1.5*zoom)))
+            radius=max(4,int((14 if e.kind=="heavy" else 9 if e.kind=="raider" else 11)*zoom))
+            body={"infantry":(183,66,49),"heavy":(93,105,116),"raider":(208,157,55)}.get(e.kind,(183,66,49))
+            pygame.draw.ellipse(s,(27,30,28),(x-radius*1.25,y-radius*.35,x+radius*1.25,y+radius*.9))
+            pygame.draw.ellipse(s,tuple(max(0,c-38) for c in body),(x-radius,y-radius*.85,x+radius,y+radius*.85))
+            pygame.draw.ellipse(s,body,(x-radius,y-radius*1.1,x+radius,y+radius*.55))
+            pygame.draw.ellipse(s,tuple(min(255,c+48) for c in body),(x-radius*.55,y-radius*.8,x+radius*.35,y-radius*.15))
+            bar_w=max(10,int(30*zoom))
+            max_hp={"infantry":65.0,"heavy":190.0,"raider":82.0}.get(e.kind,65.0)
+            pygame.draw.rect(s,(40,30,28),(int(x-bar_w/2),int(y-radius-8),bar_w,3))
+            pygame.draw.rect(s,body,(int(x-bar_w/2),int(y-radius-8),int(bar_w*max(0,e.hp)/max_hp),3))
+
         hud=pygame.Surface((s.get_width(),200),pygame.SRCALPHA);hud.fill((14,18,18,225));s.blit(hud,(0,0));v=sim.inventory
         lines=[f"ENDLESS FRONT | 철판 {v['iron_plate']:.0f} 구리판 {v['copper_plate']:.0f} | 기지 {sim.base_hp:.0f} | 격퇴 {sim.kills}",
         f"질산염 {v['saltpeter']:.0f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 중기관총탄 {v['heavy_mg_round']:.0f} 박격포탄 {v['mortar_shell']:.0f}",
