@@ -243,9 +243,7 @@ class Simulation:
             return
         for b in generators:
             if b.kind=="burner_generator":
-                fuel=min(b.input_items.get("coal_ore",0),dt*.2)
-                b.input_items["coal_ore"]=b.input_items.get("coal_ore",0)-fuel
-                b.power_output= min(60.0, fuel/dt*300.0) if dt>0 else 0.0
+                b.power_output=min(60.0,b.input_items.get("coal_ore",0)/dt*300.0) if dt>0 else 0.0
             elif b.kind=="solar_panel":
                 b.power_output=16.0
         count=len(self.buildings);adj=[[] for _ in range(count)]
@@ -273,6 +271,17 @@ class Simulation:
                 else:b.powered=False
             for b in component:
                 if b.power_demand==0:b.powered=True
+            used_power=sum(b.power_demand for b in consumers if b.powered)
+            total_generation=sum(max(0,g.power_output) for g in component if g.kind in ("burner_generator","solar_panel"))
+            burner_generation=sum(max(0,g.power_output) for g in component if g.kind=="burner_generator")
+            if used_power>0 and total_generation>0 and burner_generation>0:
+                coal_needed=used_power/300.0*dt*(burner_generation/total_generation)
+                burners=[g for g in component if g.kind=="burner_generator"]
+                available=sum(g.input_items.get("coal_ore",0) for g in burners)
+                remaining=min(coal_needed,available)
+                for g in burners:
+                    share=(g.input_items.get("coal_ore",0)/available) if available>0 else 0
+                    g.input_items["coal_ore"]-=remaining*share
 
     def _update_fluid_networks(self,dt):
         fluid_kinds={"pipe","fluid_tank","fluid_pump","water_pump","refinery","chemical_plant"}
