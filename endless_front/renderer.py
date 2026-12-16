@@ -36,7 +36,7 @@ class Renderer:
         f"질산염 {v['saltpeter']:.0f} 질산 {v['nitric_acid']:.1f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 연구자료 {v['research_data']:.0f}",
         f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 완료 연구 {len(sim.completed_research)}",
         "1 채굴기 2 제련소 3 포탑 4 컨베이어 5 정유소 6 화학공장 7 탄약공장 8 기관포 | 9 연구실",
-        "WASD 이동 · 휠 확대 · 좌클릭 설치 · R 컨베이어 회전 · T 연구 패널 · ESC 취소",sim.message]
+        "WASD 이동 · 휠 확대 · 좌클릭 설치 · R 컨베이어 회전 · T 연구 패널 · ESC 취소",("병목: "+(" · ".join(sim.bottleneck_report()) if sim.bottleneck_report() else "없음")),sim.message]
         for i,line in enumerate(lines):s.blit(self.font.render(line,True,(230,232,218)),(18,5+i*24))
         if selected:s.blit(self.small.render("건설 선택: "+selected,True,(255,220,140)),(s.get_width()-220,12))
         if research_panel:
