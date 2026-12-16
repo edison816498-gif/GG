@@ -21,11 +21,19 @@ def test_refinery_outputs_multiple_fractions():
     s=Simulation(World(41));b=Building("refinery",1000,1000);b.input_items["crude_oil"]=10;s.buildings.append(b);s._update_logistics(1)
     assert all(s.inventory[k]>0 for k in ("heavy_fuel","diesel","gasoline","petroleum_gas"))
 
-def test_chemical_plant_converts_feedstocks_to_gunpowder():
-    s=Simulation(World(41));b=Building("chemical_plant",1000,1000);b.input_items.update(saltpeter=20,coal_ore=20,sulfur_ore=20);s.buildings.append(b)
+def test_chemical_plant_produces_local_intermediates_and_propellant():
+    s=Simulation(World(41))
+    feed=Building("chemical_plant",1000,1000)
+    powder=Building("chemical_plant",1200,1000)
+    feed.input_items.update(saltpeter=20,coal_ore=20,sulfur_ore=20)
+    s.buildings.extend([feed,powder])
     for _ in range(60):s._update_logistics(.5)
-    assert s.inventory["nitric_acid"]>=0  # acid may be consumed immediately by the powder recipe
-    assert s.inventory["charcoal"]>0 and s.inventory["sulfur"]>0
+    assert feed.output_items.get("nitric_acid",0)>0
+    assert feed.output_items.get("charcoal",0)>0
+    assert feed.output_items.get("sulfur",0)>0
+    powder.input_items.update(nitric_acid=2,charcoal=2,sulfur=2)
+    for _ in range(12):s._update_logistics(.5)
+    assert powder.output_items.get("gunpowder",0)>0
     assert s.inventory["gunpowder"]>0
 
 def test_ballistics_unlocks_factory_and_cannon():
@@ -43,7 +51,7 @@ def test_research_lab_converts_metal_to_research_data():
     s=Simulation(World(41));lab=Building("research_lab",1000,1000);s.buildings.append(lab)
     s.inventory["iron_plate"]=5;s.inventory["copper_plate"]=5;s._update_logistics(4)
     assert s.inventory["research_data"]==1
-    assert s.inventory["iron_plate"]==4 and s.inventory["copper_plate"]==4
+    assert lab.input_items["iron_plate"]==4 and lab.input_items["copper_plate"]==4
 
 def test_ballistics_unlocks_chemical_chain_without_circular_dependency():
     s=Simulation(World(41));s.inventory.update(research_data=20,iron_plate=15);s.iron_plate=15
