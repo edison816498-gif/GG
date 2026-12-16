@@ -212,15 +212,19 @@ class Renderer:
                 name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","burner_generator":"석탄 화력 발전기","power_pole":"전신주","pipe":"파이프","fluid_tank":"유체 저장 탱크","fluid_pump":"유체 펌프","water_pump":"지하수 펌프","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
                 inputs=list(b.input_items.items())
                 outputs=list(b.output_items.items())
+                fluid_in=list(b.input_fluids.items())
+                fluid_out=list(b.output_fluids.items())
                 def compact(entries):
                     return " · ".join(f"{k} {v:.1f}" for k,v in entries if v>0)[:62] or "없음"
-                state="전력 부족" if b.power_demand and not b.powered else ("투입 대기" if not inputs else ("출력 적체" if outputs else "가동 중"))
-                box=pygame.Surface((330,116),pygame.SRCALPHA);box.fill((14,19,20,232))
-                pygame.draw.rect(box,(111,132,115),(0,0,330,116),2,border_radius=7)
-                box.blit(self.font.render(name+"  ·  "+state,True,(244,222,177)),(12,8))
-                box.blit(self.small.render("투입: "+compact(inputs),True,(191,207,191)),(12,39))
-                box.blit(self.small.render("출력: "+compact(outputs),True,(211,190,143)),(12,61))
-                box.blit(self.small.render(f"내구도 {b.hp:.0f}  ·  전력 요구 {b.power_demand:.1f}  ·  공급 {b.power_output:.1f}",True,(172,185,177)),(12,84))
+                state="전력 부족" if b.power_demand and not b.powered else ("투입 대기" if not inputs and not fluid_in else ("출력 적체" if outputs or fluid_out else "가동 중"))
+                box=pygame.Surface((350,148),pygame.SRCALPHA);box.fill((14,19,20,232))
+                pygame.draw.rect(box,(111,132,115),(0,0,350,148),2,border_radius=7)
+                box.blit(self.font.render(name+"  ·  "+state,True,(244,222,177)),(12,7))
+                box.blit(self.small.render("고체 투입: "+compact(inputs),True,(191,207,191)),(12,36))
+                box.blit(self.small.render("고체 출력: "+compact(outputs),True,(211,190,143)),(12,58))
+                box.blit(self.small.render("유체 투입: "+compact(fluid_in),True,(135,190,207)),(12,80))
+                box.blit(self.small.render("유체 출력: "+compact(fluid_out),True,(135,190,207)),(12,102))
+                box.blit(self.small.render(f"내구도 {b.hp:.0f}  ·  전력 요구 {b.power_demand:.1f}  ·  공급 {b.power_output:.1f}",True,(172,185,177)),(12,124))
                 s.blit(box,(18,210))
 
         # Contextual placement grid: visible only while a building is selected.
