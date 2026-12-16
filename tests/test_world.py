@@ -29,7 +29,7 @@ def test_chemical_plant_produces_local_intermediates_and_propellant():
     feed.input_fluids["water"]=20
     s.buildings.extend([feed,powder])
     for _ in range(60):s._update_logistics(.5)
-    assert feed.output_items.get("nitric_acid",0)>0
+    assert feed.output_fluids.get("nitric_acid",0)>0
     assert feed.output_items.get("charcoal",0)>0
     assert feed.output_items.get("sulfur",0)>0
     powder.input_items.update(nitric_acid=2,charcoal=2,sulfur=2)
