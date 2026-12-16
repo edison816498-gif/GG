@@ -72,7 +72,7 @@ class Simulation:
             self.conveyors.append(Conveyor(x,y,direction%4))
             self.message="컨베이어 설치 완료"
             return True
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40}
         self._spend_stock("iron_plate",costs[kind])
         self.buildings.append(Building(kind,x,y))
         self.message=kind+" 설치 완료"
@@ -105,7 +105,7 @@ class Simulation:
             self.message="컨베이어 철거 완료 · 철판 1개 반환"
         else:
             self.buildings.remove(target)
-            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
+            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40}
             refund=costs.get(target.kind,0)*0.5
             self.message=f"{target.kind} 철거 완료 · 철판 {refund:g}개 반환"
         if refund:
@@ -310,7 +310,9 @@ class Simulation:
         return list(dict.fromkeys(alerts))[:3]
 
     def _building_pollution_rate(self,b):
-        rates={"miner":0.08,"smelter":0.16,"refinery":0.20,"chemical_plant":0.24,"ammo_factory":0.18,"research_lab":0.04}
+        rates={"miner":0.08,"smelter":0.16,"refinery":0.20,"chemical_plant":0.24,"ammo_factory":0.18,"research_lab":0.04,"burner_generator":0.12}
+        if b.kind=="burner_generator":
+            return rates["burner_generator"] if b.input_items.get("coal_ore",0)>0 else 0.0
         if b.kind=="miner":
             deposit=self.nearest_deposit(b.x,b.y,65)
             return rates["miner"] if deposit is not None and b.stored<20 and deposit.amount>0 else 0.0
@@ -414,7 +416,7 @@ class Simulation:
             self.spawn_timer=None
             self.raid_remaining=0
         for b in self.buildings:
-            if b.kind not in ("turret","cannon_turret","heavy_machine_gun","mortar"):continue
+            if b.kind not in ("turret","cannon_turret","heavy_machine_gun","mortar") or not b.powered:continue
             b.cooldown-=dt
             if b.cooldown<=0 and self.enemies:
                 e=min(self.enemies,key=lambda q:math.hypot(q.x-b.x,q.y-b.y));dist=math.hypot(e.x-b.x,e.y-b.y);reach=620 if b.kind=="mortar" else (520 if b.kind=="cannon_turret" else 390)
