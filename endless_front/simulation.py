@@ -14,7 +14,7 @@ class Simulation:
         self.items=[];self.enemies=[];self.bullets=[]
         self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell","water")}
         self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.pollution_cloud_decay=0.008;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
-        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator","pipe","fluid_tank","fluid_pump","water_pump","storage_chest","inserter"}
+        self.completed_research=set();self.unlocked={"miner","conveyor","splitter","underground_belt","smelter","turret","research_lab","power_pole","burner_generator","pipe","fluid_tank","fluid_pump","water_pump","storage_chest","inserter"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
     def _spend_stock(self,item,amount):
