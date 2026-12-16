@@ -11,7 +11,7 @@ BUILDINGS = [
     ("ammo_factory", "탄약 공장", 110), ("cannon_turret", "대포 포탑", 130),
     ("research_lab", "연구소", 25), ("heavy_machine_gun", "중기관총", 115),
     ("mortar", "박격포", 125), ("power_pole", "전신주", 8),
-    ("burner_generator", "석탄 화력 발전기", 40),
+    ("burner_generator", "석탄 화력 발전기", 40), ("solar_panel", "태양광 패널", 65),
 ]
 PANEL_W = 260
 
@@ -22,7 +22,7 @@ def run():
     clock=pygame.time.Clock();world=World();sim=Simulation(world);renderer=Renderer(screen)
     camera=[WORLD_W/2-SCREEN_W/2,WORLD_H/2-SCREEN_H/2]
     zoom=1.0;selected=None;direction=0;research_panel=False;running=True
-    research_keys={pygame.K_1:"ballistics",pygame.K_2:"heavy_weapons",pygame.K_3:"indirect_fire",pygame.K_4:"chemical_warfare",pygame.K_5:"oil_processing",pygame.K_6:"motorization",pygame.K_7:"industrial_mobilization"}
+    research_keys={pygame.K_1:"ballistics",pygame.K_2:"heavy_weapons",pygame.K_3:"indirect_fire",pygame.K_4:"chemical_warfare",pygame.K_5:"oil_processing",pygame.K_6:"motorization",pygame.K_7:"industrial_mobilization",pygame.K_8:"solar_power"}
     while running:
         dt=min(clock.tick(FPS)/1000,0.05)
         width,height=screen.get_size();panel_x=width-PANEL_W
