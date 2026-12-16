@@ -110,3 +110,16 @@ def test_storage_chest_accepts_belt_deliveries():
     sim.items=[ConveyorItem(0,0,"copper_plate")]
     for _ in range(3):sim._update_logistics(.8)
     assert chest.input_items.get("copper_plate",0)==1
+
+def test_splitter_alternates_items_between_two_output_belts():
+    sim=Simulation(World(seed=41))
+    from endless_front.entities import ConveyorItem
+    sim.conveyors=[
+        Conveyor(712,520,0),
+        Conveyor(760,520,0,"splitter"),
+        Conveyor(808,520,0),
+        Conveyor(808,568,0),
+    ]
+    sim.items=[ConveyorItem(1,48,"iron_ore"),ConveyorItem(1,48,"copper_ore")]
+    sim._update_logistics(.01)
+    assert {item.conveyor_index for item in sim.items}=={2,3}
