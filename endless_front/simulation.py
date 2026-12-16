@@ -139,6 +139,8 @@ class Simulation:
             self.items=[item for item in self.items if item.conveyor_index!=index]
             for item in self.items:
                 if item.conveyor_index>index:item.conveyor_index-=1
+            for belt in self.conveyors:
+                if belt.pair_index is not None and belt.pair_index>index:belt.pair_index-=1
             refund=6 if target[2].kind=="splitter" else (5 if target[2].kind in ("underground_in","underground_out") else 1)
             label="분배기" if target[2].kind=="splitter" else ("지하 벨트" if target[2].kind.startswith("underground") else "컨베이어")
             self.message=f"{label} 철거 완료 · 철판 {refund}개 반환"
