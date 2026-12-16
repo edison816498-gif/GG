@@ -23,6 +23,9 @@ class Simulation:
 
     def place(self, kind, x, y, direction=0):
         if kind == "conveyor":
+            # 벨트는 시작 라인과 같은 48px 간격의 숨은 배치 기준에 자동 정렬됩니다.
+            x = 40 + round((x - 40) / BELT_LENGTH) * BELT_LENGTH
+            y = 40 + round((y - 40) / BELT_LENGTH) * BELT_LENGTH
             if any(math.hypot(c.x-x,c.y-y) < BELT_LENGTH-4 for c in self.conveyors):
                 self.message = "컨베이어가 너무 가깝습니다. 한 칸 간격으로 배치하세요."
                 return False
@@ -90,10 +93,12 @@ class Simulation:
                     miner.progress-=1.0
                     deposit.amount=max(0,deposit.amount-1)
                     miner.stored+=1
+            miner.cooldown -= dt
             belt_index=self._miner_belt(miner)
-            if belt_index is not None and miner.stored>=1:
+            if belt_index is not None and miner.stored>=1 and miner.cooldown<=0:
                 self.items.append(ConveyorItem(belt_index,0.0))
                 miner.stored-=1
+                miner.cooldown=1.0/1.2
 
         for item in self.items[:]:
             belt=self.conveyors[item.conveyor_index]
