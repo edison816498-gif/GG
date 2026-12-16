@@ -152,6 +152,10 @@ class Renderer:
                 px=x+dx*half*t;py=y+dy*half*t
                 pygame.draw.line(s,(64,69,62),(px-dy*6*zoom,py+dx*6*zoom),(px+dy*6*zoom,py-dx*6*zoom),max(1,int(2*zoom)))
             pygame.draw.line(s,(178,150,99),(x-dy*8*zoom,y+dx*8*zoom),(x+dy*8*zoom,y-dx*8*zoom),max(1,int(2*zoom)))
+            if belt.kind=="splitter":
+                pygame.draw.circle(s,(213,190,132),(int(x),int(y)),max(4,int(8*zoom)))
+                pygame.draw.line(s,(227,207,155),(x,y),(x+dx*half*.65-dy*10*zoom,y+dy*half*.65+dx*10*zoom),max(2,int(2*zoom)))
+                pygame.draw.line(s,(227,207,155),(x,y),(x+dx*half*.65+dy*10*zoom,y+dy*half*.65-dx*10*zoom),max(2,int(2*zoom)))
 
         # Ore pieces sit on top of the moving belt surface.
         ic={"iron_ore":(174,181,177),"copper_ore":(220,139,91),"saltpeter":(225,218,181),
