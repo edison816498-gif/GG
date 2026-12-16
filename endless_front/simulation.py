@@ -13,8 +13,11 @@ class Simulation:
         self.conveyors = [Conveyor(568,520,0), Conveyor(616,520,0)]
         self.items = []
         self.enemies, self.bullets = [], []
+        self.inventory = {"iron_plate": 0.0, "copper_plate": 0.0, "crude_oil": 0.0,
+                          "heavy_fuel": 0.0, "diesel": 0.0, "gasoline": 0.0,
+                          "petroleum_gas": 0.0}
         self.ore = 0.0
-        self.iron_plate = 0.0
+        self.iron_plate = 0.0  # Kept as a compatibility alias for the existing HUD/build costs.
         self.base_hp = 1000.0
         self.elapsed = 0.0
         self.spawn_timer = 8.0
@@ -23,7 +26,6 @@ class Simulation:
 
     def place(self, kind, x, y, direction=0):
         if kind == "conveyor":
-            # 벨트는 시작 라인과 같은 48px 간격의 숨은 배치 기준에 자동 정렬됩니다.
             x = 40 + round((x - 40) / BELT_LENGTH) * BELT_LENGTH
             y = 40 + round((y - 40) / BELT_LENGTH) * BELT_LENGTH
             if any(math.hypot(c.x-x,c.y-y) < BELT_LENGTH-4 for c in self.conveyors):
@@ -36,6 +38,7 @@ class Simulation:
                 self.message = f"컨베이어 설치에는 철판 {BELT_COST}개가 필요합니다."
                 return False
             self.iron_plate -= BELT_COST
+            self.inventory["iron_plate"] = self.iron_plate
             self.conveyors.append(Conveyor(x,y,direction % 4))
             self.message = "컨베이어 설치 완료. R 키로 방향을 바꿀 수 있습니다."
             return True
@@ -43,20 +46,23 @@ class Simulation:
             self.message = "다른 건물과 너무 가깝습니다."
             return False
         if kind == "miner" and self.nearest_deposit(x,y,65) is None:
-            self.message = "철광석 매장지 위에 채굴기를 배치해야 합니다."
+            self.message = "자원 매장지 위에 채굴기를 배치해야 합니다."
             return False
-        costs = {"miner":0,"smelter":45,"turret":65}
+        costs = {"miner":0,"smelter":45,"turret":65,"refinery":80}
         if kind not in costs: return False
         if self.iron_plate < costs[kind]:
             self.message = f"철판이 부족합니다. 필요량: {costs[kind]}"
             return False
         self.iron_plate -= costs[kind]
+        self.inventory["iron_plate"] = self.iron_plate
         self.buildings.append(Building(kind,x,y))
-        self.message = {"miner":"채굴기 설치","smelter":"제련소 설치","turret":"포탑 설치"}[kind]
+        labels={"miner":"채굴기","smelter":"제련소","turret":"포탑","refinery":"정유소"}
+        self.message = labels[kind]+" 설치 완료"
         return True
 
-    def nearest_deposit(self,x,y,max_dist=999999):
-        choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits if d.amount>0]
+    def nearest_deposit(self,x,y,max_dist=999999,kind=None):
+        choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits
+                 if d.amount>0 and (kind is None or d.kind==kind)]
         if not choices: return None
         dist,dep=min(choices,key=lambda item:item[0])
         return dep if dist <= max_dist+dep.radius else None
@@ -75,12 +81,14 @@ class Simulation:
             if i!=index and math.hypot(candidate.x-ex,candidate.y-ey)<=15: return i
         return None
 
-    def _belt_output_smelter(self,index):
+    def _belt_output(self,index):
         belt=self.conveyors[index]
         dx,dy=belt.vector
         ex,ey=belt.x+dx*BELT_LENGTH,belt.y+dy*BELT_LENGTH
         for building in self.buildings:
-            if building.kind=="smelter" and building.input_ore<40 and math.hypot(building.x-ex,building.y-ey)<=48:
+            accepts = ((building.kind=="smelter" and building.input_items.get("iron_ore",0)+building.input_items.get("copper_ore",0)<40)
+                       or (building.kind=="refinery" and building.input_items.get("crude_oil",0)<60))
+            if accepts and math.hypot(building.x-ex,building.y-ey)<=48:
                 return building
         return None
 
@@ -93,10 +101,11 @@ class Simulation:
                     miner.progress-=1.0
                     deposit.amount=max(0,deposit.amount-1)
                     miner.stored+=1
+                    miner.output_kind = "crude_oil" if deposit.kind=="oil" else deposit.kind+"_ore"
             miner.cooldown -= dt
             belt_index=self._miner_belt(miner)
             if belt_index is not None and miner.stored>=1 and miner.cooldown<=0:
-                self.items.append(ConveyorItem(belt_index,0.0))
+                self.items.append(ConveyorItem(belt_index,0.0,getattr(miner,"output_kind","iron_ore")))
                 miner.stored-=1
                 miner.cooldown=1.0/1.2
 
@@ -109,17 +118,30 @@ class Simulation:
                 item.conveyor_index=next_index
                 item.progress=0.0
                 continue
-            smelter=self._belt_output_smelter(item.conveyor_index)
-            if smelter is not None:
-                smelter.input_ore+=1
+            receiver=self._belt_output(item.conveyor_index)
+            if receiver is not None:
+                receiver.input_items[item.kind]=receiver.input_items.get(item.kind,0)+1
                 self.items.remove(item)
             else:
                 item.progress=BELT_LENGTH-0.5
 
-        for smelter in (b for b in self.buildings if b.kind=="smelter"):
-            refined=min(smelter.input_ore,1.6*dt)
-            smelter.input_ore-=refined
-            self.iron_plate+=refined
+        for building in self.buildings:
+            if building.kind=="smelter":
+                for ore,plate in (("iron_ore","iron_plate"),("copper_ore","copper_plate")):
+                    available=building.input_items.get(ore,0)
+                    refined=min(available,1.6*dt)
+                    building.input_items[ore]=available-refined
+                    self.inventory[plate]=self.inventory.get(plate,0)+refined
+            elif building.kind=="refinery":
+                crude=building.input_items.get("crude_oil",0)
+                refined=min(crude,1.0*dt)
+                if refined:
+                    building.input_items["crude_oil"]=crude-refined
+                    self.inventory["heavy_fuel"]+=refined*0.4
+                    self.inventory["diesel"]+=refined*0.4
+                    self.inventory["gasoline"]+=refined*0.2
+                    self.inventory["petroleum_gas"]+=refined*0.2
+        self.iron_plate=self.inventory.get("iron_plate",0.0)
 
     def update(self,dt):
         self.elapsed+=dt

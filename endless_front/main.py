@@ -7,7 +7,7 @@ from .renderer import Renderer
 def run():
     pygame.init()
     screen=pygame.display.set_mode((SCREEN_W,SCREEN_H),pygame.RESIZABLE)
-    pygame.display.set_caption("ENDLESS FRONT — Python Prototype 0.2.0")
+    pygame.display.set_caption("ENDLESS FRONT — Python Prototype 0.3.0")
     clock=pygame.time.Clock()
     world=World()
     sim=Simulation(world)
@@ -27,9 +27,9 @@ def run():
                 elif event.key in (pygame.K_2,pygame.K_KP2): selected="smelter"
                 elif event.key in (pygame.K_3,pygame.K_KP3): selected="turret"
                 elif event.key in (pygame.K_4,pygame.K_KP4): selected="conveyor"
+                elif event.key in (pygame.K_5,pygame.K_KP5): selected="refinery"
                 elif event.key==pygame.K_r and selected=="conveyor": belt_direction=(belt_direction+1)%4
-            elif event.type==pygame.MOUSEWHEEL:
-                zoom=max(.55,min(1.6,zoom+event.y*.08))
+            elif event.type==pygame.MOUSEWHEEL: zoom=max(.55,min(1.6,zoom+event.y*.08))
             elif event.type==pygame.MOUSEBUTTONDOWN and event.button==1 and selected:
                 mx,my=event.pos
                 sim.place(selected,camera[0]+mx/zoom,camera[1]+my/zoom,belt_direction)

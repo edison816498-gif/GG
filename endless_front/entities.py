@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 @dataclass
 class Building:
@@ -10,9 +10,11 @@ class Building:
     cooldown: float = 0.0
     stored: float = 0.0
     input_ore: float = 0.0
+    input_items: dict = field(default_factory=dict)
+    output_kind: str = "iron_ore"
     @property
     def radius(self):
-        return {"miner": 27, "smelter": 31, "turret": 29}.get(self.kind, 24)
+        return {"miner": 27, "smelter": 31, "turret": 29, "refinery": 36}.get(self.kind, 24)
 
 @dataclass
 class Conveyor:
@@ -27,6 +29,7 @@ class Conveyor:
 class ConveyorItem:
     conveyor_index: int
     progress: float = 0.0
+    kind: str = "iron_ore"
 
 @dataclass
 class Enemy:
