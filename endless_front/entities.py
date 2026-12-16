@@ -20,12 +20,13 @@ class Building:
     power_output: float = 0.0
     powered: bool = True
     recipe_progress: float = 0.0
+    direction: int = 0
     def __post_init__(self):
-        self.power_demand = {"miner":1.0,"smelter":3.0,"turret":1.0,"refinery":5.0,"chemical_plant":5.0,"ammo_factory":4.0,"cannon_turret":4.0,"heavy_machine_gun":2.0,"mortar":3.0,"research_lab":2.0,"water_pump":2.0,"fluid_pump":1.0}.get(self.kind,0.0)
+        self.power_demand = {"miner":1.0,"smelter":3.0,"turret":1.0,"refinery":5.0,"chemical_plant":5.0,"ammo_factory":4.0,"cannon_turret":4.0,"heavy_machine_gun":2.0,"mortar":3.0,"research_lab":2.0,"water_pump":2.0,"fluid_pump":1.0,"inserter":1.5}.get(self.kind,0.0)
         self.power_output = {"solar_panel":16.0}.get(self.kind,0.0)
     @property
     def radius(self):
-        return {"miner":27,"smelter":31,"turret":29,"refinery":36,"chemical_plant":34,"ammo_factory":34,"cannon_turret":34,"heavy_machine_gun":30,"mortar":35,"research_lab":30,"burner_generator":38,"solar_panel":28,"power_pole":12,"water_pump":30,"pipe":10,"fluid_tank":25,"fluid_pump":18,"storage_chest":20}.get(self.kind,24)
+        return {"miner":27,"smelter":31,"turret":29,"refinery":36,"chemical_plant":34,"ammo_factory":34,"cannon_turret":34,"heavy_machine_gun":30,"mortar":35,"research_lab":30,"burner_generator":38,"solar_panel":28,"power_pole":12,"water_pump":30,"pipe":10,"fluid_tank":25,"fluid_pump":18,"storage_chest":20,"inserter":12}.get(self.kind,24)
 
 @dataclass
 class Conveyor:
