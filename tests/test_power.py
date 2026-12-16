@@ -47,3 +47,11 @@ def test_solar_panel_generates_power_without_fuel():
     sim._update_power_networks(1.0)
     assert panel.power_output==16
     assert lab.powered
+
+def test_idle_generator_does_not_burn_coal_without_consumers():
+    sim=Simulation(World(41))
+    generator=Building("burner_generator",500,500)
+    generator.input_items["coal_ore"]=5
+    sim.buildings=[generator]
+    sim._update_power_networks(1.0)
+    assert generator.input_items["coal_ore"]==5
