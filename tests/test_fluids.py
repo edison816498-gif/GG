@@ -37,3 +37,12 @@ def test_fluid_pump_increases_network_transfer_rate():
     sim.buildings=[source,pipe,booster,tank]
     sim._update_fluid_networks(1.0)
     assert pipe.input_fluids.get("water",0)+tank.input_fluids.get("water",0)>8
+
+def test_water_pump_extracts_only_groundwater():
+    sim=Simulation(World(41))
+    deposit=next(d for d in sim.world.deposits if d.kind=="water")
+    pump=Building("water_pump",deposit.x,deposit.y)
+    sim.buildings=[pump]
+    sim._update_logistics(5.0)
+    assert pump.output_fluids.get("water",0)>0
+    assert sim.inventory["water"]>0
