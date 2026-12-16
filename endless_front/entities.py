@@ -32,6 +32,8 @@ class Conveyor:
     x: float
     y: float
     direction: int = 0
+    kind: str = "conveyor"
+    output_cursor: int = 0
     @property
     def vector(self):
         return ((1,0),(0,1),(-1,0),(0,-1))[self.direction%4]
