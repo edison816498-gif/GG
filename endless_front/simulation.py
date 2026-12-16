@@ -206,6 +206,7 @@ class Simulation:
             kind=kind,attack_damage=damage,attack_interval=interval,detection_range=detection))
 
     def _nearest_defensive_threat(self,e):
+        if e.kind=="raider":return None
         defenses=[b for b in self.buildings if b.kind in ("turret","cannon_turret","heavy_machine_gun","mortar")]
         nearby=[(math.hypot(b.x-e.x,b.y-e.y),b) for b in defenses]
         nearby=[pair for pair in nearby if pair[0]<=e.detection_range]

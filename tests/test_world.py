@@ -211,6 +211,7 @@ def test_heavy_raider_has_high_health_and_prioritizes_defenses():
     e=Enemy(900,900,kind="heavy",strategic_target=factory,detection_range=270)
     assert s._nearest_defensive_threat(e) is turret
     assert e.hp==65  # defaults remain backward compatible for manually created enemies
+    s.pollution=120
     s._spawn_raid_enemy(0,1)
     heavy=s.enemies[-1]
     assert heavy.kind=="heavy" and heavy.hp==190 and heavy.speed==22
