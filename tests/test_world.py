@@ -1,6 +1,7 @@
 from endless_front.world import World
 from endless_front.simulation import Simulation
-from endless_front.entities import Building,Conveyor,Enemy\nfrom endless_front.research import RESEARCH
+from endless_front.entities import Building,Conveyor,Enemy
+from endless_front.research import RESEARCH
 
 def test_six_resource_types_and_counts():
     w=World(41);counts={k:sum(d.kind==k for d in w.deposits) for k in ("iron","copper","saltpeter","oil","coal","sulfur")}
