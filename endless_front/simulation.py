@@ -126,8 +126,8 @@ class Simulation:
             self.iron_plate=self.inventory["iron_plate"]
         return True
 
-    def nearest_deposit(self,x,y,max_dist=999999,kind=None):
-        choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits if d.amount>0 and (kind is None or d.kind==kind)]
+    def nearest_deposit(self,x,y,max_dist=999999,kind=None,exclude=None):
+        choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits if d.amount>0 and (kind is None or d.kind==kind) and (exclude is None or d.kind!=exclude)]
         if not choices:return None
         dist,dep=min(choices,key=lambda q:q[0]);return dep if dist<=max_dist+dep.radius else None
     def _miner_belt(self,m):
@@ -217,15 +217,22 @@ class Simulation:
                 if b.power_demand==0:b.powered=True
 
     def _update_logistics(self,dt):
-        for m in (b for b in self.buildings if b.kind=="miner" and b.powered):
-            d=self.nearest_deposit(m.x,m.y,65)
+        for m in (b for b in self.buildings if b.kind in ("miner","water_pump") and b.powered):
+            is_water=m.kind=="water_pump"
+            d=self.nearest_deposit(m.x,m.y,65,kind="water" if is_water else None,exclude=None if is_water else "water")
             if d and d.amount>0:
-                m.progress+=1.2*dt
-                while m.progress>=1 and m.stored<20:
-                    m.progress-=1;d.amount=max(0,d.amount-1);m.stored+=1;m.output_kind=MINED_ITEMS[d.kind]
-            m.cooldown-=dt;i=self._miner_belt(m)
-            if i is not None and m.stored>=1 and m.cooldown<=0:
-                self.items.append(ConveyorItem(i,0,getattr(m,"output_kind","iron_ore")));m.stored-=1;m.cooldown=1/1.2
+                m.progress+=(.8 if is_water else 1.2)*dt
+                while m.progress>=1 and d.amount>0 and m.stored<20:
+                    m.progress-=1;d.amount=max(0,d.amount-1)
+                    if is_water:
+                        m.output_fluids["water"]=m.output_fluids.get("water",0)+1
+                        self.inventory["water"]=self.inventory.get("water",0)+1
+                    else:
+                        m.stored+=1;m.output_kind=MINED_ITEMS[d.kind]
+            if not is_water:
+                m.cooldown-=dt;i=self._miner_belt(m)
+                if i is not None and m.stored>=1 and m.cooldown<=0:
+                    self.items.append(ConveyorItem(i,0,getattr(m,"output_kind","iron_ore")));m.stored-=1;m.cooldown=1/1.2
         # Producer buildings feed items onto belts from the belt's entry side.
         for i,belt in enumerate(self.conveyors):
             if any(item.conveyor_index==i for item in self.items):
