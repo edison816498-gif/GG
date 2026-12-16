@@ -17,10 +17,23 @@ class Simulation:
         self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
+    def _spend_stock(self,item,amount):
+        """Spend warehouse stock and remove the same quantity from producer output buffers."""
+        remaining=float(amount)
+        self.inventory[item]=max(0.0,self.inventory.get(item,0.0)-remaining)
+        for building in self.buildings:
+            available=building.output_items.get(item,0.0)
+            used=min(available,remaining)
+            if used:
+                building.output_items[item]=available-used
+                remaining-=used
+            if remaining<=1e-9:break
+        if item=="iron_plate":self.iron_plate=self.inventory[item]
+
     def research(self,key):
         if not can_research(key,self.completed_research):self.message="선행 연구가 필요하거나 이미 완료한 연구입니다.";return False
         if not affordable(key,self.inventory):self.message="연구 자원이 부족합니다.";return False
-        for item,n in RESEARCH[key].cost.items():self.inventory[item]-=n
+        for item,n in RESEARCH[key].cost.items():self._spend_stock(item,n)
         self.iron_plate=self.inventory["iron_plate"]
         self.completed_research.add(key);self.unlocked.update(RESEARCH[key].unlocks);self.message="연구 완료: "+RESEARCH[key].name;return True
 
@@ -55,14 +68,12 @@ class Simulation:
             self.message=reason
             return False
         if kind=="conveyor":
-            self.iron_plate-=BELT_COST
-            self.inventory["iron_plate"]=self.iron_plate
+            self._spend_stock("iron_plate",BELT_COST)
             self.conveyors.append(Conveyor(x,y,direction%4))
             self.message="컨베이어 설치 완료"
             return True
         costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
-        self.iron_plate-=costs[kind]
-        self.inventory["iron_plate"]=self.iron_plate
+        self._spend_stock("iron_plate",costs[kind])
         self.buildings.append(Building(kind,x,y))
         self.message=kind+" 설치 완료"
         return True
