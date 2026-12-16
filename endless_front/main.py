@@ -42,7 +42,7 @@ def run():
             elif e.type==pygame.MOUSEBUTTONDOWN:
                 mx,my=e.pos
                 if e.button==3:
-                    if selected in ("conveyor","splitter") and mx<panel_x: direction=(direction+1)%4
+                    if selected in ("conveyor","splitter","underground_belt") and mx<panel_x: direction=(direction+1)%4
                     else: selected=None
                 elif e.button==1:
                     if mx>=panel_x:
