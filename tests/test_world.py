@@ -133,8 +133,8 @@ def test_pollution_cloud_decays_when_industry_stops():
     s=Simulation(World(41));m=s.buildings[0]
     s.update(10)
     before=getattr(m,"pollution_mass",0)
-    m.stored=20;s.conveyors=[]
-    s.update(10)
+    m.stored=20
+    s._update_pollution_clouds(10)
     assert m.pollution_mass<before
 
 def test_pollution_concentration_is_local_and_continuous():

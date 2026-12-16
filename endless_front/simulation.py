@@ -183,6 +183,7 @@ class Simulation:
         self.elapsed+=dt
         self._update_logistics(dt)
         self.pollution+=self._pollution_rate()*dt
+        self._update_pollution_clouds(dt)
         if self.pollution>=self.pollution_threshold:
             if self.raid_remaining>0:
                 self.raid_spawn_timer-=dt
