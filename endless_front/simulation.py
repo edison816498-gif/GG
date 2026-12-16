@@ -121,8 +121,9 @@ class Simulation:
         accepts={
             "smelter":{"iron_ore","copper_ore"},
             "refinery":{"crude_oil"},
-            "chemical_plant":{"saltpeter","coal_ore","sulfur_ore"},
+            "chemical_plant":{"saltpeter","coal_ore","sulfur_ore","nitric_acid","charcoal","sulfur"},
             "ammo_factory":{"iron_plate","copper_plate","gunpowder"},
+            "research_lab":{"iron_plate","copper_plate"},
             "cannon_turret":{"cannon_round"},
             "heavy_machine_gun":{"heavy_mg_round"},
             "mortar":{"mortar_shell"},
@@ -135,14 +136,15 @@ class Simulation:
         sx,sy=belt.x-dx*BELT_LENGTH,belt.y-dy*BELT_LENGTH
         outputs={
             "smelter":("iron_plate","copper_plate"),
-            "chemical_plant":("gunpowder",),
+            "chemical_plant":("nitric_acid","charcoal","sulfur","gunpowder"),
             "refinery":("heavy_fuel","diesel","gasoline","petroleum_gas"),
             "ammo_factory":("cannon_round","heavy_mg_round","mortar_shell"),
+            "research_lab":("research_data",),
         }
         for building in self.buildings:
             if math.hypot(building.x-sx,building.y-sy)<=building.radius+16:
                 for item in outputs.get(building.kind,()):
-                    if self.inventory.get(item,0)>=1:
+                    if building.output_items.get(item,0)>=1:
                         return building,item
         return None,None
     def _belt_output(self,i):
@@ -167,7 +169,7 @@ class Simulation:
                 continue
             producer,item_kind=self._belt_source(i)
             if producer is not None:
-                self.inventory[item_kind]-=1
+                producer.output_items[item_kind]-=1
                 self.items.append(ConveyorItem(i,0.0,item_kind))
         for item in self.items[:]:
             belt=self.conveyors[item.conveyor_index];item.progress+=72*dt
@@ -178,41 +180,52 @@ class Simulation:
             if receiver:receiver.input_items[item.kind]=receiver.input_items.get(item.kind,0)+1;self.items.remove(item)
             else:item.progress=BELT_LENGTH-.5
         for b in self.buildings:
+            # Recipes consume machine-local buffers and produce machine-local outputs.
             if b.kind=="smelter":
                 for ore,plate in (("iron_ore","iron_plate"),("copper_ore","copper_plate")):
-                    n=min(b.input_items.get(ore,0),1.6*dt);b.input_items[ore]=b.input_items.get(ore,0)-n;self.inventory[plate]+=n
+                    n=min(b.input_items.get(ore,0),1.6*dt)
+                    if n>0:
+                        b.input_items[ore]-=n
+                        b.output_items[plate]=b.output_items.get(plate,0)+n
             elif b.kind=="refinery":
-                n=min(b.input_items.get("crude_oil",0),dt);b.input_items["crude_oil"]-=n
-                for k,r in (("heavy_fuel",.4),("diesel",.4),("gasoline",.2),("petroleum_gas",.2)):self.inventory[k]+=n*r
+                n=min(b.input_items.get("crude_oil",0),dt)
+                if n>0:
+                    b.input_items["crude_oil"]-=n
+                    for k,r in (("heavy_fuel",.4),("diesel",.4),("gasoline",.2),("petroleum_gas",.2)):
+                        b.output_items[k]=b.output_items.get(k,0)+n*r
             elif b.kind=="chemical_plant":
-                n=min(b.input_items.get("saltpeter",0)/2,dt/3)
-                b.input_items["saltpeter"]=b.input_items.get("saltpeter",0)-2*n;self.inventory["nitric_acid"]+=n
-                n=min(b.input_items.get("coal_ore",0),dt);b.input_items["coal_ore"]=b.input_items.get("coal_ore",0)-n;self.inventory["charcoal"]+=n*.8
-                n=min(b.input_items.get("sulfur_ore",0),dt);b.input_items["sulfur_ore"]=b.input_items.get("sulfur_ore",0)-n;self.inventory["sulfur"]+=n*.8
-                n=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"],dt/3)
-                self.inventory["nitric_acid"]-=n;self.inventory["charcoal"]-=n;self.inventory["sulfur"]-=n;self.inventory["gunpowder"]+=2*n
+                recipes=(
+                    ({"saltpeter":2},{"nitric_acid":1},1/3),
+                    ({"coal_ore":1},{"charcoal":.8},1.0),
+                    ({"sulfur_ore":1},{"sulfur":.8},1.0),
+                    ({"nitric_acid":1,"charcoal":1,"sulfur":1},{"gunpowder":2},1/3),
+                )
+                for inputs,outputs,rate in recipes:
+                    amount=dt*rate
+                    for item,qty in inputs.items():
+                        amount=min(amount,b.input_items.get(item,0)/qty)
+                    if amount<=0:continue
+                    for item,qty in inputs.items():b.input_items[item]-=amount*qty
+                    for item,qty in outputs.items():b.output_items[item]=b.output_items.get(item,0)+amount*qty
             elif b.kind=="research_lab":
-                # Convert a balanced flow of metal plates into research data.
-                n=min(self.inventory["iron_plate"],self.inventory["copper_plate"],dt/4)
-                self.inventory["iron_plate"]-=n
-                self.inventory["copper_plate"]-=n
-                self.inventory["research_data"]+=n
+                n=min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0),dt/4)
+                if n>0:
+                    b.input_items["iron_plate"]-=n
+                    b.input_items["copper_plate"]-=n
+                    b.output_items["research_data"]=b.output_items.get("research_data",0)+n
             elif b.kind=="ammo_factory":
-                n=min(b.input_items.get("copper_plate",0),b.input_items.get("iron_plate",0),b.input_items.get("gunpowder",0),dt/2)
-                b.input_items["copper_plate"]=b.input_items.get("copper_plate",0)-n
-                b.input_items["iron_plate"]=b.input_items.get("iron_plate",0)-n
-                b.input_items["gunpowder"]=b.input_items.get("gunpowder",0)-n
-                self.inventory["cannon_round"]+=4*n
+                recipes=[("cannon_round",{"copper_plate":1,"iron_plate":1,"gunpowder":1},4,2)]
                 if "heavy_mg_round" in self.unlocked:
-                    n=min(b.input_items.get("copper_plate",0),b.input_items.get("gunpowder",0),dt/2)
-                    b.input_items["copper_plate"]=b.input_items.get("copper_plate",0)-n
-                    b.input_items["gunpowder"]=b.input_items.get("gunpowder",0)-n
-                    self.inventory["heavy_mg_round"]+=8*n
+                    recipes.append(("heavy_mg_round",{"copper_plate":1,"gunpowder":1},8,2))
                 if "mortar_shell" in self.unlocked:
-                    n=min(b.input_items.get("iron_plate",0)/3,b.input_items.get("gunpowder",0)/3,dt/4)
-                    b.input_items["iron_plate"]=b.input_items.get("iron_plate",0)-3*n
-                    b.input_items["gunpowder"]=b.input_items.get("gunpowder",0)-3*n
-                    self.inventory["mortar_shell"]+=2*n
+                    recipes.append(("mortar_shell",{"iron_plate":3,"gunpowder":3},2,4))
+                for product,inputs,yield_count,cycle in recipes:
+                    amount=dt/cycle
+                    for item,qty in inputs.items():
+                        amount=min(amount,b.input_items.get(item,0)/qty)
+                    if amount<=0:continue
+                    for item,qty in inputs.items():b.input_items[item]-=amount*qty
+                    b.output_items[product]=b.output_items.get(product,0)+amount*yield_count
         self.iron_plate=self.inventory["iron_plate"]
 
     def bottleneck_report(self):
@@ -228,7 +241,7 @@ class Simulation:
                 alerts.append("정유소 원유 적체")
             elif b.kind=="chemical_plant" and max(b.input_items.values(),default=0)>=40:
                 alerts.append("화학공장 원료 적체")
-            elif b.kind=="research_lab" and min(self.inventory["iron_plate"],self.inventory["copper_plate"])<1:
+            elif b.kind=="research_lab" and min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0))<1:
                 alerts.append("연구실 금속 원료 부족")
             elif b.kind=="ammo_factory" and min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0),b.input_items.get("gunpowder",0))<1:
                 alerts.append("탄약공장 컨베이어 원료 부족")
@@ -251,7 +264,7 @@ class Simulation:
             return rates["refinery"] if b.input_items.get("crude_oil",0)>0 else 0.0
         if b.kind=="chemical_plant":
             raw=any(b.input_items.get(k,0)>0 for k in ("saltpeter","coal_ore","sulfur_ore"))
-            intermediates=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"])>0
+            intermediates=min(b.input_items.get("nitric_acid",0),b.input_items.get("charcoal",0),b.input_items.get("sulfur",0))>0
             return rates["chemical_plant"] if raw or intermediates else 0.0
         if b.kind=="ammo_factory":
             cannon=min(b.input_items.get("gunpowder",0),b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0))>0
@@ -259,7 +272,7 @@ class Simulation:
             mortar="mortar_shell" in self.unlocked and min(b.input_items.get("gunpowder",0),b.input_items.get("iron_plate",0))>=3
             return rates["ammo_factory"] if cannon or heavy or mortar else 0.0
         if b.kind=="research_lab":
-            return rates["research_lab"] if min(self.inventory["iron_plate"],self.inventory["copper_plate"])>0 else 0.0
+            return rates["research_lab"] if min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0))>0 else 0.0
         return 0.0
 
     def _pollution_rate(self):
