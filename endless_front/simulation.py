@@ -115,8 +115,8 @@ class Simulation:
             self.items=[item for item in self.items if item.conveyor_index!=index]
             for item in self.items:
                 if item.conveyor_index>index:item.conveyor_index-=1
-            refund=1
-            self.message="컨베이어 철거 완료 · 철판 1개 반환"
+            refund=6 if target[2].kind=="splitter" else 1
+            self.message=f"{'분배기' if target[2].kind=='splitter' else '컨베이어'} 철거 완료 · 철판 {refund}개 반환"
         else:
             self.buildings.remove(target)
             costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
