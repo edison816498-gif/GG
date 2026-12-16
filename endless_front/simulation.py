@@ -39,15 +39,15 @@ class Simulation:
 
     def preview_place(self,kind,x,y,direction=0):
         """Return snapped placement coordinates, validity and a user-facing reason."""
-        if kind in ("conveyor","pipe"):
+        if kind in ("conveyor","splitter","pipe"):
             x=40+round((x-40)/BELT_LENGTH)*BELT_LENGTH
             y=40+round((y-40)/BELT_LENGTH)*BELT_LENGTH
-            if kind=="conveyor":
+            if kind in ("conveyor","splitter"):
                 if any(math.hypot(c.x-x,c.y-y)<BELT_LENGTH-4 for c in self.conveyors):
                     return x,y,False,"컨베이어가 너무 가깝습니다."
                 if any(math.hypot(b.x-x,b.y-y)<b.radius+10 for b in self.buildings):
                     return x,y,False,"건물과 겹칩니다."
-                cost=BELT_COST
+                cost=BELT_COST if kind=="conveyor" else 12
             else:
                 if any(b.kind=="pipe" and math.hypot(b.x-x,b.y-y)<BELT_LENGTH-4 for b in self.buildings):
                     return x,y,False,"파이프가 너무 가깝습니다."
@@ -75,10 +75,11 @@ class Simulation:
         if not valid:
             self.message=reason
             return False
-        if kind=="conveyor":
-            self._spend_stock("iron_plate",BELT_COST)
-            self.conveyors.append(Conveyor(x,y,direction%4))
-            self.message="컨베이어 설치 완료"
+        if kind in ("conveyor","splitter"):
+            cost=BELT_COST if kind=="conveyor" else 12
+            self._spend_stock("iron_plate",cost)
+            self.conveyors.append(Conveyor(x,y,direction%4,kind))
+            self.message="분배기 설치 완료" if kind=="splitter" else "컨베이어 설치 완료"
             return True
         if kind=="pipe":
             self._spend_stock("iron_plate",1)
@@ -136,6 +137,13 @@ class Simulation:
         dist,i=min(choices);return i if dist<=70 else None
     def _belt_next(self,i):
         b=self.conveyors[i];dx,dy=b.vector;ex=b.x+dx*BELT_LENGTH;ey=b.y+dy*BELT_LENGTH
+        if b.kind=="splitter":
+            px,py=-dy,dx
+            candidates=[j for j,c in enumerate(self.conveyors) if j!=i and min(math.hypot(c.x-ex-px*BELT_LENGTH,c.y-ey-py*BELT_LENGTH),math.hypot(c.x-ex+px*BELT_LENGTH,c.y-ey+py*BELT_LENGTH),math.hypot(c.x-ex,c.y-ey))<=15]
+            if not candidates:return None
+            chosen=candidates[b.output_cursor%len(candidates)]
+            b.output_cursor+=1
+            return chosen
         return next((j for j,c in enumerate(self.conveyors) if j!=i and math.hypot(c.x-ex,c.y-ey)<=15),None)
     def _belt_output_smelter(self,i):
         b=self.conveyors[i];dx,dy=b.vector;ex=b.x+dx*BELT_LENGTH;ey=b.y+dy*BELT_LENGTH
