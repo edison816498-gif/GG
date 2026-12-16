@@ -66,6 +66,42 @@ class Simulation:
         self.buildings.append(Building(kind,x,y))
         self.message=kind+" 설치 완료"
         return True
+    def preview_demolish(self,x,y):
+        """Find the nearest removable structure under the cursor."""
+        choices=[]
+        for b in self.buildings:
+            d=math.hypot(b.x-x,b.y-y)
+            if d<=b.radius+14: choices.append((d,b.x,b.y,b))
+        for i,c in enumerate(self.conveyors):
+            d=math.hypot(c.x-x,c.y-y)
+            if d<=BELT_LENGTH*.42+12: choices.append((d,c.x,c.y,("conveyor",i,c)))
+        if not choices:return x,y,False,"철거할 건물을 가리키세요.",None
+        _,tx,ty,target=min(choices,key=lambda q:q[0])
+        return tx,ty,True,"철거 가능 · 클릭하여 철거",target
+
+    def demolish(self,x,y):
+        px,py,valid,reason,target=self.preview_demolish(x,y)
+        if not valid:
+            self.message=reason
+            return False
+        if isinstance(target,tuple):
+            index=target[1]
+            self.conveyors.pop(index)
+            self.items=[item for item in self.items if item.conveyor_index!=index]
+            for item in self.items:
+                if item.conveyor_index>index:item.conveyor_index-=1
+            refund=1
+            self.message="컨베이어 철거 완료 · 철판 1개 반환"
+        else:
+            self.buildings.remove(target)
+            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
+            refund=costs.get(target.kind,0)*0.5
+            self.message=f"{target.kind} 철거 완료 · 철판 {refund:g}개 반환"
+        if refund:
+            self.inventory["iron_plate"]+=refund
+            self.iron_plate=self.inventory["iron_plate"]
+        return True
+
     def nearest_deposit(self,x,y,max_dist=999999,kind=None):
         choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits if d.amount>0 and (kind is None or d.kind==kind)]
         if not choices:return None
