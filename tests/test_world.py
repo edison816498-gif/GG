@@ -103,3 +103,21 @@ def test_raid_size_scales_with_pollution():
     assert len(s.enemies)==2 and s.raid_remaining==1
     s.update(.86)
     assert len(s.enemies)==3 and s.raid_remaining==0
+
+
+def test_stalled_full_miner_does_not_generate_pollution():
+    s=Simulation(World(41));m=s.buildings[0];m.stored=20
+    s.conveyors=[]
+    assert s._pollution_rate()==0
+
+def test_ammo_factory_pollution_requires_an_unlocked_working_recipe():
+    s=Simulation(World(41));factory=Building("ammo_factory",1000,1000);s.buildings.append(factory)
+    s.inventory.update(gunpowder=5,copper_plate=5,iron_plate=0)
+    assert s._pollution_rate()==0
+    s.unlocked.add("heavy_mg_round")
+    assert s._pollution_rate()>0
+
+def test_chemical_plant_pollutes_while_processing_intermediates():
+    s=Simulation(World(41));plant=Building("chemical_plant",1000,1000);s.buildings.append(plant)
+    s.inventory.update(nitric_acid=2,charcoal=2,sulfur=2)
+    assert s._pollution_rate()>0

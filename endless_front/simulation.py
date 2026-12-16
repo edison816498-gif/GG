@@ -142,15 +142,24 @@ class Simulation:
         total=0.0
         for b in self.buildings:
             if b.kind=="miner":
-                if self.nearest_deposit(b.x,b.y,65) is not None:total+=rates["miner"]
+                # A full output buffer means the miner is stalled, not working.
+                deposit=self.nearest_deposit(b.x,b.y,65)
+                if deposit is not None and b.stored<20 and deposit.amount>0:total+=rates["miner"]
             elif b.kind=="smelter":
-                if any(v>0 for v in b.input_items.values()):total+=rates["smelter"]
-            elif b.kind in ("refinery","chemical_plant"):
-                if any(v>0 for v in b.input_items.values()):total+=rates[b.kind]
+                if any(b.input_items.get(k,0)>0 for k in ("iron_ore","copper_ore")):total+=rates["smelter"]
+            elif b.kind=="refinery":
+                if b.input_items.get("crude_oil",0)>0:total+=rates["refinery"]
+            elif b.kind=="chemical_plant":
+                raw=any(b.input_items.get(k,0)>0 for k in ("saltpeter","coal_ore","sulfur_ore"))
+                intermediates=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"])>0
+                if raw or intermediates:total+=rates["chemical_plant"]
             elif b.kind=="ammo_factory":
-                if min(self.inventory["gunpowder"],self.inventory["iron_plate"],self.inventory["copper_plate"])>0:total+=rates[b.kind]
+                cannon=min(self.inventory["gunpowder"],self.inventory["iron_plate"],self.inventory["copper_plate"])>0
+                heavy="heavy_mg_round" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["copper_plate"])>0
+                mortar="mortar_shell" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["iron_plate"])>=3
+                if cannon or heavy or mortar:total+=rates["ammo_factory"]
             elif b.kind=="research_lab":
-                if min(self.inventory["iron_plate"],self.inventory["copper_plate"])>0:total+=rates[b.kind]
+                if min(self.inventory["iron_plate"],self.inventory["copper_plate"])>0:total+=rates["research_lab"]
         return total
 
     def update(self,dt):
