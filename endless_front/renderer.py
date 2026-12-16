@@ -35,6 +35,7 @@ class Renderer:
         lines=[f"ENDLESS FRONT | 철판 {v['iron_plate']:.0f} 구리판 {v['copper_plate']:.0f} | 기지 {sim.base_hp:.0f} | 격퇴 {sim.kills}",
         f"질산염 {v['saltpeter']:.0f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 중기관총탄 {v['heavy_mg_round']:.0f} 박격포탄 {v['mortar_shell']:.0f}",
         f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 완료 연구 {len(sim.completed_research)}",
+        f"산업 오염도 {sim.pollution:.1f}/{sim.pollution_threshold:.0f} | 적 탐지: "+("습격 시작" if sim.pollution>=sim.pollution_threshold else ("주의" if sim.pollution>=sim.pollution_threshold*.75 else "미탐지")),
         "1~9 산업·기본무기 | F1 중기관총 · F2 박격포",
         "WASD 이동 · 휠 확대 · 좌클릭 설치 · R 컨베이어 회전 · T 연구 패널 · ESC 취소",("병목: "+(" · ".join(sim.bottleneck_report()) if sim.bottleneck_report() else "없음")),sim.message]
         for i,line in enumerate(lines):s.blit(self.font.render(line,True,(230,232,218)),(18,5+i*24))
