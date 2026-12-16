@@ -146,6 +146,19 @@ class Renderer:
         pygame.draw.rect(s,(64,72,68),(int(x-8*zoom),int(y-12*zoom),16*zoom,22*zoom))
         pygame.draw.line(s,(209,183,121),(x,y-22*zoom),(x,y-57*zoom),max(2,int(2*zoom)))
 
+        # Power cables visualize the active local electrical network.
+        for i,a in enumerate(sim.buildings):
+            if a.kind not in ("power_pole","burner_generator","solar_panel"):continue
+            for b in sim.buildings[i+1:]:
+                if b.kind in ("power_pole","burner_generator","solar_panel"):
+                    limit=170
+                else:
+                    limit=170 if a.kind=="power_pole" else 105
+                if math.hypot(a.x-b.x,a.y-b.y)<=limit:
+                    ax,ay=(a.x-ox)*zoom,(a.y-oy)*zoom
+                    bx,by=(b.x-ox)*zoom,(b.y-oy)*zoom
+                    pygame.draw.line(s,(76,103,81),(ax,ay-24*zoom),(bx,by-24*zoom),max(1,int(2*zoom)))
+
         # Industrial structures cast shadows and expose roof/wall depth.
         for b in sorted(sim.buildings,key=lambda v:v.y):
             x,y=(b.x-ox)*zoom,(b.y-oy)*zoom
@@ -260,7 +273,7 @@ class Renderer:
         hud=pygame.Surface((s.get_width(),200),pygame.SRCALPHA);hud.fill((14,18,18,225));s.blit(hud,(0,0));v=sim.inventory
         lines=[f"ENDLESS FRONT | 철판 {v['iron_plate']:.0f} 구리판 {v['copper_plate']:.0f} | 기지 {sim.base_hp:.0f} | 격퇴 {sim.kills}",
         f"질산염 {v['saltpeter']:.0f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 중기관총탄 {v['heavy_mg_round']:.0f} 박격포탄 {v['mortar_shell']:.0f}",
-        f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 완료 연구 {len(sim.completed_research)}",
+        f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 전력 {sum(b.power_output for b in sim.buildings):.0f}/{sum(b.power_demand for b in sim.buildings if b.powered):.0f} | 연구 {len(sim.completed_research)}",
         f"산업 오염도 {sim.pollution:.1f}/{sim.pollution_threshold:.0f} | 적 탐지: "+("습격 중" if sim.raid_remaining>0 else ("습격 시작" if sim.pollution>=sim.pollution_threshold else ("주의" if sim.pollution>=sim.pollution_threshold*.75 else "미탐지"))),
         "1~9 산업·기본무기 | F1 중기관총 · F2 박격포",
         "WASD 이동 · 휠 확대 · 좌클릭 설치 · R/E/Q 또는 우클릭 컨베이어 회전 · T 연구 · ESC 취소",("병목: "+(" · ".join(sim.bottleneck_report()) if sim.bottleneck_report() else "없음")),sim.message]
