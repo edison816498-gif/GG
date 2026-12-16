@@ -185,6 +185,12 @@ class Simulation:
         bx,by=BASE_POS
         return max(candidates,key=lambda b:getattr(b,"pollution_mass",0.0)/(1.0+math.hypot(b.x-bx,b.y-by)/1200.0))
 
+    def _nearest_defensive_threat(self,e):
+        defenses=[b for b in self.buildings if b.kind in ("turret","cannon_turret","heavy_machine_gun","mortar")]
+        nearby=[(math.hypot(b.x-e.x,b.y-e.y),b) for b in defenses]
+        nearby=[pair for pair in nearby if pair[0]<=190.0]
+        return min(nearby,key=lambda pair:pair[0])[1] if nearby else None
+
     def update(self,dt):
         self.elapsed+=dt
         self._update_logistics(dt)
@@ -206,7 +212,8 @@ class Simulation:
                 if self.spawn_timer<=0:
                     self.current_raid_size=min(8,1+int((self.pollution-self.pollution_threshold)//25))
                     a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS
-                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620))
+                    target=self._select_raid_target()
+                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620,target_building=target,strategic_target=target))
                     self.raid_remaining=self.current_raid_size-1
                     if self.raid_remaining>0:self.raid_spawn_timer=.85
                     else:self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
@@ -244,8 +251,10 @@ class Simulation:
             elif dist:p.x+=dx/dist*step;p.y+=dy/dist*step
         bx,by=BASE_POS
         for e in self.enemies[:]:
-            target=e.target_building
-            if target not in self.buildings:target=None;e.target_building=None
+            if e.strategic_target not in self.buildings:e.strategic_target=None
+            defense=self._nearest_defensive_threat(e)
+            target=defense if defense is not None else e.strategic_target
+            e.target_building=target
             if target is not None:
                 dx,dy=target.x-e.x,target.y-e.y;dist=math.hypot(dx,dy);reach=target.radius+16
                 if dist>reach and dist:
@@ -255,7 +264,9 @@ class Simulation:
                     if e.attack_cd<=0:
                         target.hp-=12;e.attack_cd=1.0
                         if target.hp<=0:
-                            self.buildings.remove(target);e.target_building=None
+                            self.buildings.remove(target)
+                            if target is e.strategic_target:e.strategic_target=None
+                            e.target_building=None
             else:
                 dx,dy=bx-e.x,by-e.y;dist=math.hypot(dx,dy)
                 if dist>58 and dist:e.x+=dx/dist*e.speed*dt;e.y+=dy/dist*e.speed*dt

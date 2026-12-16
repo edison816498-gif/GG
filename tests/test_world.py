@@ -164,3 +164,31 @@ def test_enemy_attacks_polluting_building_then_returns_to_base():
 def test_raids_without_pollution_hotspot_still_target_base():
     s=Simulation(World(41))
     assert s._select_raid_target() is None
+
+
+def test_every_raid_wave_enemy_receives_industry_target():
+    s=Simulation(World(41));factory=Building("chemical_plant",900,900);factory.pollution_mass=35;s.buildings=[factory]
+    s.pollution=s.pollution_threshold+50;s.spawn_timer=0
+    s.update(.01)
+    assert s.enemies[0].strategic_target is factory
+    s.update(.86)
+    assert len(s.enemies)==2
+    assert all(e.strategic_target is factory for e in s.enemies)
+
+def test_raider_destroys_nearby_turret_then_resumes_factory_attack():
+    s=Simulation(World(41));factory=Building("chemical_plant",900,900);factory.pollution_mass=35
+    turret=Building("turret",920,900);turret.hp=12
+    s.buildings=[factory,turret]
+    e=Enemy(920,900,target_building=turret,strategic_target=factory);s.enemies=[e]
+    s.update(.01)
+    assert turret not in s.buildings
+    assert factory in s.buildings
+    assert e.strategic_target is factory
+    assert e.target_building is factory
+
+def test_raider_ignores_distant_defenses_and_keeps_industry_target():
+    s=Simulation(World(41));factory=Building("chemical_plant",900,900);factory.pollution_mass=35
+    turret=Building("turret",1400,900);s.buildings=[factory,turret]
+    e=Enemy(900,900,strategic_target=factory);s.enemies=[e]
+    s.update(.01)
+    assert e.target_building is factory
