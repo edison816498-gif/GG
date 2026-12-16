@@ -45,6 +45,7 @@ RESEARCH = {
     "oil_processing": Research("oil_processing", "석유 정제 기술", {"research_data": 35, "iron_plate": 25}, ("ballistics",), ("oil_well", "refinery", "oil_refining"), "유정과 정유소, 연료 분별 생산을 해금합니다."),
     "motorization": Research("motorization", "기계화 군수", {"research_data": 70, "iron_plate": 55, "copper_plate": 25}, ("oil_processing",), ("vehicle_fuel", "armored_factory"), "차량용 연료와 장갑차량 생산을 해금합니다."),
     "industrial_mobilization": Research("industrial_mobilization", "산업 동원", {"research_data": 120, "iron_plate": 100, "copper_plate": 75}, ("heavy_weapons", "indirect_fire", "motorization"), ("field_fortifications",), "대규모 전선 요새화와 군수 확장을 해금합니다."),
+    "solar_power": Research("solar_power", "태양광 발전", {"research_data": 70, "iron_plate": 50, "copper_plate": 35}, ("oil_processing",), ("solar_panel",), "연료 없이 전력을 생산하는 태양광 패널을 해금합니다."),
 }
 
 STARTING_UNLOCKS = frozenset({"miner", "conveyor", "smelter", "basic_turret", "research_lab"})
