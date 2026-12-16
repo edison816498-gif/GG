@@ -272,7 +272,7 @@ class Renderer:
             px,py,valid,reason=preview
             sx,sy=(px-ox)*zoom,(py-oy)*zoom
             tint=(92,225,132) if valid else (238,82,72)
-            if selected=="conveyor":
+            if selected in ("conveyor","splitter"):
                 dx,dy=((1,0),(0,1),(-1,0),(0,-1))[belt_direction%4]
                 half=BELT_LENGTH*.46*zoom
                 a=(sx-dx*half,sy-dy*half);b=(sx+dx*half,sy+dy*half)
@@ -351,7 +351,7 @@ class Renderer:
             s.blit(self.small.render(name,True,col),(x+18,y+4))
             label=self.small.render(status,True,(159,207,153) if unlocked else (190,120,105))
             s.blit(label,(x+248-label.get_width(),y+4))
-        if selected=="conveyor":
+        if selected in ("conveyor","splitter"):
             pygame.draw.rect(s,(65,82,72),(x+12,600,236,40),border_radius=5)
             orient="세로 방향 ↑" if direction%2 else "가로 방향 →"
             s.blit(self.small.render("방향 회전  ·  "+orient,True,(240,224,180)),(x+22,613))
