@@ -240,22 +240,22 @@ class Simulation:
             fluids=set()
             for b in component:
                 fluids.update(b.output_fluids)
-                if b.kind in ("pipe","fluid_tank"):fluids.update(b.input_fluids)
+                if b.kind=="fluid_tank":fluids.update(b.input_fluids)
             for fluid in fluids:
                 flow=(24.0 if any(b.kind=="fluid_pump" and b.powered for b in component) else 8.0)*dt
                 sources=[]
                 for b in component:
                     if b.output_fluids.get(fluid,0)>0:
                         sources.append((b,"output_fluids"))
-                    elif b.kind in ("pipe","fluid_tank") and b.input_fluids.get(fluid,0)>0:
+                    elif b.kind=="fluid_tank" and b.input_fluids.get(fluid,0)>0:
                         sources.append((b,"input_fluids"))
                 for source,source_attr in sources:
                     source_store=getattr(source,source_attr)
                     for sink in component:
                         if sink is source:continue
-                        is_storage=sink.kind in ("pipe","fluid_tank")
+                        is_storage=sink.kind=="fluid_tank"
                         if not is_storage and fluid not in accepts.get(sink.kind,set()):continue
-                        capacity=500.0 if sink.kind=="fluid_tank" else (20.0 if sink.kind=="pipe" else 100.0)
+                        capacity=500.0 if sink.kind=="fluid_tank" else 100.0
                         current=sink.input_fluids.get(fluid,0)
                         amount=min(source_store.get(fluid,0),flow,max(0.0,capacity-current))
                         if amount<=0:continue
