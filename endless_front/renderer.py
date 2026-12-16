@@ -32,6 +32,9 @@ class Renderer:
             "chemical_plant": ((116,151,91),(66,95,58),(178,194,125)),
             "ammo_factory": ((153,124,77),(91,72,48),(198,169,111)),
             "research_lab": ((91,139,164),(55,85,109),(160,194,210)),
+            "burner_generator": ((145,107,67),(80,61,42),(204,166,101)),
+            "solar_panel": ((65,105,133),(38,63,83),(133,177,206)),
+            "power_pole": ((118,123,104),(64,71,62),(185,184,146)),
             "turret": ((156,77,60),(91,48,42),(207,128,92)),
             "cannon_turret": ((174,70,54),(96,43,38),(218,128,91)),
             "heavy_machine_gun": ((155,86,60),(88,48,42),(210,139,99)),
@@ -44,7 +47,7 @@ class Renderer:
         self._poly(surface, top, [(x-w*.55,y),(x,y-h*.34),(x+w*.55,y),(x,y+h*.34)])
         # Roof panels, vents and equipment vary by facility.
         self._poly(surface, trim, [(x-w*.30,y),(x,y-h*.19),(x+w*.28,y),(x,y+h*.17)])
-        if b.kind in ("refinery","chemical_plant"):
+        if b.kind in ("refinery","chemical_plant","burner_generator"):
             for i in (-.22, .08, .28):
                 pygame.draw.rect(surface, (185,194,178), (int(x+i*w),int(y-h*.55),max(3,int(5*z)),int(h*.72)))
                 pygame.draw.ellipse(surface, (76,91,83), (int(x+i*w-2*z),int(y-h*.59),int(9*z),int(5*z)))
@@ -157,7 +160,7 @@ class Renderer:
             nearby=[pair for pair in nearby if pair[0]<=pair[1].radius+12]
             if nearby:
                 b=min(nearby,key=lambda pair:pair[0])[1]
-                name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
+                name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","burner_generator":"석탄 화력 발전기","power_pole":"전신주","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
                 inputs=list(b.input_items.items())
                 outputs=list(b.output_items.items())
                 def compact(entries):
@@ -168,7 +171,7 @@ class Renderer:
                 box.blit(self.font.render(name+"  ·  "+state,True,(244,222,177)),(12,8))
                 box.blit(self.small.render("투입: "+compact(inputs),True,(191,207,191)),(12,39))
                 box.blit(self.small.render("출력: "+compact(outputs),True,(211,190,143)),(12,61))
-                box.blit(self.small.render(f"내구도 {b.hp:.0f}  ·  전력 요구 {b.power_demand:.1f}",True,(172,185,177)),(12,84))
+                box.blit(self.small.render(f"내구도 {b.hp:.0f}  ·  전력 요구 {b.power_demand:.1f}  ·  공급 {b.power_output:.1f}",True,(172,185,177)),(12,84))
                 s.blit(box,(18,210))
 
         # Contextual placement grid: visible only while a building is selected.
@@ -276,7 +279,7 @@ class Renderer:
         s.blit(self.font.render("건설",True,(245,222,174)),(x+16,16))
         s.blit(self.small.render("건물을 선택하면 배치 그리드가 표시됩니다",True,(177,190,174)),(x+16,48))
         for i,(kind,name,cost) in enumerate(buildings):
-            y=218+i*34;unlocked=kind in sim.unlocked;active=kind==selected
+            y=100+i*34;unlocked=kind in sim.unlocked;active=kind==selected
             rect=pygame.Rect(x+10,y,240,30)
             bg=(67,83,68) if active else ((39,49,45) if unlocked else (28,32,32))
             pygame.draw.rect(s,bg,rect,border_radius=5)
