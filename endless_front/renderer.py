@@ -49,13 +49,15 @@ class Renderer:
                 if e.target_building in sim.buildings:
                     tx,ty=(e.target_building.x-ox)*zoom,(e.target_building.y-oy)*zoom
                     pygame.draw.line(s,(132,67,55),(x,y),(tx,ty),max(1,int(1.5*zoom)))
-                radius=max(4,int(11*zoom))
+                radius=max(4,int((14 if e.kind=="heavy" else 9 if e.kind=="raider" else 11)*zoom))
+                body={"infantry":(183,66,49),"heavy":(93,105,116),"raider":(208,157,55)}.get(e.kind,(183,66,49))
                 pygame.draw.circle(s,(42,24,22),(int(x),int(y)),radius+2)
-                pygame.draw.circle(s,(183,66,49),(int(x),int(y)),radius)
-                pygame.draw.circle(s,(238,166,118),(int(x),int(y)),max(2,radius//3))
-                bar_w=max(10,int(24*zoom))
+                pygame.draw.circle(s,body,(int(x),int(y)),radius)
+                pygame.draw.circle(s,(238,205,150),(int(x),int(y)),max(2,radius//3))
+                bar_w=max(10,int(30*zoom))
+                max_hp={"infantry":65.0,"heavy":190.0,"raider":82.0}.get(e.kind,65.0)
                 pygame.draw.rect(s,(40,30,28),(int(x-bar_w/2),int(y-radius-7),bar_w,3))
-                pygame.draw.rect(s,(203,75,55),(int(x-bar_w/2),int(y-radius-7),int(bar_w*max(0,e.hp)/65),3))
+                pygame.draw.rect(s,body,(int(x-bar_w/2),int(y-radius-7),int(bar_w*max(0,e.hp)/max_hp),3))
         hud=pygame.Surface((s.get_width(),200),pygame.SRCALPHA);hud.fill((14,18,18,225));s.blit(hud,(0,0));v=sim.inventory
         lines=[f"ENDLESS FRONT | 철판 {v['iron_plate']:.0f} 구리판 {v['copper_plate']:.0f} | 기지 {sim.base_hp:.0f} | 격퇴 {sim.kills}",
         f"질산염 {v['saltpeter']:.0f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 중기관총탄 {v['heavy_mg_round']:.0f} 박격포탄 {v['mortar_shell']:.0f}",

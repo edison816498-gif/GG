@@ -185,10 +185,30 @@ class Simulation:
         bx,by=BASE_POS
         return max(candidates,key=lambda b:getattr(b,"pollution_mass",0.0)/(1.0+math.hypot(b.x-bx,b.y-by)/1200.0))
 
+    def _raid_enemy_kind(self,wave_index):
+        # Enemy composition escalates with accumulated industrial pollution.
+        if self.pollution>=160.0 and wave_index%3==2:return "raider"
+        if self.pollution>=100.0 and wave_index%3==1:return "heavy"
+        return "infantry"
+
+    def _spawn_raid_enemy(self,angle,wave_index):
+        bx,by=BASE_POS
+        kind=self._raid_enemy_kind(wave_index)
+        target=self._select_raid_target()
+        stats={
+            "infantry":(65.0,34.0,12.0,1.0,190.0),
+            "heavy":(190.0,22.0,24.0,1.35,270.0),
+            "raider":(82.0,78.0,8.0,.65,55.0),
+        }
+        hp,speed,damage,interval,detection=stats[kind]
+        self.enemies.append(Enemy(bx+math.cos(angle)*780,by+math.sin(angle)*620,
+            hp=hp,speed=speed,target_building=target,strategic_target=target,
+            kind=kind,attack_damage=damage,attack_interval=interval,detection_range=detection))
+
     def _nearest_defensive_threat(self,e):
         defenses=[b for b in self.buildings if b.kind in ("turret","cannon_turret","heavy_machine_gun","mortar")]
         nearby=[(math.hypot(b.x-e.x,b.y-e.y),b) for b in defenses]
-        nearby=[pair for pair in nearby if pair[0]<=190.0]
+        nearby=[pair for pair in nearby if pair[0]<=e.detection_range]
         return min(nearby,key=lambda pair:pair[0])[1] if nearby else None
 
     def update(self,dt):
@@ -202,8 +222,7 @@ class Simulation:
                 if self.raid_spawn_timer<=0:
                     wave_index=max(0,self.current_raid_size-self.raid_remaining)
                     a=(self.elapsed*.73+wave_index*.52)%math.tau;bx,by=BASE_POS
-                    target=self._select_raid_target()
-                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620,target_building=target,strategic_target=target))
+                    self._spawn_raid_enemy(a,wave_index)
                     self.raid_remaining-=1
                     if self.raid_remaining>0:self.raid_spawn_timer=.85
                     else:self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
@@ -213,8 +232,7 @@ class Simulation:
                 if self.spawn_timer<=0:
                     self.current_raid_size=min(8,1+int((self.pollution-self.pollution_threshold)//25))
                     a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS
-                    target=self._select_raid_target()
-                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620,target_building=target,strategic_target=target))
+                    self._spawn_raid_enemy(a,0)
                     self.raid_remaining=self.current_raid_size-1
                     if self.raid_remaining>0:self.raid_spawn_timer=.85
                     else:self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
@@ -263,7 +281,7 @@ class Simulation:
                 else:
                     e.attack_cd-=dt
                     if e.attack_cd<=0:
-                        target.hp-=12;e.attack_cd=1.0
+                        target.hp-=e.attack_damage;e.attack_cd=e.attack_interval
                         if target.hp<=0:
                             self.buildings.remove(target)
                             if target is e.strategic_target:e.strategic_target=None
@@ -273,5 +291,5 @@ class Simulation:
                 if dist>58 and dist:e.x+=dx/dist*e.speed*dt;e.y+=dy/dist*e.speed*dt
                 elif dist<=58:
                     e.attack_cd-=dt
-                    if e.attack_cd<=0:self.base_hp-=12;e.attack_cd=1
+                    if e.attack_cd<=0:self.base_hp-=e.attack_damage;e.attack_cd=e.attack_interval
         self.base_hp=max(0,self.base_hp)

@@ -193,3 +193,33 @@ def test_raider_ignores_distant_defenses_and_keeps_industry_target():
     e=Enemy(900,900,strategic_target=factory);s.enemies=[e]
     s.update(.01)
     assert e.target_building is factory
+
+
+def test_raid_enemy_composition_escalates_with_pollution():
+    s=Simulation(World(41))
+    s.pollution=60
+    assert s._raid_enemy_kind(0)=="infantry"
+    s.pollution=120
+    assert s._raid_enemy_kind(0)=="infantry"
+    assert s._raid_enemy_kind(1)=="heavy"
+    s.pollution=180
+    assert s._raid_enemy_kind(2)=="raider"
+
+def test_heavy_raider_has_high_health_and_prioritizes_defenses():
+    s=Simulation(World(41));factory=Building("chemical_plant",900,900);factory.pollution_mass=35
+    turret=Building("turret",1050,900);s.buildings=[factory,turret]
+    e=Enemy(900,900,kind="heavy",strategic_target=factory,detection_range=270)
+    assert s._nearest_defensive_threat(e) is turret
+    assert e.hp==65  # defaults remain backward compatible for manually created enemies
+    s._spawn_raid_enemy(0,1)
+    heavy=s.enemies[-1]
+    assert heavy.kind=="heavy" and heavy.hp==190 and heavy.speed==22
+
+def test_fast_raider_bypasses_turrets_and_targets_industry():
+    s=Simulation(World(41));factory=Building("chemical_plant",900,900);factory.pollution_mass=35
+    turret=Building("turret",920,900);s.buildings=[factory,turret]
+    e=Enemy(900,900,kind="raider",speed=78,detection_range=55,strategic_target=factory)
+    s.enemies=[e]
+    assert s._nearest_defensive_threat(e) is None
+    s.update(.01)
+    assert e.target_building is factory

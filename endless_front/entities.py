@@ -36,6 +36,10 @@ class Enemy:
     attack_cd:float=0.0
     target_building:object=None
     strategic_target:object=None
+    kind:str="infantry"
+    attack_damage:float=12.0
+    attack_interval:float=1.0
+    detection_range:float=190.0
 @dataclass
 class Bullet:
     x:float
