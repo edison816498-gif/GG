@@ -36,8 +36,8 @@ def test_ballistics_unlocks_factory_and_cannon():
 def test_cannon_consumes_one_round_per_shot():
     s=Simulation(World(41));t=Building("cannon_turret",100,100);s.buildings.append(t);e=Enemy(200,100);s.enemies.append(e)
     s.update(.01);assert not s.bullets
-    s.inventory["cannon_round"]=1;t.cooldown=0;s.update(.01)
-    assert s.inventory["cannon_round"]==0 and len(s.bullets)==1
+    t.input_items["cannon_round"]=1;t.cooldown=0;s.update(.01)
+    assert t.input_items["cannon_round"]==0 and len(s.bullets)==1
 
 def test_research_lab_converts_metal_to_research_data():
     s=Simulation(World(41));lab=Building("research_lab",1000,1000);s.buildings.append(lab)
@@ -53,16 +53,16 @@ def test_ballistics_unlocks_chemical_chain_without_circular_dependency():
 
 def test_heavy_machine_gun_consumes_ammo_at_high_rate():
     s=Simulation(World(41));t=Building("heavy_machine_gun",100,100);s.buildings.append(t)
-    s.enemies.append(Enemy(200,100));s.inventory["heavy_mg_round"]=2
+    s.enemies.append(Enemy(200,100));t.input_items["heavy_mg_round"]=2
     s.update(.01)
-    assert s.inventory["heavy_mg_round"]==1
+    assert t.input_items["heavy_mg_round"]==1
     assert s.bullets and s.bullets[0].damage==9
 
 def test_mortar_uses_shell_and_has_splash_damage():
     s=Simulation(World(41));t=Building("mortar",100,100);s.buildings.append(t)
     target=Enemy(200,100);near=Enemy(220,110);s.enemies.extend([target,near])
-    s.inventory["mortar_shell"]=1;s.update(.01)
-    assert s.inventory["mortar_shell"]==0
+    t.input_items["mortar_shell"]=1;s.update(.01)
+    assert t.input_items["mortar_shell"]==0
     shot=s.bullets[0]
     assert shot.splash>0 and shot.damage==120
     shot.x,shot.y=target.x,target.y;s.update(.001)
@@ -112,9 +112,10 @@ def test_stalled_full_miner_does_not_generate_pollution():
 
 def test_ammo_factory_pollution_requires_an_unlocked_working_recipe():
     s=Simulation(World(41));s.buildings=[];factory=Building("ammo_factory",1000,1000);s.buildings.append(factory)
-    s.inventory.update(gunpowder=5,copper_plate=5,iron_plate=0)
+    factory.input_items.update(gunpowder=5,copper_plate=5,iron_plate=0)
     assert s._pollution_rate()==0
     s.unlocked.add("heavy_mg_round")
+    factory.input_items["iron_plate"]=5
     assert s._pollution_rate()>0
 
 def test_chemical_plant_pollutes_while_processing_intermediates():
