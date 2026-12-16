@@ -1,197 +1,131 @@
 import math
 from .entities import Building, Conveyor, ConveyorItem, Enemy, Bullet
 from .config import BASE_POS
-
-BELT_LENGTH = 48.0
-BELT_COST = 2
+from .research import RESEARCH, can_research, affordable
+BELT_LENGTH=48.0
+BELT_COST=2
+MINED_ITEMS={"iron":"iron_ore","copper":"copper_ore","saltpeter":"saltpeter","oil":"crude_oil","coal":"coal_ore","sulfur":"sulfur_ore"}
 
 class Simulation:
-    def __init__(self, world):
-        self.world = world
-        self.buildings = [Building("miner",520,520), Building("smelter",664,520),
-                          Building("turret",BASE_POS[0]+95,BASE_POS[1])]
-        self.conveyors = [Conveyor(568,520,0), Conveyor(616,520,0)]
-        self.items = []
-        self.enemies, self.bullets = [], []
-        self.inventory = {"iron_plate": 0.0, "copper_plate": 0.0, "crude_oil": 0.0,
-                          "heavy_fuel": 0.0, "diesel": 0.0, "gasoline": 0.0,
-                          "petroleum_gas": 0.0}
-        self.ore = 0.0
-        self.iron_plate = 0.0  # Kept as a compatibility alias for the existing HUD/build costs.
-        self.base_hp = 1000.0
-        self.elapsed = 0.0
-        self.spawn_timer = 8.0
-        self.kills = 0
-        self.message = "채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
+    def __init__(self,world):
+        self.world=world
+        self.buildings=[Building("miner",520,520),Building("smelter",664,520),Building("turret",BASE_POS[0]+95,BASE_POS[1])]
+        self.conveyors=[Conveyor(568,520,0),Conveyor(616,520,0)]
+        self.items=[];self.enemies=[];self.bullets=[]
+        self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data")}
+        self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.spawn_timer=8.0;self.kills=0
+        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab"}
+        self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
-    def place(self, kind, x, y, direction=0):
-        if kind == "conveyor":
-            x = 40 + round((x - 40) / BELT_LENGTH) * BELT_LENGTH
-            y = 40 + round((y - 40) / BELT_LENGTH) * BELT_LENGTH
-            if any(math.hypot(c.x-x,c.y-y) < BELT_LENGTH-4 for c in self.conveyors):
-                self.message = "컨베이어가 너무 가깝습니다. 한 칸 간격으로 배치하세요."
-                return False
-            if any(math.hypot(b.x-x,b.y-y) < b.radius+10 for b in self.buildings):
-                self.message = "건물과 겹치는 위치에는 컨베이어를 놓을 수 없습니다."
-                return False
-            if self.iron_plate < BELT_COST:
-                self.message = f"컨베이어 설치에는 철판 {BELT_COST}개가 필요합니다."
-                return False
-            self.iron_plate -= BELT_COST
-            self.inventory["iron_plate"] = self.iron_plate
-            self.conveyors.append(Conveyor(x,y,direction % 4))
-            self.message = "컨베이어 설치 완료. R 키로 방향을 바꿀 수 있습니다."
-            return True
-        if any(math.hypot(b.x-x,b.y-y) < b.radius+30 for b in self.buildings):
-            self.message = "다른 건물과 너무 가깝습니다."
-            return False
-        if kind == "miner" and self.nearest_deposit(x,y,65) is None:
-            self.message = "자원 매장지 위에 채굴기를 배치해야 합니다."
-            return False
-        costs = {"miner":0,"smelter":45,"turret":65,"refinery":80}
-        if kind not in costs: return False
-        if self.iron_plate < costs[kind]:
-            self.message = f"철판이 부족합니다. 필요량: {costs[kind]}"
-            return False
-        self.iron_plate -= costs[kind]
-        self.inventory["iron_plate"] = self.iron_plate
-        self.buildings.append(Building(kind,x,y))
-        labels={"miner":"채굴기","smelter":"제련소","turret":"포탑","refinery":"정유소"}
-        self.message = labels[kind]+" 설치 완료"
-        return True
+    def research(self,key):
+        if not can_research(key,self.completed_research):self.message="선행 연구가 필요하거나 이미 완료한 연구입니다.";return False
+        if not affordable(key,self.inventory):self.message="연구 자원이 부족합니다.";return False
+        for item,n in RESEARCH[key].cost.items():self.inventory[item]-=n
+        self.completed_research.add(key);self.unlocked.update(RESEARCH[key].unlocks);self.message="연구 완료: "+RESEARCH[key].name;return True
+
+    def place(self,kind,x,y,direction=0):
+        if kind=="conveyor":
+            x=40+round((x-40)/BELT_LENGTH)*BELT_LENGTH;y=40+round((y-40)/BELT_LENGTH)*BELT_LENGTH
+            if any(math.hypot(c.x-x,c.y-y)<BELT_LENGTH-4 for c in self.conveyors):self.message="컨베이어가 너무 가깝습니다.";return False
+            if any(math.hypot(b.x-x,b.y-y)<b.radius+10 for b in self.buildings):self.message="건물과 겹칩니다.";return False
+            if self.iron_plate<BELT_COST:self.message=f"컨베이어에는 철판 {BELT_COST}개가 필요합니다.";return False
+            self.iron_plate-=BELT_COST;self.inventory["iron_plate"]=self.iron_plate;self.conveyors.append(Conveyor(x,y,direction%4));return True
+        if kind not in self.unlocked:self.message="해당 건물은 연구로 잠금 해제해야 합니다.";return False
+        if any(math.hypot(b.x-x,b.y-y)<b.radius+30 for b in self.buildings):self.message="다른 건물과 너무 가깝습니다.";return False
+        if kind=="miner" and self.nearest_deposit(x,y,65) is None:self.message="자원 매장지 위에 채굴기를 배치해야 합니다.";return False
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130}
+        if kind not in costs:return False
+        if self.iron_plate<costs[kind]:self.message=f"철판이 부족합니다. 필요량: {costs[kind]}";return False
+        self.iron_plate-=costs[kind];self.inventory["iron_plate"]=self.iron_plate;self.buildings.append(Building(kind,x,y));self.message=kind+" 설치 완료";return True
 
     def nearest_deposit(self,x,y,max_dist=999999,kind=None):
-        choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits
-                 if d.amount>0 and (kind is None or d.kind==kind)]
-        if not choices: return None
-        dist,dep=min(choices,key=lambda item:item[0])
-        return dep if dist <= max_dist+dep.radius else None
-
-    def _miner_belt(self,miner):
-        choices=[(math.hypot(c.x-miner.x,c.y-miner.y),i) for i,c in enumerate(self.conveyors)]
-        if not choices: return None
-        dist,index=min(choices)
-        return index if dist<=70 else None
-
-    def _belt_next(self,index):
-        belt=self.conveyors[index]
-        dx,dy=belt.vector
-        ex,ey=belt.x+dx*BELT_LENGTH,belt.y+dy*BELT_LENGTH
-        for i,candidate in enumerate(self.conveyors):
-            if i!=index and math.hypot(candidate.x-ex,candidate.y-ey)<=15: return i
-        return None
-
-    def _belt_output_smelter(self,index):
-        """Compatibility helper: return a smelter at the belt discharge point."""
-        belt=self.conveyors[index]
-        dx,dy=belt.vector
-        ex,ey=belt.x+dx*BELT_LENGTH,belt.y+dy*BELT_LENGTH
-        return next((b for b in self.buildings if b.kind=="smelter" and math.hypot(b.x-ex,b.y-ey)<=48),None)
-
-    def _belt_output(self,index):
-        belt=self.conveyors[index]
-        dx,dy=belt.vector
-        ex,ey=belt.x+dx*BELT_LENGTH,belt.y+dy*BELT_LENGTH
-        for building in self.buildings:
-            accepts = ((building.kind=="smelter" and building.input_items.get("iron_ore",0)+building.input_items.get("copper_ore",0)<40)
-                       or (building.kind=="refinery" and building.input_items.get("crude_oil",0)<60))
-            if accepts and math.hypot(building.x-ex,building.y-ey)<=48:
-                return building
+        choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits if d.amount>0 and (kind is None or d.kind==kind)]
+        if not choices:return None
+        dist,dep=min(choices,key=lambda q:q[0]);return dep if dist<=max_dist+dep.radius else None
+    def _miner_belt(self,m):
+        choices=[(math.hypot(c.x-m.x,c.y-m.y),i) for i,c in enumerate(self.conveyors)]
+        if not choices:return None
+        dist,i=min(choices);return i if dist<=70 else None
+    def _belt_next(self,i):
+        b=self.conveyors[i];dx,dy=b.vector;ex=b.x+dx*BELT_LENGTH;ey=b.y+dy*BELT_LENGTH
+        return next((j for j,c in enumerate(self.conveyors) if j!=i and math.hypot(c.x-ex,c.y-ey)<=15),None)
+    def _belt_output_smelter(self,i):
+        b=self.conveyors[i];dx,dy=b.vector;ex=b.x+dx*BELT_LENGTH;ey=b.y+dy*BELT_LENGTH
+        return next((v for v in self.buildings if v.kind=="smelter" and math.hypot(v.x-ex,v.y-ey)<=48),None)
+    def _belt_receiver(self,i,kind):
+        b=self.conveyors[i];dx,dy=b.vector;ex=b.x+dx*BELT_LENGTH;ey=b.y+dy*BELT_LENGTH
+        accepts={"smelter":{"iron_ore","copper_ore"},"refinery":{"crude_oil"},"chemical_plant":{"saltpeter","coal_ore","sulfur_ore"}}
+        return next((v for v in self.buildings if kind in accepts.get(v.kind,set()) and v.input_items.get(kind,0)<60 and math.hypot(v.x-ex,v.y-ey)<=48),None)
+    def _belt_output(self,i):
+        for k in ("iron_ore","copper_ore","crude_oil"):
+            v=self._belt_receiver(i,k)
+            if v:return v
         return None
 
     def _update_logistics(self,dt):
-        for miner in (b for b in self.buildings if b.kind=="miner"):
-            deposit=self.nearest_deposit(miner.x,miner.y,65)
-            if deposit and deposit.amount>0:
-                miner.progress += 1.2*dt
-                while miner.progress>=1.0 and miner.stored<20:
-                    miner.progress-=1.0
-                    deposit.amount=max(0,deposit.amount-1)
-                    miner.stored+=1
-                    miner.output_kind = "crude_oil" if deposit.kind=="oil" else deposit.kind+"_ore"
-            miner.cooldown -= dt
-            belt_index=self._miner_belt(miner)
-            if belt_index is not None and miner.stored>=1 and miner.cooldown<=0:
-                self.items.append(ConveyorItem(belt_index,0.0,getattr(miner,"output_kind","iron_ore")))
-                miner.stored-=1
-                miner.cooldown=1.0/1.2
-
+        for m in (b for b in self.buildings if b.kind=="miner"):
+            d=self.nearest_deposit(m.x,m.y,65)
+            if d and d.amount>0:
+                m.progress+=1.2*dt
+                while m.progress>=1 and m.stored<20:
+                    m.progress-=1;d.amount=max(0,d.amount-1);m.stored+=1;m.output_kind=MINED_ITEMS[d.kind]
+            m.cooldown-=dt;i=self._miner_belt(m)
+            if i is not None and m.stored>=1 and m.cooldown<=0:
+                self.items.append(ConveyorItem(i,0,getattr(m,"output_kind","iron_ore")));m.stored-=1;m.cooldown=1/1.2
         for item in self.items[:]:
-            belt=self.conveyors[item.conveyor_index]
-            item.progress += 72.0*dt
-            if item.progress<BELT_LENGTH: continue
-            next_index=self._belt_next(item.conveyor_index)
-            if next_index is not None:
-                item.conveyor_index=next_index
-                item.progress=0.0
-                continue
-            receiver=self._belt_output(item.conveyor_index)
-            if receiver is not None:
-                receiver.input_items[item.kind]=receiver.input_items.get(item.kind,0)+1
-                self.items.remove(item)
-            else:
-                item.progress=BELT_LENGTH-0.5
-
-        for building in self.buildings:
-            if building.kind=="smelter":
+            belt=self.conveyors[item.conveyor_index];item.progress+=72*dt
+            if item.progress<BELT_LENGTH:continue
+            nxt=self._belt_next(item.conveyor_index)
+            if nxt is not None:item.conveyor_index=nxt;item.progress=0;continue
+            receiver=self._belt_receiver(item.conveyor_index,item.kind)
+            if receiver:receiver.input_items[item.kind]=receiver.input_items.get(item.kind,0)+1;self.items.remove(item)
+            else:item.progress=BELT_LENGTH-.5
+        for b in self.buildings:
+            if b.kind=="smelter":
                 for ore,plate in (("iron_ore","iron_plate"),("copper_ore","copper_plate")):
-                    available=building.input_items.get(ore,0)
-                    refined=min(available,1.6*dt)
-                    building.input_items[ore]=available-refined
-                    self.inventory[plate]=self.inventory.get(plate,0)+refined
-            elif building.kind=="refinery":
-                crude=building.input_items.get("crude_oil",0)
-                refined=min(crude,1.0*dt)
-                if refined:
-                    building.input_items["crude_oil"]=crude-refined
-                    self.inventory["heavy_fuel"]+=refined*0.4
-                    self.inventory["diesel"]+=refined*0.4
-                    self.inventory["gasoline"]+=refined*0.2
-                    self.inventory["petroleum_gas"]+=refined*0.2
-        self.iron_plate=self.inventory.get("iron_plate",0.0)
+                    n=min(b.input_items.get(ore,0),1.6*dt);b.input_items[ore]=b.input_items.get(ore,0)-n;self.inventory[plate]+=n
+            elif b.kind=="refinery":
+                n=min(b.input_items.get("crude_oil",0),dt);b.input_items["crude_oil"]-=n
+                for k,r in (("heavy_fuel",.4),("diesel",.4),("gasoline",.2),("petroleum_gas",.2)):self.inventory[k]+=n*r
+            elif b.kind=="chemical_plant":
+                n=min(b.input_items.get("saltpeter",0)/2,dt/3)
+                b.input_items["saltpeter"]-=2*n;self.inventory["nitric_acid"]+=n
+                n=min(b.input_items.get("coal_ore",0),dt);b.input_items["coal_ore"]-=n;self.inventory["charcoal"]+=n*.8
+                n=min(b.input_items.get("sulfur_ore",0),dt);b.input_items["sulfur_ore"]-=n;self.inventory["sulfur"]+=n*.8
+                n=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"],dt/3)
+                self.inventory["nitric_acid"]-=n;self.inventory["charcoal"]-=n;self.inventory["sulfur"]-=n;self.inventory["gunpowder"]+=2*n
+            elif b.kind=="ammo_factory":
+                n=min(self.inventory["copper_plate"],self.inventory["iron_plate"],self.inventory["gunpowder"],dt/2)
+                self.inventory["copper_plate"]-=n;self.inventory["iron_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["cannon_round"]+=4*n
+        self.iron_plate=self.inventory["iron_plate"]
 
     def update(self,dt):
-        self.elapsed+=dt
-        self._update_logistics(dt)
-        self.spawn_timer-=dt
+        self.elapsed+=dt;self._update_logistics(dt);self.spawn_timer-=dt
         if self.spawn_timer<=0:
-            angle=(self.elapsed*0.73) % math.tau
-            bx,by=BASE_POS
-            self.enemies.append(Enemy(bx+math.cos(angle)*780,by+math.sin(angle)*620))
-            self.spawn_timer=max(3.0,11.0-self.elapsed/150)
+            a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS;self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620));self.spawn_timer=max(3,11-self.elapsed/150)
         for b in self.buildings:
-            if b.kind!="turret": continue
+            if b.kind not in ("turret","cannon_turret"):continue
             b.cooldown-=dt
             if b.cooldown<=0 and self.enemies:
-                target=min(self.enemies,key=lambda e:math.hypot(e.x-b.x,e.y-b.y))
-                if math.hypot(target.x-b.x,target.y-b.y)<390:
-                    self.bullets.append(Bullet(b.x,b.y,target))
-                    b.cooldown=0.55
-        for bullet in self.bullets[:]:
-            target=bullet.target
-            if target not in self.enemies:
-                self.bullets.remove(bullet); continue
-            dx,dy=target.x-bullet.x,target.y-bullet.y
-            distance=math.hypot(dx,dy)
-            step=bullet.speed*dt
-            if distance<=step+8:
-                target.hp-=bullet.damage
-                self.bullets.remove(bullet)
-                if target.hp<=0 and target in self.enemies:
-                    self.enemies.remove(target); self.kills+=1
-            elif distance:
-                bullet.x+=dx/distance*step
-                bullet.y+=dy/distance*step
+                e=min(self.enemies,key=lambda q:math.hypot(q.x-b.x,q.y-b.y));dist=math.hypot(e.x-b.x,e.y-b.y);reach=520 if b.kind=="cannon_turret" else 390
+                if dist<reach:
+                    if b.kind=="cannon_turret":
+                        if self.inventory["cannon_round"]<1:continue
+                        self.inventory["cannon_round"]-=1;self.bullets.append(Bullet(b.x,b.y,e,360,90));b.cooldown=1.35
+                    else:self.bullets.append(Bullet(b.x,b.y,e));b.cooldown=.55
+        for p in self.bullets[:]:
+            e=p.target
+            if e not in self.enemies:self.bullets.remove(p);continue
+            dx,dy=e.x-p.x,e.y-p.y;dist=math.hypot(dx,dy);step=p.speed*dt
+            if dist<=step+8:
+                e.hp-=p.damage;self.bullets.remove(p)
+                if e.hp<=0 and e in self.enemies:self.enemies.remove(e);self.kills+=1;self.inventory["research_data"]+=2
+            elif dist:p.x+=dx/dist*step;p.y+=dy/dist*step
         bx,by=BASE_POS
-        for enemy in self.enemies[:]:
-            dx,dy=bx-enemy.x,by-enemy.y
-            distance=math.hypot(dx,dy)
-            if distance>58 and distance:
-                enemy.x+=dx/distance*enemy.speed*dt
-                enemy.y+=dy/distance*enemy.speed*dt
-            elif distance<=58:
-                enemy.attack_cd-=dt
-                if enemy.attack_cd<=0:
-                    self.base_hp-=12
-                    enemy.attack_cd=1.0
+        for e in self.enemies[:]:
+            dx,dy=bx-e.x,by-e.y;dist=math.hypot(dx,dy)
+            if dist>58 and dist:e.x+=dx/dist*e.speed*dt;e.y+=dy/dist*e.speed*dt
+            elif dist<=58:
+                e.attack_cd-=dt
+                if e.attack_cd<=0:self.base_hp-=12;e.attack_cd=1
         self.base_hp=max(0,self.base_hp)
