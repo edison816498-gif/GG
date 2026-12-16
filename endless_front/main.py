@@ -42,7 +42,7 @@ def run():
             elif e.type==pygame.MOUSEBUTTONDOWN:
                 mx,my=e.pos
                 if e.button==3:
-                    if selected in ("conveyor","splitter","underground_belt") and mx<panel_x: direction=(direction+1)%4
+                    if selected in ("conveyor","splitter","underground_belt","inserter") and mx<panel_x: direction=(direction+1)%4
                     else: selected=None
                 elif e.button==1:
                     if mx>=panel_x:
@@ -50,7 +50,7 @@ def run():
                             index=(my-92)//23;kind,name,cost=BUILDINGS[index]
                             if kind in sim.unlocked: selected=kind;research_panel=False
                             else: sim.message=name+" 연구가 잠겨 있습니다."
-                        elif 600<=my<644 and selected in ("conveyor","splitter"): direction=(direction+1)%4
+                        elif 600<=my<644 and selected in ("conveyor","splitter","underground_belt","inserter"): direction=(direction+1)%4
                         elif 650<=my<690: selected=None
                         elif 700<=my<744: selected="demolish";research_panel=False
                     elif selected and not research_panel:
