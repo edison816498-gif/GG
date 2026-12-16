@@ -149,6 +149,28 @@ class Renderer:
             if -100<x<s.get_width()+100 and -100<y<s.get_height()+100:
                 self._building(s,b,x,y,zoom)
 
+        # Hover inspection exposes real machine buffers and operating state.
+        mx,my=pygame.mouse.get_pos()
+        if mx<s.get_width()-260:
+            wx,wy=ox+mx/zoom,oy+my/zoom
+            nearby=[(math.hypot(b.x-wx,b.y-wy),b) for b in sim.buildings]
+            nearby=[pair for pair in nearby if pair[0]<=pair[1].radius+12]
+            if nearby:
+                b=min(nearby,key=lambda pair:pair[0])[1]
+                name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
+                inputs=list(b.input_items.items())
+                outputs=list(b.output_items.items())
+                def compact(entries):
+                    return " · ".join(f"{k} {v:.1f}" for k,v in entries if v>0)[:62] or "없음"
+                state="전력 부족" if b.power_demand and not b.powered else ("투입 대기" if not inputs else ("출력 적체" if outputs else "가동 중"))
+                box=pygame.Surface((330,116),pygame.SRCALPHA);box.fill((14,19,20,232))
+                pygame.draw.rect(box,(111,132,115),(0,0,330,116),2,border_radius=7)
+                box.blit(self.font.render(name+"  ·  "+state,True,(244,222,177)),(12,8))
+                box.blit(self.small.render("투입: "+compact(inputs),True,(191,207,191)),(12,39))
+                box.blit(self.small.render("출력: "+compact(outputs),True,(211,190,143)),(12,61))
+                box.blit(self.small.render(f"내구도 {b.hp:.0f}  ·  전력 요구 {b.power_demand:.1f}",True,(172,185,177)),(12,84))
+                s.blit(box,(18,210))
+
         # Contextual placement grid: visible only while a building is selected.
         if selected:
             grid_layer=pygame.Surface(s.get_size(),pygame.SRCALPHA)
