@@ -55,7 +55,7 @@ class Simulation:
             return x,y,False,"다른 건물과 너무 가깝습니다."
         if kind=="miner" and self.nearest_deposit(x,y,65) is None:
             return x,y,False,"자원 매장지 위에 배치해야 합니다."
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65}
         if kind not in costs:
             return x,y,False,"알 수 없는 건물입니다."
         if self.iron_plate<costs[kind]:
@@ -72,7 +72,7 @@ class Simulation:
             self.conveyors.append(Conveyor(x,y,direction%4))
             self.message="컨베이어 설치 완료"
             return True
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65}
         self._spend_stock("iron_plate",costs[kind])
         self.buildings.append(Building(kind,x,y))
         self.message=kind+" 설치 완료"
@@ -105,7 +105,7 @@ class Simulation:
             self.message="컨베이어 철거 완료 · 철판 1개 반환"
         else:
             self.buildings.remove(target)
-            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40}
+            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65}
             refund=costs.get(target.kind,0)*0.5
             self.message=f"{target.kind} 철거 완료 · 철판 {refund:g}개 반환"
         if refund:
