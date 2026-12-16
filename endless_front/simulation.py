@@ -61,7 +61,7 @@ class Simulation:
             dx,dy=((1,0),(0,1),(-1,0),(0,-1))[direction%4]
             belt_x,belt_y=x-dx*BELT_LENGTH,y-dy*BELT_LENGTH
             target_x,target_y=x+dx*BELT_LENGTH,y+dy*BELT_LENGTH
-            if not any(math.hypot(c.x-belt_x,c.y-belt_y)<=16 for c in self.conveyors):
+            if not any(c.direction%4==direction%4 and math.hypot(c.x-belt_x,c.y-belt_y)<=16 for c in self.conveyors):
                 return x,y,False,"투입기 뒤쪽에 컨베이어가 필요합니다."
             if not any(math.hypot(b.x-target_x,b.y-target_y)<=b.radius+12 for b in self.buildings if b.kind not in ("inserter","pipe","power_pole")):
                 return x,y,False,"투입기 앞쪽에 생산시설이 필요합니다."
