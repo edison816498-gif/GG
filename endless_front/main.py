@@ -10,7 +10,8 @@ BUILDINGS = [
     ("refinery", "정유 시설", 80), ("chemical_plant", "화학 공장", 90),
     ("ammo_factory", "탄약 공장", 110), ("cannon_turret", "대포 포탑", 130),
     ("research_lab", "연구소", 25), ("heavy_machine_gun", "중기관총", 115),
-    ("mortar", "박격포", 125),
+    ("mortar", "박격포", 125), ("power_pole", "전신주", 8),
+    ("burner_generator", "석탄 화력 발전기", 40),
 ]
 PANEL_W = 260
 
@@ -42,8 +43,8 @@ def run():
                     else: selected=None
                 elif e.button==1:
                     if mx>=panel_x:
-                        if 218<=my<218+len(BUILDINGS)*34:
-                            index=(my-218)//34;kind,name,cost=BUILDINGS[index]
+                        if 100<=my<100+len(BUILDINGS)*34:
+                            index=(my-100)//34;kind,name,cost=BUILDINGS[index]
                             if kind in sim.unlocked: selected=kind;research_panel=False
                             else: sim.message=name+" 연구가 잠겨 있습니다."
                         elif 600<=my<644 and selected=="conveyor": direction=(direction+1)%4
