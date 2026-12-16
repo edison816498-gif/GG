@@ -118,8 +118,33 @@ class Simulation:
         return next((v for v in self.buildings if v.kind=="smelter" and math.hypot(v.x-ex,v.y-ey)<=48),None)
     def _belt_receiver(self,i,kind):
         b=self.conveyors[i];dx,dy=b.vector;ex=b.x+dx*BELT_LENGTH;ey=b.y+dy*BELT_LENGTH
-        accepts={"smelter":{"iron_ore","copper_ore"},"refinery":{"crude_oil"},"chemical_plant":{"saltpeter","coal_ore","sulfur_ore"}}
+        accepts={
+            "smelter":{"iron_ore","copper_ore"},
+            "refinery":{"crude_oil"},
+            "chemical_plant":{"saltpeter","coal_ore","sulfur_ore"},
+            "ammo_factory":{"iron_plate","copper_plate","gunpowder"},
+            "cannon_turret":{"cannon_round"},
+            "heavy_machine_gun":{"heavy_mg_round"},
+            "mortar":{"mortar_shell"},
+        }
         return next((v for v in self.buildings if kind in accepts.get(v.kind,set()) and v.input_items.get(kind,0)<60 and math.hypot(v.x-ex,v.y-ey)<=48),None)
+
+    def _belt_source(self,i):
+        """Return a producer touching the belt's entry end and its transportable outputs."""
+        belt=self.conveyors[i];dx,dy=belt.vector
+        sx,sy=belt.x-dx*BELT_LENGTH,belt.y-dy*BELT_LENGTH
+        outputs={
+            "smelter":("iron_plate","copper_plate"),
+            "chemical_plant":("gunpowder","nitric_acid"),
+            "refinery":("heavy_fuel","diesel","gasoline","petroleum_gas"),
+            "ammo_factory":("cannon_round","heavy_mg_round","mortar_shell"),
+        }
+        for building in self.buildings:
+            if math.hypot(building.x-sx,building.y-sy)<=building.radius+16:
+                for item in outputs.get(building.kind,()):
+                    if self.inventory.get(item,0)>=1:
+                        return building,item
+        return None,None
     def _belt_output(self,i):
         for k in ("iron_ore","copper_ore","crude_oil"):
             v=self._belt_receiver(i,k)
@@ -136,6 +161,14 @@ class Simulation:
             m.cooldown-=dt;i=self._miner_belt(m)
             if i is not None and m.stored>=1 and m.cooldown<=0:
                 self.items.append(ConveyorItem(i,0,getattr(m,"output_kind","iron_ore")));m.stored-=1;m.cooldown=1/1.2
+        # Producer buildings feed items onto belts from the belt's entry side.
+        for i,belt in enumerate(self.conveyors):
+            if any(item.conveyor_index==i for item in self.items):
+                continue
+            producer,item_kind=self._belt_source(i)
+            if producer is not None:
+                self.inventory[item_kind]-=1
+                self.items.append(ConveyorItem(i,0.0,item_kind))
         for item in self.items[:]:
             belt=self.conveyors[item.conveyor_index];item.progress+=72*dt
             if item.progress<BELT_LENGTH:continue
@@ -165,14 +198,21 @@ class Simulation:
                 self.inventory["copper_plate"]-=n
                 self.inventory["research_data"]+=n
             elif b.kind=="ammo_factory":
-                n=min(self.inventory["copper_plate"],self.inventory["iron_plate"],self.inventory["gunpowder"],dt/2)
-                self.inventory["copper_plate"]-=n;self.inventory["iron_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["cannon_round"]+=4*n
+                n=min(b.input_items.get("copper_plate",0),b.input_items.get("iron_plate",0),b.input_items.get("gunpowder",0),dt/2)
+                b.input_items["copper_plate"]=b.input_items.get("copper_plate",0)-n
+                b.input_items["iron_plate"]=b.input_items.get("iron_plate",0)-n
+                b.input_items["gunpowder"]=b.input_items.get("gunpowder",0)-n
+                self.inventory["cannon_round"]+=4*n
                 if "heavy_mg_round" in self.unlocked:
-                    n=min(self.inventory["copper_plate"],self.inventory["gunpowder"],dt/2)
-                    self.inventory["copper_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["heavy_mg_round"]+=8*n
+                    n=min(b.input_items.get("copper_plate",0),b.input_items.get("gunpowder",0),dt/2)
+                    b.input_items["copper_plate"]=b.input_items.get("copper_plate",0)-n
+                    b.input_items["gunpowder"]=b.input_items.get("gunpowder",0)-n
+                    self.inventory["heavy_mg_round"]+=8*n
                 if "mortar_shell" in self.unlocked:
-                    n=min(self.inventory["iron_plate"]/3,self.inventory["gunpowder"]/3,dt/4)
-                    self.inventory["iron_plate"]-=3*n;self.inventory["gunpowder"]-=3*n;self.inventory["mortar_shell"]+=2*n
+                    n=min(b.input_items.get("iron_plate",0)/3,b.input_items.get("gunpowder",0)/3,dt/4)
+                    b.input_items["iron_plate"]=b.input_items.get("iron_plate",0)-3*n
+                    b.input_items["gunpowder"]=b.input_items.get("gunpowder",0)-3*n
+                    self.inventory["mortar_shell"]+=2*n
         self.iron_plate=self.inventory["iron_plate"]
 
     def bottleneck_report(self):
@@ -190,14 +230,14 @@ class Simulation:
                 alerts.append("화학공장 원료 적체")
             elif b.kind=="research_lab" and min(self.inventory["iron_plate"],self.inventory["copper_plate"])<1:
                 alerts.append("연구실 금속 원료 부족")
-            elif b.kind=="ammo_factory" and min(self.inventory["iron_plate"],self.inventory["copper_plate"],self.inventory["gunpowder"])<1:
-                alerts.append("탄약공장 원료 부족")
-            elif b.kind=="cannon_turret" and self.inventory["cannon_round"]<1:
-                alerts.append("기관포탄 부족")
-            elif b.kind=="heavy_machine_gun" and self.inventory["heavy_mg_round"]<1:
-                alerts.append("중기관총 탄약 부족")
-            elif b.kind=="mortar" and self.inventory["mortar_shell"]<1:
-                alerts.append("박격포탄 부족")
+            elif b.kind=="ammo_factory" and min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0),b.input_items.get("gunpowder",0))<1:
+                alerts.append("탄약공장 컨베이어 원료 부족")
+            elif b.kind=="cannon_turret" and b.input_items.get("cannon_round",0)<1:
+                alerts.append("기관포탄 공급 대기")
+            elif b.kind=="heavy_machine_gun" and b.input_items.get("heavy_mg_round",0)<1:
+                alerts.append("중기관총 탄약 공급 대기")
+            elif b.kind=="mortar" and b.input_items.get("mortar_shell",0)<1:
+                alerts.append("박격포탄 공급 대기")
         return list(dict.fromkeys(alerts))[:3]
 
     def _building_pollution_rate(self,b):
@@ -310,14 +350,14 @@ class Simulation:
                 e=min(self.enemies,key=lambda q:math.hypot(q.x-b.x,q.y-b.y));dist=math.hypot(e.x-b.x,e.y-b.y);reach=620 if b.kind=="mortar" else (520 if b.kind=="cannon_turret" else 390)
                 if dist<reach:
                     if b.kind=="cannon_turret":
-                        if self.inventory["cannon_round"]<1:continue
-                        self.inventory["cannon_round"]-=1;self.bullets.append(Bullet(b.x,b.y,e,360,90));b.cooldown=1.35
+                        if b.input_items.get("cannon_round",0)<1:continue
+                        b.input_items["cannon_round"]-=1;self.bullets.append(Bullet(b.x,b.y,e,360,90));b.cooldown=1.35
                     elif b.kind=="heavy_machine_gun":
-                        if self.inventory["heavy_mg_round"]<1:continue
-                        self.inventory["heavy_mg_round"]-=1;self.bullets.append(Bullet(b.x,b.y,e,560,9));b.cooldown=.16
+                        if b.input_items.get("heavy_mg_round",0)<1:continue
+                        b.input_items["heavy_mg_round"]-=1;self.bullets.append(Bullet(b.x,b.y,e,560,9));b.cooldown=.16
                     elif b.kind=="mortar":
-                        if self.inventory["mortar_shell"]<1:continue
-                        self.inventory["mortar_shell"]-=1;self.bullets.append(Bullet(b.x,b.y,e,230,120,92));b.cooldown=2.8
+                        if b.input_items.get("mortar_shell",0)<1:continue
+                        b.input_items["mortar_shell"]-=1;self.bullets.append(Bullet(b.x,b.y,e,230,120,92));b.cooldown=2.8
                     else:self.bullets.append(Bullet(b.x,b.y,e));b.cooldown=.55
         for p in self.bullets[:]:
             e=p.target
