@@ -1,6 +1,6 @@
 from endless_front.world import World
 from endless_front.simulation import Simulation
-from endless_front.entities import Conveyor, ConveyorItem
+from endless_front.entities import Building, Conveyor, ConveyorItem, Enemy
 
 def test_starting_line_is_connected():
     sim=Simulation(World(seed=41))
@@ -32,3 +32,36 @@ def test_miner_without_belt_keeps_local_buffer():
     sim._update_logistics(5.0)
     assert sim.ore==0
     assert sim.buildings[0].stored>0
+
+def test_smelted_materials_move_to_ammo_factory_and_rounds_to_cannon():
+    sim=Simulation(World(seed=41))
+    smelter=Building("smelter",664,520)
+    factory=Building("ammo_factory",808,520)
+    cannon=Building("cannon_turret",952,520)
+    factory.input_items["gunpowder"]=12
+    sim.buildings=[smelter,factory,cannon]
+    sim.conveyors=[
+        Conveyor(712,520,0),Conveyor(760,520,0),
+        Conveyor(856,520,0),Conveyor(904,520,0),
+    ]
+    sim.inventory["iron_plate"]=12
+    sim.inventory["copper_plate"]=12
+    for _ in range(400):
+        sim._update_logistics(.1)
+    assert factory.input_items.get("iron_plate",0)<12
+    assert factory.input_items.get("copper_plate",0)<12
+    assert cannon.input_items.get("cannon_round",0)>0
+
+def test_cannon_turret_only_fires_with_locally_delivered_ammo():
+    sim=Simulation(World(seed=41))
+    cannon=Building("cannon_turret",900,900)
+    sim.buildings=[cannon]
+    enemy=Enemy(920,900,hp=1000)
+    sim.enemies=[enemy]
+    sim.inventory["cannon_round"]=10
+    sim.update(.1)
+    assert enemy.hp==1000
+    cannon.input_items["cannon_round"]=1
+    sim.update(.1)
+    assert enemy.hp<1000
+    assert cannon.input_items["cannon_round"]==0
