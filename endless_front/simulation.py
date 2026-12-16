@@ -14,7 +14,7 @@ class Simulation:
         self.items=[];self.enemies=[];self.bullets=[]
         self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell")}
         self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.pollution_cloud_decay=0.008;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
-        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab"}
+        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
     def _spend_stock(self,item,amount):
@@ -55,7 +55,7 @@ class Simulation:
             return x,y,False,"다른 건물과 너무 가깝습니다."
         if kind=="miner" and self.nearest_deposit(x,y,65) is None:
             return x,y,False,"자원 매장지 위에 배치해야 합니다."
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40}
         if kind not in costs:
             return x,y,False,"알 수 없는 건물입니다."
         if self.iron_plate<costs[kind]:
@@ -138,6 +138,7 @@ class Simulation:
             "cannon_turret":{"cannon_round"},
             "heavy_machine_gun":{"heavy_mg_round"},
             "mortar":{"mortar_shell"},
+            "burner_generator":{"coal_ore"},
         }
         return next((v for v in self.buildings if kind in accepts.get(v.kind,set()) and v.input_items.get(kind,0)<60 and math.hypot(v.x-ex,v.y-ey)<=48),None)
 
@@ -164,8 +165,46 @@ class Simulation:
             if v:return v
         return None
 
+    def _update_power_networks(self,dt):
+        generators=[b for b in self.buildings if b.kind in ("burner_generator","solar_panel")]
+        if not generators:
+            for b in self.buildings:b.powered=True
+            return
+        for b in generators:
+            if b.kind=="burner_generator":
+                fuel=min(b.input_items.get("coal_ore",0),dt*.2)
+                b.input_items["coal_ore"]=b.input_items.get("coal_ore",0)-fuel
+                b.power_output= min(60.0, fuel/dt*300.0) if dt>0 else 0.0
+            elif b.kind=="solar_panel":
+                b.power_output=16.0
+        count=len(self.buildings);adj=[[] for _ in range(count)]
+        for i,a in enumerate(self.buildings):
+            for j in range(i+1,count):
+                b=self.buildings[j]
+                pole=a.kind=="power_pole" or b.kind=="power_pole"
+                limit=170.0 if pole else 105.0
+                if math.hypot(a.x-b.x,a.y-b.y)<=limit:
+                    adj[i].append(j);adj[j].append(i)
+        seen=set()
+        priority={"miner":0,"smelter":1,"refinery":2,"chemical_plant":2,"ammo_factory":3,"turret":4,"cannon_turret":4,"heavy_machine_gun":4,"mortar":4,"research_lab":5}
+        for root in range(count):
+            if root in seen:continue
+            stack=[root];seen.add(root);component=[]
+            while stack:
+                i=stack.pop();component.append(self.buildings[i])
+                for j in adj[i]:
+                    if j not in seen:seen.add(j);stack.append(j)
+            supply=sum(max(0,b.power_output) for b in component)
+            consumers=sorted((b for b in component if b.power_demand>0),key=lambda b:priority.get(b.kind,9))
+            for b in consumers:
+                if supply+1e-9>=b.power_demand:
+                    b.powered=True;supply-=b.power_demand
+                else:b.powered=False
+            for b in component:
+                if b.power_demand==0:b.powered=True
+
     def _update_logistics(self,dt):
-        for m in (b for b in self.buildings if b.kind=="miner"):
+        for m in (b for b in self.buildings if b.kind=="miner" and b.powered):
             d=self.nearest_deposit(m.x,m.y,65)
             if d and d.amount>0:
                 m.progress+=1.2*dt
@@ -193,6 +232,7 @@ class Simulation:
             else:item.progress=BELT_LENGTH-.5
         for b in self.buildings:
             # Recipes consume machine-local buffers and produce machine-local outputs.
+            if not b.powered:continue
             output_before=dict(b.output_items)
             if b.kind=="smelter":
                 for ore,plate in (("iron_ore","iron_plate"),("copper_ore","copper_plate")):
@@ -346,6 +386,7 @@ class Simulation:
 
     def update(self,dt):
         self.elapsed+=dt
+        self._update_power_networks(dt)
         self._update_logistics(dt)
         self.pollution+=self._pollution_rate()*dt
         self._update_pollution_clouds(dt)
