@@ -85,7 +85,7 @@ class Simulation:
             self.buildings.append(Building("pipe",x,y))
             self.message="파이프 설치 완료"
             return True
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
         self._spend_stock("iron_plate",costs[kind])
         self.buildings.append(Building(kind,x,y))
         self.message=kind+" 설치 완료"
@@ -118,7 +118,7 @@ class Simulation:
             self.message="컨베이어 철거 완료 · 철판 1개 반환"
         else:
             self.buildings.remove(target)
-            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30}
+            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
             refund=costs.get(target.kind,0)*0.5
             self.message=f"{target.kind} 철거 완료 · 철판 {refund:g}개 반환"
         if refund:
