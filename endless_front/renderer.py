@@ -13,6 +13,18 @@ class Renderer:
                 if k=="grass":pygame.draw.circle(s,(57,73,53),(int(sx),int(sy)),max(1,int(2*zoom)))
                 elif k=="rock":pygame.draw.ellipse(s,(82,84,75),(sx-5*zoom,sy-3*zoom,10*zoom,6*zoom))
                 else:pygame.draw.circle(s,(48,65,47),(int(sx),int(sy)),max(2,int(5*zoom)),1)
+        # Soft, continuous pollution plumes around working industrial buildings.
+        plume=pygame.Surface(s.get_size(),pygame.SRCALPHA)
+        for b in sim.buildings:
+            mass=getattr(b,"pollution_mass",0.0)
+            if mass<0.4:continue
+            x,y=(b.x-ox)*zoom,(b.y-oy)*zoom
+            radius=min(280.0,32.0+math.sqrt(mass)*18.0)*zoom
+            if x+radius<0 or y+radius<0 or x-radius>s.get_width() or y-radius>s.get_height():continue
+            alpha=min(34,int(5+mass*.32))
+            pygame.draw.circle(plume,(118,132,104,alpha),(int(x),int(y)),max(1,int(radius)))
+            pygame.draw.circle(plume,(137,145,112,max(2,alpha//2)),(int(x),int(y)),max(1,int(radius*.58)))
+        s.blit(plume,(0,0))
         dc={"iron":(120,132,133),"copper":(176,105,65),"saltpeter":(198,190,143),"oil":(54,57,62),"coal":(35,37,39),"sulfur":(202,184,76)}
         for d in world.deposits:
             if d.amount<=0:continue

@@ -121,3 +121,24 @@ def test_chemical_plant_pollutes_while_processing_intermediates():
     s=Simulation(World(41));plant=Building("chemical_plant",1000,1000);s.buildings.append(plant)
     s.inventory.update(nitric_acid=2,charcoal=2,sulfur=2)
     assert s._pollution_rate()>0
+
+
+def test_pollution_cloud_accumulates_at_active_industry():
+    s=Simulation(World(41));m=s.buildings[0]
+    s.update(10)
+    assert getattr(m,"pollution_mass",0)>0
+    assert s.pollution_concentration_at(m.x,m.y)>s.pollution_concentration_at(m.x+500,m.y)
+
+def test_pollution_cloud_decays_when_industry_stops():
+    s=Simulation(World(41));m=s.buildings[0]
+    s.update(10)
+    before=getattr(m,"pollution_mass",0)
+    m.stored=20;s.conveyors=[]
+    s.update(10)
+    assert m.pollution_mass<before
+
+def test_pollution_concentration_is_local_and_continuous():
+    s=Simulation(World(41));m=s.buildings[0];m.pollution_mass=10
+    near=s.pollution_concentration_at(m.x+30,m.y)
+    far=s.pollution_concentration_at(m.x+200,m.y)
+    assert near>far>0

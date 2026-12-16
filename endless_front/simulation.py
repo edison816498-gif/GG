@@ -13,7 +13,7 @@ class Simulation:
         self.conveyors=[Conveyor(568,520,0),Conveyor(616,520,0)]
         self.items=[];self.enemies=[];self.bullets=[]
         self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell")}
-        self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
+        self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.pollution_cloud_decay=0.008;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
         self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
@@ -137,30 +137,47 @@ class Simulation:
                 alerts.append("박격포탄 부족")
         return list(dict.fromkeys(alerts))[:3]
 
-    def _pollution_rate(self):
+    def _building_pollution_rate(self,b):
         rates={"miner":0.08,"smelter":0.16,"refinery":0.20,"chemical_plant":0.24,"ammo_factory":0.18,"research_lab":0.04}
-        total=0.0
+        if b.kind=="miner":
+            deposit=self.nearest_deposit(b.x,b.y,65)
+            return rates["miner"] if deposit is not None and b.stored<20 and deposit.amount>0 else 0.0
+        if b.kind=="smelter":
+            return rates["smelter"] if any(b.input_items.get(k,0)>0 for k in ("iron_ore","copper_ore")) else 0.0
+        if b.kind=="refinery":
+            return rates["refinery"] if b.input_items.get("crude_oil",0)>0 else 0.0
+        if b.kind=="chemical_plant":
+            raw=any(b.input_items.get(k,0)>0 for k in ("saltpeter","coal_ore","sulfur_ore"))
+            intermediates=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"])>0
+            return rates["chemical_plant"] if raw or intermediates else 0.0
+        if b.kind=="ammo_factory":
+            cannon=min(self.inventory["gunpowder"],self.inventory["iron_plate"],self.inventory["copper_plate"])>0
+            heavy="heavy_mg_round" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["copper_plate"])>0
+            mortar="mortar_shell" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["iron_plate"])>=3
+            return rates["ammo_factory"] if cannon or heavy or mortar else 0.0
+        if b.kind=="research_lab":
+            return rates["research_lab"] if min(self.inventory["iron_plate"],self.inventory["copper_plate"])>0 else 0.0
+        return 0.0
+
+    def _pollution_rate(self):
+        return sum(self._building_pollution_rate(b) for b in self.buildings)
+
+    def _update_pollution_clouds(self,dt):
         for b in self.buildings:
-            if b.kind=="miner":
-                # A full output buffer means the miner is stalled, not working.
-                deposit=self.nearest_deposit(b.x,b.y,65)
-                if deposit is not None and b.stored<20 and deposit.amount>0:total+=rates["miner"]
-            elif b.kind=="smelter":
-                if any(b.input_items.get(k,0)>0 for k in ("iron_ore","copper_ore")):total+=rates["smelter"]
-            elif b.kind=="refinery":
-                if b.input_items.get("crude_oil",0)>0:total+=rates["refinery"]
-            elif b.kind=="chemical_plant":
-                raw=any(b.input_items.get(k,0)>0 for k in ("saltpeter","coal_ore","sulfur_ore"))
-                intermediates=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"])>0
-                if raw or intermediates:total+=rates["chemical_plant"]
-            elif b.kind=="ammo_factory":
-                cannon=min(self.inventory["gunpowder"],self.inventory["iron_plate"],self.inventory["copper_plate"])>0
-                heavy="heavy_mg_round" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["copper_plate"])>0
-                mortar="mortar_shell" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["iron_plate"])>=3
-                if cannon or heavy or mortar:total+=rates["ammo_factory"]
-            elif b.kind=="research_lab":
-                if min(self.inventory["iron_plate"],self.inventory["copper_plate"])>0:total+=rates["research_lab"]
-        return total
+            emission=self._building_pollution_rate(b)
+            mass=getattr(b,"pollution_mass",0.0)
+            b.pollution_mass=max(0.0,mass+emission*dt-self.pollution_cloud_decay*dt)
+        # The global alarm uses total pollution; this field models its local concentration.
+    def pollution_concentration_at(self,x,y):
+        concentration=0.0
+        for b in self.buildings:
+            mass=getattr(b,"pollution_mass",0.0)
+            if mass<=0:continue
+            radius=min(280.0,32.0+math.sqrt(mass)*18.0)
+            distance=math.hypot(x-b.x,y-b.y)
+            if distance<radius*3:
+                concentration+=mass*math.exp(-distance/radius)
+        return concentration
 
     def update(self,dt):
         self.elapsed+=dt
