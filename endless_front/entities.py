@@ -1,5 +1,4 @@
-from dataclasses import dataclass, field
-import math
+from dataclasses import dataclass
 
 @dataclass
 class Building:
@@ -10,10 +9,24 @@ class Building:
     hp: float = 250.0
     cooldown: float = 0.0
     stored: float = 0.0
-
+    input_ore: float = 0.0
     @property
     def radius(self):
         return {"miner": 27, "smelter": 31, "turret": 29}.get(self.kind, 24)
+
+@dataclass
+class Conveyor:
+    x: float
+    y: float
+    direction: int = 0
+    @property
+    def vector(self):
+        return ((1,0),(0,1),(-1,0),(0,-1))[self.direction % 4]
+
+@dataclass
+class ConveyorItem:
+    conveyor_index: int
+    progress: float = 0.0
 
 @dataclass
 class Enemy:
