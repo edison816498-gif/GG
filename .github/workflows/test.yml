@@ -21,4 +21,6 @@ jobs:
       - name: Compile source
         run: python -m compileall -q endless_front tests
       - name: Run tests
+        env:
+          PYTHONPATH: .
         run: pytest -q

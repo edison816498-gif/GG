@@ -81,6 +81,13 @@ class Simulation:
             if i!=index and math.hypot(candidate.x-ex,candidate.y-ey)<=15: return i
         return None
 
+    def _belt_output_smelter(self,index):
+        """Compatibility helper: return a smelter at the belt discharge point."""
+        belt=self.conveyors[index]
+        dx,dy=belt.vector
+        ex,ey=belt.x+dx*BELT_LENGTH,belt.y+dy*BELT_LENGTH
+        return next((b for b in self.buildings if b.kind=="smelter" and math.hypot(b.x-ex,b.y-ey)<=48),None)
+
     def _belt_output(self,index):
         belt=self.conveyors[index]
         dx,dy=belt.vector
