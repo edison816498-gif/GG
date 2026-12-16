@@ -14,7 +14,7 @@ BUILDINGS = [
     ("burner_generator", "석탄 화력 발전기", 40), ("solar_panel", "태양광 패널", 65),
     ("pipe", "파이프", 1), ("fluid_tank", "유체 저장 탱크", 20),
     ("fluid_pump", "유체 펌프", 12), ("water_pump", "지하수 펌프", 30),
-    ("storage_chest", "보관 상자", 20),
+    ("storage_chest", "보관 상자", 20), ("inserter", "투입기", 12),
 ]
 PANEL_W = 260
 
@@ -35,7 +35,7 @@ def run():
                 if e.key==pygame.K_ESCAPE: selected=None;research_panel=False
                 elif e.key==pygame.K_t: research_panel=not research_panel;selected=None
                 elif research_panel and e.key in research_keys: sim.research(research_keys[e.key])
-                elif selected in ("conveyor","splitter","underground_belt") and e.key in (pygame.K_r,pygame.K_e,pygame.K_q):
+                elif selected in ("conveyor","splitter","underground_belt","inserter") and e.key in (pygame.K_r,pygame.K_e,pygame.K_q):
                     direction=(direction+(1 if e.key in (pygame.K_r,pygame.K_e) else -1))%4
             elif e.type==pygame.MOUSEWHEEL:
                 zoom=max(.55,min(1.6,zoom+e.y*.08))
