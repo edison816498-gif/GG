@@ -48,8 +48,11 @@ def run():
                             else: sim.message=name+" 연구가 잠겨 있습니다."
                         elif 600<=my<644 and selected=="conveyor": direction=(direction+1)%4
                         elif 650<=my<690: selected=None
+                        elif 700<=my<744: selected="demolish";research_panel=False
                     elif selected and not research_panel:
-                        sim.place(selected,camera[0]+mx/zoom,camera[1]+my/zoom,direction)
+                        wx,wy=camera[0]+mx/zoom,camera[1]+my/zoom
+                        if selected=="demolish": sim.demolish(wx,wy)
+                        else: sim.place(selected,wx,wy,direction)
         keys=pygame.key.get_pressed();speed=520*dt/zoom
         if keys[pygame.K_a] or keys[pygame.K_LEFT]: camera[0]-=speed
         if keys[pygame.K_d] or keys[pygame.K_RIGHT]: camera[0]+=speed
@@ -62,8 +65,11 @@ def run():
             mx,my=pygame.mouse.get_pos()
             if mx<panel_x:
                 wx,wy=camera[0]+mx/zoom,camera[1]+my/zoom
-                px,py,valid,reason=sim.preview_place(selected,wx,wy,direction)
-                preview=(px,py,valid,reason)
+                if selected=="demolish":
+                    preview=sim.preview_demolish(wx,wy)
+                else:
+                    px,py,valid,reason=sim.preview_place(selected,wx,wy,direction)
+                    preview=(px,py,valid,reason)
         renderer.draw(world,sim,camera,zoom,selected,direction,research_panel,preview)
         renderer.draw_build_panel(sim,selected,direction,BUILDINGS)
         pygame.display.flip()
