@@ -79,3 +79,13 @@ def test_chemical_gunpowder_moves_by_belt_into_ammo_factory():
         sim._update_logistics(.1)
     assert factory.input_items.get("gunpowder",0)<12
     assert sim.inventory["cannon_round"]>0
+
+def test_full_smelter_output_buffer_stops_recipe_without_deleting_ore():
+    sim=Simulation(World(seed=41))
+    smelter=Building("smelter",900,900)
+    smelter.input_items["iron_ore"]=10
+    smelter.output_items["iron_plate"]=60
+    sim.buildings=[smelter]
+    sim._update_logistics(2.0)
+    assert smelter.input_items["iron_ore"]==10
+    assert smelter.output_items["iron_plate"]==60
