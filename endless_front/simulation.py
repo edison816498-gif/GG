@@ -4,7 +4,7 @@ from .config import BASE_POS
 from .research import RESEARCH, can_research, affordable
 BELT_LENGTH=48.0
 BELT_COST=2
-MINED_ITEMS={"iron":"iron_ore","copper":"copper_ore","saltpeter":"saltpeter","oil":"crude_oil","coal":"coal_ore","sulfur":"sulfur_ore"}
+MINED_ITEMS={"iron":"iron_ore","copper":"copper_ore","saltpeter":"saltpeter","oil":"crude_oil","coal":"coal_ore","sulfur":"sulfur_ore","water":"water"}
 
 class Simulation:
     def __init__(self,world):
@@ -12,9 +12,9 @@ class Simulation:
         self.buildings=[Building("miner",520,520),Building("smelter",664,520),Building("turret",BASE_POS[0]+95,BASE_POS[1])]
         self.conveyors=[Conveyor(568,520,0),Conveyor(616,520,0)]
         self.items=[];self.enemies=[];self.bullets=[]
-        self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell")}
+        self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell","water")}
         self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.pollution_cloud_decay=0.008;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
-        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator"}
+        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator","pipe","fluid_tank","fluid_pump","water_pump"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
     def _spend_stock(self,item,amount):
@@ -39,23 +39,31 @@ class Simulation:
 
     def preview_place(self,kind,x,y,direction=0):
         """Return snapped placement coordinates, validity and a user-facing reason."""
-        if kind=="conveyor":
+        if kind in ("conveyor","pipe"):
             x=40+round((x-40)/BELT_LENGTH)*BELT_LENGTH
             y=40+round((y-40)/BELT_LENGTH)*BELT_LENGTH
-            if any(math.hypot(c.x-x,c.y-y)<BELT_LENGTH-4 for c in self.conveyors):
-                return x,y,False,"컨베이어가 너무 가깝습니다."
-            if any(math.hypot(b.x-x,b.y-y)<b.radius+10 for b in self.buildings):
-                return x,y,False,"건물과 겹칩니다."
-            if self.iron_plate<BELT_COST:
-                return x,y,False,f"철판 부족: {BELT_COST}개 필요"
-            return x,y,True,f"설치 가능 · 철판 {BELT_COST}개"
+            if kind=="conveyor":
+                if any(math.hypot(c.x-x,c.y-y)<BELT_LENGTH-4 for c in self.conveyors):
+                    return x,y,False,"컨베이어가 너무 가깝습니다."
+                if any(math.hypot(b.x-x,b.y-y)<b.radius+10 for b in self.buildings):
+                    return x,y,False,"건물과 겹칩니다."
+                cost=BELT_COST
+            else:
+                if any(b.kind=="pipe" and math.hypot(b.x-x,b.y-y)<BELT_LENGTH-4 for b in self.buildings):
+                    return x,y,False,"파이프가 너무 가깝습니다."
+                cost=1
+            if self.iron_plate<cost:
+                return x,y,False,f"철판 부족: {cost}개 필요"
+            return x,y,True,f"설치 가능 · 철판 {cost}개"
         if kind not in self.unlocked:
             return x,y,False,"연구 잠금 상태입니다."
         if any(math.hypot(b.x-x,b.y-y)<b.radius+30 for b in self.buildings):
             return x,y,False,"다른 건물과 너무 가깝습니다."
-        if kind=="miner" and self.nearest_deposit(x,y,65) is None:
-            return x,y,False,"자원 매장지 위에 배치해야 합니다."
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65}
+        if kind=="miner" and self.nearest_deposit(x,y,65,exclude="water") is None:
+            return x,y,False,"광물 매장지 위에 배치해야 합니다."
+        if kind=="water_pump" and self.nearest_deposit(x,y,65,kind="water") is None:
+            return x,y,False,"지하수 매장지 위에 배치해야 합니다."
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30}
         if kind not in costs:
             return x,y,False,"알 수 없는 건물입니다."
         if self.iron_plate<costs[kind]:
@@ -72,7 +80,12 @@ class Simulation:
             self.conveyors.append(Conveyor(x,y,direction%4))
             self.message="컨베이어 설치 완료"
             return True
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65}
+        if kind=="pipe":
+            self._spend_stock("iron_plate",1)
+            self.buildings.append(Building("pipe",x,y))
+            self.message="파이프 설치 완료"
+            return True
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30}
         self._spend_stock("iron_plate",costs[kind])
         self.buildings.append(Building(kind,x,y))
         self.message=kind+" 설치 완료"
@@ -105,7 +118,7 @@ class Simulation:
             self.message="컨베이어 철거 완료 · 철판 1개 반환"
         else:
             self.buildings.remove(target)
-            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65}
+            costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30}
             refund=costs.get(target.kind,0)*0.5
             self.message=f"{target.kind} 철거 완료 · 철판 {refund:g}개 반환"
         if refund:
