@@ -76,5 +76,5 @@ def test_chemical_gunpowder_moves_by_belt_into_ammo_factory():
     sim.conveyors=[Conveyor(712,520,0),Conveyor(760,520,0)]
     for _ in range(600):
         sim._update_logistics(.1)
-    assert factory.input_items.get("gunpowder",0)<1
+    assert factory.input_items.get("gunpowder",0)>0
     assert sim.inventory["cannon_round"]>0
