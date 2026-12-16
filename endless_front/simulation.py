@@ -13,7 +13,7 @@ class Simulation:
         self.conveyors=[Conveyor(568,520,0),Conveyor(616,520,0)]
         self.items=[];self.enemies=[];self.bullets=[]
         self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell")}
-        self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.kills=0
+        self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
         self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
@@ -158,13 +158,28 @@ class Simulation:
         self._update_logistics(dt)
         self.pollution+=self._pollution_rate()*dt
         if self.pollution>=self.pollution_threshold:
-            if self.spawn_timer is None:self.spawn_timer=8.0
-            self.spawn_timer-=dt
-            if self.spawn_timer<=0:
-                a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS
-                self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620))
-                self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
-        else:self.spawn_timer=None
+            if self.raid_remaining>0:
+                self.raid_spawn_timer-=dt
+                if self.raid_spawn_timer<=0:
+                    wave_index=max(0,self.current_raid_size-self.raid_remaining)
+                    a=(self.elapsed*.73+wave_index*.52)%math.tau;bx,by=BASE_POS
+                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620))
+                    self.raid_remaining-=1
+                    if self.raid_remaining>0:self.raid_spawn_timer=.85
+                    else:self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
+            else:
+                if self.spawn_timer is None:self.spawn_timer=8.0
+                self.spawn_timer-=dt
+                if self.spawn_timer<=0:
+                    self.current_raid_size=min(8,1+int((self.pollution-self.pollution_threshold)//25))
+                    a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS
+                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620))
+                    self.raid_remaining=self.current_raid_size-1
+                    if self.raid_remaining>0:self.raid_spawn_timer=.85
+                    else:self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
+        else:
+            self.spawn_timer=None
+            self.raid_remaining=0
         for b in self.buildings:
             if b.kind not in ("turret","cannon_turret","heavy_machine_gun","mortar"):continue
             b.cooldown-=dt

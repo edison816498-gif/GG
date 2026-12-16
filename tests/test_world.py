@@ -88,3 +88,18 @@ def test_industrial_pollution_triggers_first_raid_after_threshold():
 def test_idle_time_without_industry_does_not_create_pollution():
     s=Simulation(World(41));s.buildings=[];s.update(600)
     assert s.pollution==0
+
+def test_first_pollution_raid_is_a_single_enemy():
+    s=Simulation(World(41));s.pollution=s.pollution_threshold;s.spawn_timer=0
+    s.update(.01)
+    assert len(s.enemies)==1
+    assert s.raid_remaining==0
+
+def test_raid_size_scales_with_pollution():
+    s=Simulation(World(41));s.pollution=s.pollution_threshold+50;s.spawn_timer=0
+    s.update(.01)
+    assert len(s.enemies)==1 and s.raid_remaining==2
+    s.update(.86)
+    assert len(s.enemies)==2 and s.raid_remaining==1
+    s.update(.86)
+    assert len(s.enemies)==3 and s.raid_remaining==0
