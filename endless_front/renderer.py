@@ -121,7 +121,10 @@ class Renderer:
 
         # Ore pieces sit on top of the moving belt surface.
         ic={"iron_ore":(174,181,177),"copper_ore":(220,139,91),"saltpeter":(225,218,181),
-            "crude_oil":(43,46,44),"coal_ore":(24,27,27),"sulfur_ore":(215,190,83)}
+            "crude_oil":(43,46,44),"coal_ore":(24,27,27),"sulfur_ore":(215,190,83),
+            "iron_plate":(155,166,170),"copper_plate":(205,125,82),"gunpowder":(66,61,47),
+            "cannon_round":(198,170,105),"heavy_mg_round":(185,155,91),"mortar_shell":(100,112,95),
+            "heavy_fuel":(62,72,63),"diesel":(82,91,74),"gasoline":(150,125,71),"petroleum_gas":(128,150,139)}
         for item in sim.items:
             belt=sim.conveyors[item.conveyor_index];dx,dy=belt.vector
             d=min(item.progress,BELT_LENGTH)
