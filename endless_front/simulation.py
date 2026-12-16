@@ -103,10 +103,12 @@ class Simulation:
             elif b.kind=="ammo_factory":
                 n=min(self.inventory["copper_plate"],self.inventory["iron_plate"],self.inventory["gunpowder"],dt/2)
                 self.inventory["copper_plate"]-=n;self.inventory["iron_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["cannon_round"]+=4*n
-                n=min(self.inventory["copper_plate"],self.inventory["gunpowder"],dt/2)
-                self.inventory["copper_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["heavy_mg_round"]+=8*n
-                n=min(self.inventory["iron_plate"]/3,self.inventory["gunpowder"]/3,dt/4)
-                self.inventory["iron_plate"]-=3*n;self.inventory["gunpowder"]-=3*n;self.inventory["mortar_shell"]+=2*n
+                if "heavy_mg_round" in self.unlocked:
+                    n=min(self.inventory["copper_plate"],self.inventory["gunpowder"],dt/2)
+                    self.inventory["copper_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["heavy_mg_round"]+=8*n
+                if "mortar_shell" in self.unlocked:
+                    n=min(self.inventory["iron_plate"]/3,self.inventory["gunpowder"]/3,dt/4)
+                    self.inventory["iron_plate"]-=3*n;self.inventory["gunpowder"]-=3*n;self.inventory["mortar_shell"]+=2*n
         self.iron_plate=self.inventory["iron_plate"]
 
     def bottleneck_report(self):
