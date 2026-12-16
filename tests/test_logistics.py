@@ -89,3 +89,24 @@ def test_full_smelter_output_buffer_stops_recipe_without_deleting_ore():
     sim._update_logistics(2.0)
     assert smelter.input_items["iron_ore"]==10
     assert smelter.output_items["iron_plate"]==60
+
+def test_storage_chest_feeds_items_back_onto_a_conveyor():
+    sim=Simulation(World(seed=41))
+    chest=Building("storage_chest",664,520)
+    smelter=Building("smelter",808,520)
+    chest.input_items["iron_ore"]=3
+    sim.buildings=[chest,smelter]
+    sim.conveyors=[Conveyor(712,520,0),Conveyor(760,520,0)]
+    for _ in range(4):sim._update_logistics(.8)
+    assert chest.input_items.get("iron_ore",0)<3
+    assert smelter.input_items.get("iron_ore",0)>0
+
+def test_storage_chest_accepts_belt_deliveries():
+    sim=Simulation(World(seed=41))
+    chest=Building("storage_chest",808,520)
+    sim.buildings=[chest]
+    sim.conveyors=[Conveyor(712,520,0),Conveyor(760,520,0)]
+    from endless_front.entities import ConveyorItem
+    sim.items=[ConveyorItem(0,0,"copper_plate")]
+    for _ in range(3):sim._update_logistics(.8)
+    assert chest.input_items.get("copper_plate",0)==1
