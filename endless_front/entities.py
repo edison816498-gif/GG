@@ -34,6 +34,7 @@ class Enemy:
     hp:float=65.0
     speed:float=34.0
     attack_cd:float=0.0
+    target_building:object=None
 @dataclass
 class Bullet:
     x:float

@@ -142,3 +142,25 @@ def test_pollution_concentration_is_local_and_continuous():
     near=s.pollution_concentration_at(m.x+30,m.y)
     far=s.pollution_concentration_at(m.x+200,m.y)
     assert near>far>0
+
+
+def test_raid_targets_polluting_industry_instead_of_base():
+    s=Simulation(World(41))
+    factory=Building("chemical_plant",900,900);factory.pollution_mass=35
+    s.buildings.append(factory)
+    assert s._select_raid_target() is factory
+
+def test_enemy_attacks_polluting_building_then_returns_to_base():
+    s=Simulation(World(41));factory=Building("chemical_plant",900,900);factory.pollution_mass=35;factory.hp=12
+    s.buildings.append(factory)
+    e=Enemy(factory.x,factory.y,target_building=factory);s.enemies.append(e)
+    s.update(.01)
+    assert factory not in s.buildings
+    assert e.target_building is None
+    hp=s.base_hp
+    s.update(.01)
+    assert s.base_hp==hp
+
+def test_raids_without_pollution_hotspot_still_target_base():
+    s=Simulation(World(41))
+    assert s._select_raid_target() is None

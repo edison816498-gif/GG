@@ -179,6 +179,12 @@ class Simulation:
                 concentration+=mass*math.exp(-distance/radius)
         return concentration
 
+    def _select_raid_target(self):
+        candidates=[b for b in self.buildings if getattr(b,"pollution_mass",0.0)>=8.0 and b.kind not in ("turret","cannon_turret","heavy_machine_gun","mortar")]
+        if not candidates:return None
+        bx,by=BASE_POS
+        return max(candidates,key=lambda b:getattr(b,"pollution_mass",0.0)/(1.0+math.hypot(b.x-bx,b.y-by)/1200.0))
+
     def update(self,dt):
         self.elapsed+=dt
         self._update_logistics(dt)
@@ -190,7 +196,7 @@ class Simulation:
                 if self.raid_spawn_timer<=0:
                     wave_index=max(0,self.current_raid_size-self.raid_remaining)
                     a=(self.elapsed*.73+wave_index*.52)%math.tau;bx,by=BASE_POS
-                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620))
+                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620,target_building=self._select_raid_target()))
                     self.raid_remaining-=1
                     if self.raid_remaining>0:self.raid_spawn_timer=.85
                     else:self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
@@ -238,9 +244,22 @@ class Simulation:
             elif dist:p.x+=dx/dist*step;p.y+=dy/dist*step
         bx,by=BASE_POS
         for e in self.enemies[:]:
-            dx,dy=bx-e.x,by-e.y;dist=math.hypot(dx,dy)
-            if dist>58 and dist:e.x+=dx/dist*e.speed*dt;e.y+=dy/dist*e.speed*dt
-            elif dist<=58:
-                e.attack_cd-=dt
-                if e.attack_cd<=0:self.base_hp-=12;e.attack_cd=1
+            target=e.target_building
+            if target not in self.buildings:target=None;e.target_building=None
+            if target is not None:
+                dx,dy=target.x-e.x,target.y-e.y;dist=math.hypot(dx,dy);reach=target.radius+16
+                if dist>reach and dist:
+                    e.x+=dx/dist*e.speed*dt;e.y+=dy/dist*e.speed*dt
+                else:
+                    e.attack_cd-=dt
+                    if e.attack_cd<=0:
+                        target.hp-=12;e.attack_cd=1.0
+                        if target.hp<=0:
+                            self.buildings.remove(target);e.target_building=None
+            else:
+                dx,dy=bx-e.x,by-e.y;dist=math.hypot(dx,dy)
+                if dist>58 and dist:e.x+=dx/dist*e.speed*dt;e.y+=dy/dist*e.speed*dt
+                elif dist<=58:
+                    e.attack_cd-=dt
+                    if e.attack_cd<=0:self.base_hp-=12;e.attack_cd=1
         self.base_hp=max(0,self.base_hp)
