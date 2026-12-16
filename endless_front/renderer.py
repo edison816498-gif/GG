@@ -146,6 +146,18 @@ class Renderer:
             if -100<x<s.get_width()+100 and -100<y<s.get_height()+100:
                 self._building(s,b,x,y,zoom)
 
+        # Contextual placement grid: visible only while a building is selected.
+        if selected:
+            grid_layer=pygame.Surface(s.get_size(),pygame.SRCALPHA)
+            left=ox;top=oy;right=ox+(s.get_width()-260)/zoom;bottom=oy+s.get_height()/zoom
+            gx0=40+math.floor((left-40)/48)*48;gy0=40+math.floor((top-40)/48)*48
+            for gx in range(int(gx0),int(right)+49,48):
+                sx=(gx-ox)*zoom
+                pygame.draw.line(grid_layer,(205,215,190,38),(sx,0),(sx,s.get_height()),1)
+            for gy in range(int(gy0),int(bottom)+49,48):
+                sy=(gy-oy)*zoom
+                pygame.draw.line(grid_layer,(205,215,190,38),(0,sy),(s.get_width()-260,sy),1)
+            s.blit(grid_layer,(0,0))
         # Placement ghost: uses the same snapped coordinates and validation as the actual placement.
         if selected and preview is not None:
             px,py,valid,reason=preview
@@ -212,3 +224,28 @@ class Renderer:
             for i,(key,r) in enumerate(RESEARCH.items()):
                 done=key in sim.completed_research;ready=all(p in sim.completed_research for p in r.prerequisites);status="완료" if done else ("가능" if ready else "잠김")
                 s.blit(self.small.render(f"{i+1}. {r.name} [{status}] 연구자료 {r.cost.get('research_data',0)}",True,(150,225,155) if done else (225,225,210)),(s.get_width()-560,210+i*38))
+
+    def draw_build_panel(self,sim,selected,direction,buildings):
+        s=self.screen;w=s.get_width();h=s.get_height();x=w-260
+        panel=pygame.Surface((260,h),pygame.SRCALPHA);panel.fill((15,20,21,238));s.blit(panel,(x,0))
+        pygame.draw.line(s,(105,119,108),(x,0),(x,h),2)
+        s.blit(self.font.render("건설",True,(245,222,174)),(x+16,16))
+        s.blit(self.small.render("건물을 선택하면 배치 그리드가 표시됩니다",True,(177,190,174)),(x+16,48))
+        for i,(kind,name,cost) in enumerate(buildings):
+            y=218+i*34;unlocked=kind in sim.unlocked;active=kind==selected
+            rect=pygame.Rect(x+10,y,240,30)
+            bg=(67,83,68) if active else ((39,49,45) if unlocked else (28,32,32))
+            pygame.draw.rect(s,bg,rect,border_radius=5)
+            if active: pygame.draw.rect(s,(145,204,139),rect,2,border_radius=5)
+            status=("무료" if cost==0 else f"철판 {cost}") if unlocked else "연구 잠김"
+            col=(235,237,222) if unlocked else (112,119,112)
+            s.blit(self.small.render(name,True,col),(x+18,y+7))
+            label=self.small.render(status,True,(159,207,153) if unlocked else (190,120,105))
+            s.blit(label,(x+248-label.get_width(),y+7))
+        if selected=="conveyor":
+            pygame.draw.rect(s,(65,82,72),(x+12,600,236,40),border_radius=5)
+            orient="세로 방향 ↑" if direction%2 else "가로 방향 →"
+            s.blit(self.small.render("방향 회전  ·  "+orient,True,(240,224,180)),(x+22,613))
+        pygame.draw.rect(s,(75,53,48),(x+12,650,236,38),border_radius=5)
+        s.blit(self.small.render("선택 취소",True,(245,211,197)),(x+95,662))
+        s.blit(self.small.render("마우스 클릭 설치 · 우클릭 취소",True,(151,165,153)),(x+18,h-28))
