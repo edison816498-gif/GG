@@ -182,3 +182,7 @@ def test_inserter_placement_requires_aligned_belt_and_machine():
     sim.buildings=[Building("smelter",808,520)]
     assert sim.preview_place("inserter",760,520,0)[2]
     assert not sim.preview_place("inserter",760,520,1)[2]
+
+def test_advanced_belt_tools_are_available_from_start():
+    sim=Simulation(World(seed=41))
+    assert {"conveyor","splitter","underground_belt","inserter","storage_chest"}.issubset(sim.unlocked)
