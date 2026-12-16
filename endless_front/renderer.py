@@ -35,6 +35,10 @@ class Renderer:
             "burner_generator": ((145,107,67),(80,61,42),(204,166,101)),
             "solar_panel": ((65,105,133),(38,63,83),(133,177,206)),
             "power_pole": ((118,123,104),(64,71,62),(185,184,146)),
+            "pipe": ((92,119,126),(48,65,70),(161,186,190)),
+            "fluid_tank": ((79,126,136),(43,75,82),(149,190,194)),
+            "fluid_pump": ((89,132,133),(47,75,76),(162,194,180)),
+            "water_pump": ((91,142,139),(48,86,82),(168,199,175)),
             "turret": ((156,77,60),(91,48,42),(207,128,92)),
             "cannon_turret": ((174,70,54),(96,43,38),(218,128,91)),
             "heavy_machine_gun": ((155,86,60),(88,48,42),(210,139,99)),
@@ -47,7 +51,18 @@ class Renderer:
         self._poly(surface, top, [(x-w*.55,y),(x,y-h*.34),(x+w*.55,y),(x,y+h*.34)])
         # Roof panels, vents and equipment vary by facility.
         self._poly(surface, trim, [(x-w*.30,y),(x,y-h*.19),(x+w*.28,y),(x,y+h*.17)])
-        if b.kind=="power_pole":
+        if b.kind=="pipe":
+            pygame.draw.line(surface,(42,53,55),(x-w*.50,y+4*z),(x+w*.50,y+4*z),max(5,int(9*z)))
+            pygame.draw.line(surface,(155,178,181),(x-w*.50,y),(x+w*.50,y),max(2,int(4*z)))
+            pygame.draw.circle(surface,(177,194,190),(int(x),int(y)),max(2,int(5*z)))
+        elif b.kind in ("fluid_tank","fluid_pump","water_pump"):
+            pygame.draw.ellipse(surface,(43,56,54),(x-w*.42,y-h*.15,x+w*.42,y+h*.40))
+            pygame.draw.rect(surface,top,(int(x-w*.36),int(y-h*.30),max(5,int(w*.72)),max(6,int(h*.58))))
+            pygame.draw.ellipse(surface,trim,(x-w*.36,y-h*.40,w*.72,h*.20))
+            if b.kind=="fluid_pump":
+                pygame.draw.circle(surface,(45,55,53),(int(x),int(y)),max(4,int(8*z)))
+                pygame.draw.line(surface,trim,(x,y-h*.3),(x+w*.35,y-h*.55),max(2,int(3*z)))
+        elif b.kind=="power_pole":
             pygame.draw.line(surface,(73,78,69),(x,y-h*.28),(x,y-h*1.75),max(2,int(4*z)))
             pygame.draw.line(surface,(185,178,143),(x-w*.42,y-h*1.35),(x+w*.42,y-h*1.35),max(2,int(3*z)))
             pygame.draw.line(surface,(185,178,143),(x-w*.30,y-h*1.08),(x+w*.30,y-h*1.08),max(1,int(2*z)))
@@ -184,7 +199,7 @@ class Renderer:
             nearby=[pair for pair in nearby if pair[0]<=pair[1].radius+12]
             if nearby:
                 b=min(nearby,key=lambda pair:pair[0])[1]
-                name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","burner_generator":"석탄 화력 발전기","power_pole":"전신주","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
+                name={"miner":"채굴기","smelter":"제련소","refinery":"정유소","chemical_plant":"화학공장","ammo_factory":"탄약공장","research_lab":"연구소","burner_generator":"석탄 화력 발전기","power_pole":"전신주","pipe":"파이프","fluid_tank":"유체 저장 탱크","fluid_pump":"유체 펌프","water_pump":"지하수 펌프","turret":"기관총 포탑","cannon_turret":"대포 포탑","heavy_machine_gun":"중기관총","mortar":"박격포"}.get(b.kind,b.kind)
                 inputs=list(b.input_items.items())
                 outputs=list(b.output_items.items())
                 def compact(entries):
@@ -284,7 +299,7 @@ class Renderer:
         hud=pygame.Surface((s.get_width(),200),pygame.SRCALPHA);hud.fill((14,18,18,225));s.blit(hud,(0,0));v=sim.inventory
         lines=[f"ENDLESS FRONT | 철판 {v['iron_plate']:.0f} 구리판 {v['copper_plate']:.0f} | 기지 {sim.base_hp:.0f} | 격퇴 {sim.kills}",
         f"질산염 {v['saltpeter']:.0f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 중기관총탄 {v['heavy_mg_round']:.0f} 박격포탄 {v['mortar_shell']:.0f}",
-        f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 전력 {sum(b.power_output for b in sim.buildings):.0f}/{sum(b.power_demand for b in sim.buildings if b.powered):.0f} | 연구 {len(sim.completed_research)}",
+        f"물 {v['water']:.1f} · 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 전력 {sum(b.power_output for b in sim.buildings):.0f}/{sum(b.power_demand for b in sim.buildings if b.powered):.0f} | 연구 {len(sim.completed_research)}",
         f"산업 오염도 {sim.pollution:.1f}/{sim.pollution_threshold:.0f} | 적 탐지: "+("습격 중" if sim.raid_remaining>0 else ("습격 시작" if sim.pollution>=sim.pollution_threshold else ("주의" if sim.pollution>=sim.pollution_threshold*.75 else "미탐지"))),
         "1~9 산업·기본무기 | F1 중기관총 · F2 박격포",
         "WASD 이동 · 휠 확대 · 좌클릭 설치 · R/E/Q 또는 우클릭 컨베이어 회전 · T 연구 · ESC 취소",("병목: "+(" · ".join(sim.bottleneck_report()) if sim.bottleneck_report() else "없음")),sim.message]
@@ -303,16 +318,16 @@ class Renderer:
         s.blit(self.font.render("건설",True,(245,222,174)),(x+16,16))
         s.blit(self.small.render("건물을 선택하면 배치 그리드가 표시됩니다",True,(177,190,174)),(x+16,48))
         for i,(kind,name,cost) in enumerate(buildings):
-            y=100+i*34;unlocked=kind in sim.unlocked;active=kind==selected
-            rect=pygame.Rect(x+10,y,240,30)
+            y=92+i*27;unlocked=kind in sim.unlocked;active=kind==selected
+            rect=pygame.Rect(x+10,y,240,24)
             bg=(67,83,68) if active else ((39,49,45) if unlocked else (28,32,32))
             pygame.draw.rect(s,bg,rect,border_radius=5)
             if active: pygame.draw.rect(s,(145,204,139),rect,2,border_radius=5)
             status=("무료" if cost==0 else f"철판 {cost}") if unlocked else "연구 잠김"
             col=(235,237,222) if unlocked else (112,119,112)
-            s.blit(self.small.render(name,True,col),(x+18,y+7))
+            s.blit(self.small.render(name,True,col),(x+18,y+5))
             label=self.small.render(status,True,(159,207,153) if unlocked else (190,120,105))
-            s.blit(label,(x+248-label.get_width(),y+7))
+            s.blit(label,(x+248-label.get_width(),y+5))
         if selected=="conveyor":
             pygame.draw.rect(s,(65,82,72),(x+12,600,236,40),border_radius=5)
             orient="세로 방향 ↑" if direction%2 else "가로 방향 →"
