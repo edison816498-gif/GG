@@ -34,6 +34,7 @@ class Conveyor:
     direction: int = 0
     kind: str = "conveyor"
     output_cursor: int = 0
+    pair_index: object = None
     @property
     def vector(self):
         return ((1,0),(0,1),(-1,0),(0,-1))[self.direction%4]
