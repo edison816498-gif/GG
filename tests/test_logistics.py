@@ -131,9 +131,9 @@ def test_underground_belt_pair_connects_across_intervening_space():
     assert sim.conveyors[-1].kind=="underground_in"
     assert sim.place("underground_belt",952,520,0)
     assert sim.conveyors[-1].kind=="underground_out"
-    assert sim.conveyors[0].kind=="underground_in"
-    assert sim.conveyors[0].pair_index==1
-    assert sim._belt_next(0)==1
+    assert sim.conveyors[-2].kind=="underground_in"
+    assert sim.conveyors[-2].pair_index==len(sim.conveyors)-1
+    assert sim._belt_next(len(sim.conveyors)-2)==len(sim.conveyors)-1
 
 def test_item_teleports_from_underground_entrance_to_exit():
     sim=Simulation(World(seed=41))
