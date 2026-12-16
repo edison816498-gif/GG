@@ -242,7 +242,7 @@ class Simulation:
                 fluids.update(b.output_fluids)
                 if b.kind in ("pipe","fluid_tank"):fluids.update(b.input_fluids)
             for fluid in fluids:
-                flow=(24.0 if any(b.kind=="fluid_pump" for b in component) else 8.0)*dt
+                flow=(24.0 if any(b.kind=="fluid_pump" and b.powered for b in component) else 8.0)*dt
                 sources=[]
                 for b in component:
                     if b.output_fluids.get(fluid,0)>0:
