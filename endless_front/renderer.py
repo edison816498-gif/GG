@@ -1,4 +1,5 @@
 import math, pygame
+from types import SimpleNamespace
 from .config import BASE_POS
 from .simulation import BELT_LENGTH
 from .research import RESEARCH
@@ -57,7 +58,7 @@ class Renderer:
             pygame.draw.rect(surface, (49,58,57), (int(x-w*.12),int(y-h*.20),max(4,int(w*.24)),max(3,int(h*.20))))
             pygame.draw.line(surface, (213,190,132), (x-w*.32,y+h*.06), (x+w*.32,y+h*.06), max(1,int(2*z)))
 
-    def draw(self, world, sim, camera, zoom, selected, belt_direction=0, research_panel=False):
+    def draw(self, world, sim, camera, zoom, selected, belt_direction=0, research_panel=False, preview=None):
         s = self.screen
         s.fill((65,76,58))
         ox, oy = camera
@@ -145,6 +146,40 @@ class Renderer:
             if -100<x<s.get_width()+100 and -100<y<s.get_height()+100:
                 self._building(s,b,x,y,zoom)
 
+        # Placement ghost: uses the same snapped coordinates and validation as the actual placement.
+        if selected and preview is not None:
+            px,py,valid,reason=preview
+            sx,sy=(px-ox)*zoom,(py-oy)*zoom
+            tint=(92,225,132) if valid else (238,82,72)
+            if selected=="conveyor":
+                dx,dy=((1,0),(0,1),(-1,0),(0,-1))[belt_direction%4]
+                half=BELT_LENGTH*.46*zoom
+                a=(sx-dx*half,sy-dy*half);b=(sx+dx*half,sy+dy*half)
+                ghost=pygame.Surface(s.get_size(),pygame.SRCALPHA)
+                pygame.draw.line(ghost,(*tint,90),a,b,max(10,int(20*zoom)))
+                pygame.draw.line(ghost,(*tint,235),a,b,max(2,int(3*zoom)))
+                for t in (-.65,-.25,.15,.55):
+                    qx=sx+dx*half*t;qy=sy+dy*half*t
+                    pygame.draw.line(ghost,(*tint,220),(qx-dy*7*zoom,qy+dx*7*zoom),(qx+dy*7*zoom,qy-dx*7*zoom),max(1,int(2*zoom)))
+                tip=(sx+dx*half,sy+dy*half)
+                left=(tip[0]-dx*12*zoom-dy*7*zoom,tip[1]-dy*12*zoom+dx*7*zoom)
+                right=(tip[0]-dx*12*zoom+dy*7*zoom,tip[1]-dy*12*zoom-dx*7*zoom)
+                self._poly(ghost,(*tint,235),[tip,left,right])
+                s.blit(ghost,(0,0))
+            else:
+                ghost=pygame.Surface(s.get_size(),pygame.SRCALPHA)
+                self._building(ghost,SimpleNamespace(kind=selected),sx,sy,zoom)
+                ghost.set_alpha(125 if valid else 90)
+                s.blit(ghost,(0,0))
+                pygame.draw.circle(s,tint,(int(sx),int(sy)),max(12,int(31*zoom)),max(2,int(2*zoom)))
+            text=self.small.render(reason,True,(225,255,230) if valid else (255,220,215))
+            badge=pygame.Surface((text.get_width()+14,text.get_height()+8),pygame.SRCALPHA)
+            badge.fill((18,28,23,220) if valid else (45,20,20,225))
+            tx=min(max(8,int(sx+18)),max(8,s.get_width()-badge.get_width()-8))
+            ty=min(max(205,int(sy+18)),max(205,s.get_height()-badge.get_height()-8))
+            s.blit(badge,(tx,ty))
+            s.blit(text,(tx+7,ty+4))
+
         # Enemies use matching perspective, shadow and body highlights.
         for e in sim.enemies:
             x,y=(e.x-ox)*zoom,(e.y-oy)*zoom
@@ -169,7 +204,7 @@ class Renderer:
         f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 완료 연구 {len(sim.completed_research)}",
         f"산업 오염도 {sim.pollution:.1f}/{sim.pollution_threshold:.0f} | 적 탐지: "+("습격 중" if sim.raid_remaining>0 else ("습격 시작" if sim.pollution>=sim.pollution_threshold else ("주의" if sim.pollution>=sim.pollution_threshold*.75 else "미탐지"))),
         "1~9 산업·기본무기 | F1 중기관총 · F2 박격포",
-        "WASD 이동 · 휠 확대 · 좌클릭 설치 · R 컨베이어 회전 · T 연구 패널 · ESC 취소",("병목: "+(" · ".join(sim.bottleneck_report()) if sim.bottleneck_report() else "없음")),sim.message]
+        "WASD 이동 · 휠 확대 · 좌클릭 설치 · R/E/Q 또는 우클릭 컨베이어 회전 · T 연구 · ESC 취소",("병목: "+(" · ".join(sim.bottleneck_report()) if sim.bottleneck_report() else "없음")),sim.message]
         for i,line in enumerate(lines):s.blit(self.font.render(line,True,(230,232,218)),(18,5+i*24))
         if selected:s.blit(self.small.render("건설 선택: "+selected,True,(255,220,140)),(s.get_width()-220,12))
         if research_panel:

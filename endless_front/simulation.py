@@ -24,21 +24,48 @@ class Simulation:
         self.iron_plate=self.inventory["iron_plate"]
         self.completed_research.add(key);self.unlocked.update(RESEARCH[key].unlocks);self.message="연구 완료: "+RESEARCH[key].name;return True
 
-    def place(self,kind,x,y,direction=0):
+    def preview_place(self,kind,x,y,direction=0):
+        """Return snapped placement coordinates, validity and a user-facing reason."""
         if kind=="conveyor":
-            x=40+round((x-40)/BELT_LENGTH)*BELT_LENGTH;y=40+round((y-40)/BELT_LENGTH)*BELT_LENGTH
-            if any(math.hypot(c.x-x,c.y-y)<BELT_LENGTH-4 for c in self.conveyors):self.message="컨베이어가 너무 가깝습니다.";return False
-            if any(math.hypot(b.x-x,b.y-y)<b.radius+10 for b in self.buildings):self.message="건물과 겹칩니다.";return False
-            if self.iron_plate<BELT_COST:self.message=f"컨베이어에는 철판 {BELT_COST}개가 필요합니다.";return False
-            self.iron_plate-=BELT_COST;self.inventory["iron_plate"]=self.iron_plate;self.conveyors.append(Conveyor(x,y,direction%4));return True
-        if kind not in self.unlocked:self.message="해당 건물은 연구로 잠금 해제해야 합니다.";return False
-        if any(math.hypot(b.x-x,b.y-y)<b.radius+30 for b in self.buildings):self.message="다른 건물과 너무 가깝습니다.";return False
-        if kind=="miner" and self.nearest_deposit(x,y,65) is None:self.message="자원 매장지 위에 채굴기를 배치해야 합니다.";return False
+            x=40+round((x-40)/BELT_LENGTH)*BELT_LENGTH
+            y=40+round((y-40)/BELT_LENGTH)*BELT_LENGTH
+            if any(math.hypot(c.x-x,c.y-y)<BELT_LENGTH-4 for c in self.conveyors):
+                return x,y,False,"컨베이어가 너무 가깝습니다."
+            if any(math.hypot(b.x-x,b.y-y)<b.radius+10 for b in self.buildings):
+                return x,y,False,"건물과 겹칩니다."
+            if self.iron_plate<BELT_COST:
+                return x,y,False,f"철판 부족: {BELT_COST}개 필요"
+            return x,y,True,f"설치 가능 · 철판 {BELT_COST}개"
+        if kind not in self.unlocked:
+            return x,y,False,"연구 잠금 상태입니다."
+        if any(math.hypot(b.x-x,b.y-y)<b.radius+30 for b in self.buildings):
+            return x,y,False,"다른 건물과 너무 가깝습니다."
+        if kind=="miner" and self.nearest_deposit(x,y,65) is None:
+            return x,y,False,"자원 매장지 위에 배치해야 합니다."
         costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
-        if kind not in costs:return False
-        if self.iron_plate<costs[kind]:self.message=f"철판이 부족합니다. 필요량: {costs[kind]}";return False
-        self.iron_plate-=costs[kind];self.inventory["iron_plate"]=self.iron_plate;self.buildings.append(Building(kind,x,y));self.message=kind+" 설치 완료";return True
+        if kind not in costs:
+            return x,y,False,"알 수 없는 건물입니다."
+        if self.iron_plate<costs[kind]:
+            return x,y,False,f"철판 부족: {costs[kind]}개 필요"
+        return x,y,True,"설치 가능" if costs[kind]==0 else f"설치 가능 · 철판 {costs[kind]}개"
 
+    def place(self,kind,x,y,direction=0):
+        x,y,valid,reason=self.preview_place(kind,x,y,direction)
+        if not valid:
+            self.message=reason
+            return False
+        if kind=="conveyor":
+            self.iron_plate-=BELT_COST
+            self.inventory["iron_plate"]=self.iron_plate
+            self.conveyors.append(Conveyor(x,y,direction%4))
+            self.message="컨베이어 설치 완료"
+            return True
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125}
+        self.iron_plate-=costs[kind]
+        self.inventory["iron_plate"]=self.iron_plate
+        self.buildings.append(Building(kind,x,y))
+        self.message=kind+" 설치 완료"
+        return True
     def nearest_deposit(self,x,y,max_dist=999999,kind=None):
         choices=[(math.hypot(d.x-x,d.y-y),d) for d in self.world.deposits if d.amount>0 and (kind is None or d.kind==kind)]
         if not choices:return None
