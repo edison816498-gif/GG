@@ -123,3 +123,31 @@ def test_splitter_alternates_items_between_two_output_belts():
     sim.items=[ConveyorItem(1,48,"iron_ore"),ConveyorItem(1,48,"copper_ore")]
     sim._update_logistics(.01)
     assert {item.conveyor_index for item in sim.items}=={2,3}
+
+def test_underground_belt_pair_connects_across_intervening_space():
+    sim=Simulation(World(seed=41))
+    sim.inventory["iron_plate"]=30;sim.iron_plate=30
+    assert sim.place("underground_belt",760,520,0)
+    assert sim.conveyors[-1].kind=="underground_in"
+    assert sim.place("underground_belt",952,520,0)
+    assert sim.conveyors[-1].kind=="underground_out"
+    assert sim.conveyors[0].kind=="underground_in"
+    assert sim.conveyors[0].pair_index==1
+    assert sim._belt_next(0)==1
+
+def test_item_teleports_from_underground_entrance_to_exit():
+    sim=Simulation(World(seed=41))
+    from endless_front.entities import ConveyorItem
+    sim.conveyors=[
+        Conveyor(712,520,0),
+        Conveyor(760,520,0,"underground_in",0,2),
+        Conveyor(952,520,0,"underground_out",0,1),
+        Conveyor(1000,520,0),
+    ]
+    sim.items=[ConveyorItem(0,0,"iron_ore")]
+    sim._update_logistics(.8)
+    assert sim.items[0].conveyor_index==1
+    sim._update_logistics(.8)
+    assert sim.items[0].conveyor_index==2
+    sim._update_logistics(.8)
+    assert sim.items[0].conveyor_index==3
