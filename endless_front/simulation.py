@@ -208,7 +208,7 @@ class Simulation:
     def _inserter_at_end(self,i):
         belt=self.conveyors[i];dx,dy=belt.vector
         ex,ey=belt.x+dx*BELT_LENGTH,belt.y+dy*BELT_LENGTH
-        return next((b for b in self.buildings if b.kind=="inserter" and b.direction%4==belt.direction%4 and math.hypot(b.x-ex,b.y-ey)<=16),None)
+        return next((b for b in self.buildings if b.kind=="inserter" and math.hypot(b.x-ex,b.y-ey)<=16),None)
 
     def _belt_source(self,i):
         """Return a producer touching the belt's entry end and its transportable outputs."""
@@ -362,7 +362,7 @@ class Simulation:
             if nxt is not None:item.conveyor_index=nxt;item.progress=0;continue
             inserter=self._inserter_at_end(item.conveyor_index)
             receiver=self._belt_receiver(item.conveyor_index,item.kind)
-            if inserter is not None and not inserter.powered:
+            if inserter is not None and (not inserter.powered or inserter.direction%4!=self.conveyors[item.conveyor_index].direction%4):
                 receiver=None
             if receiver:
                 if receiver.kind=="refinery" and item.kind=="crude_oil":
