@@ -49,7 +49,7 @@ def test_cannon_consumes_one_round_per_shot():
 
 def test_research_lab_converts_metal_to_research_data():
     s=Simulation(World(41));lab=Building("research_lab",1000,1000);s.buildings.append(lab)
-    s.inventory["iron_plate"]=5;s.inventory["copper_plate"]=5;s._update_logistics(4)
+    lab.input_items.update(iron_plate=5,copper_plate=5);s._update_logistics(4)
     assert s.inventory["research_data"]==1
     assert lab.input_items["iron_plate"]==4 and lab.input_items["copper_plate"]==4
 
