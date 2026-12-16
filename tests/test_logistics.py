@@ -174,3 +174,11 @@ def test_misoriented_inserter_blocks_machine_delivery():
     sim._update_logistics(.8)
     assert sim.items and sim.items[0].progress<48
     assert smelter.input_items.get("iron_ore",0)==0
+
+def test_inserter_placement_requires_aligned_belt_and_machine():
+    sim=Simulation(World(seed=41))
+    sim.inventory["iron_plate"]=20;sim.iron_plate=20
+    sim.conveyors=[Conveyor(712,520,0)]
+    sim.buildings=[Building("smelter",808,520)]
+    assert sim.preview_place("inserter",760,520,0)[2]
+    assert not sim.preview_place("inserter",760,520,1)[2]
