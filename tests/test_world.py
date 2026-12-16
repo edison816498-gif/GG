@@ -67,3 +67,9 @@ def test_mortar_uses_shell_and_has_splash_damage():
     assert shot.splash>0 and shot.damage==120
     shot.x,shot.y=target.x,target.y;s.update(.001)
     assert near.hp<65
+
+def test_research_spending_updates_building_iron_balance():
+    s=Simulation(World(41));s.inventory.update(research_data=20,iron_plate=15);s.iron_plate=15
+    assert s.research("ballistics")
+    assert s.inventory["iron_plate"]==0
+    assert s.iron_plate==0
