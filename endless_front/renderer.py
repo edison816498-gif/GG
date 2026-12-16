@@ -156,6 +156,11 @@ class Renderer:
                 pygame.draw.circle(s,(213,190,132),(int(x),int(y)),max(4,int(8*zoom)))
                 pygame.draw.line(s,(227,207,155),(x,y),(x+dx*half*.65-dy*10*zoom,y+dy*half*.65+dx*10*zoom),max(2,int(2*zoom)))
                 pygame.draw.line(s,(227,207,155),(x,y),(x+dx*half*.65+dy*10*zoom,y+dy*half*.65-dx*10*zoom),max(2,int(2*zoom)))
+            elif belt.kind in ("underground_in","underground_out"):
+                pygame.draw.circle(s,(39,48,47),(int(x),int(y)),max(5,int(10*zoom)))
+                pygame.draw.circle(s,(143,157,145),(int(x),int(y)),max(3,int(6*zoom)),max(1,int(2*zoom)))
+                if belt.kind=="underground_in" and belt.pair_index is not None:
+                    pygame.draw.circle(s,(192,177,126),(int(x),int(y)),max(2,int(3*zoom)))
 
         # Ore pieces sit on top of the moving belt surface.
         ic={"iron_ore":(174,181,177),"copper_ore":(220,139,91),"saltpeter":(225,218,181),
@@ -272,7 +277,7 @@ class Renderer:
             px,py,valid,reason=preview
             sx,sy=(px-ox)*zoom,(py-oy)*zoom
             tint=(92,225,132) if valid else (238,82,72)
-            if selected in ("conveyor","splitter"):
+            if selected in ("conveyor","splitter","underground_belt"):
                 dx,dy=((1,0),(0,1),(-1,0),(0,-1))[belt_direction%4]
                 half=BELT_LENGTH*.46*zoom
                 a=(sx-dx*half,sy-dy*half);b=(sx+dx*half,sy+dy*half)
@@ -341,8 +346,8 @@ class Renderer:
         s.blit(self.font.render("건설",True,(245,222,174)),(x+16,16))
         s.blit(self.small.render("건물을 선택하면 배치 그리드가 표시됩니다",True,(177,190,174)),(x+16,48))
         for i,(kind,name,cost) in enumerate(buildings):
-            y=92+i*25;unlocked=kind in sim.unlocked;active=kind==selected
-            rect=pygame.Rect(x+10,y,240,23)
+            y=92+i*23;unlocked=kind in sim.unlocked;active=kind==selected
+            rect=pygame.Rect(x+10,y,240,21)
             bg=(67,83,68) if active else ((39,49,45) if unlocked else (28,32,32))
             pygame.draw.rect(s,bg,rect,border_radius=5)
             if active: pygame.draw.rect(s,(145,204,139),rect,2,border_radius=5)
@@ -351,7 +356,7 @@ class Renderer:
             s.blit(self.small.render(name,True,col),(x+18,y+4))
             label=self.small.render(status,True,(159,207,153) if unlocked else (190,120,105))
             s.blit(label,(x+248-label.get_width(),y+4))
-        if selected in ("conveyor","splitter"):
+        if selected in ("conveyor","splitter","underground_belt"):
             pygame.draw.rect(s,(65,82,72),(x+12,600,236,40),border_radius=5)
             orient="세로 방향 ↑" if direction%2 else "가로 방향 →"
             s.blit(self.small.render("방향 회전  ·  "+orient,True,(240,224,180)),(x+22,613))
