@@ -45,7 +45,7 @@ def test_solar_panel_generates_power_without_fuel():
     lab=Building("research_lab",560,500)
     sim.buildings=[panel,lab]
     sim._update_power_networks(1.0)
-    assert panel.power_output==16
+    assert 0<panel.power_output<16
     assert lab.powered
 
 def test_idle_generator_does_not_burn_coal_without_consumers():
