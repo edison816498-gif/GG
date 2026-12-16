@@ -237,7 +237,6 @@ class Simulation:
                 i=stack.pop();component.append(nodes[i])
                 for j in adjacency[i]:
                     if j not in seen:seen.add(j);stack.append(j)
-            flow=(24.0 if any(b.kind=="fluid_pump" for b in component) else 8.0)*dt
             fluids=set()
             for b in component:
                 fluids.update(b.output_fluids)
@@ -376,9 +375,9 @@ class Simulation:
                 alerts.append("채굴기 적재 초과")
             elif b.kind=="smelter" and max(b.input_items.get("iron_ore",0),b.input_items.get("copper_ore",0))>=40:
                 alerts.append("제련소 투입 적체")
-            elif b.kind=="refinery" and b.input_items.get("crude_oil",0)>=40:
+            elif b.kind=="refinery" and b.input_fluids.get("crude_oil",0)>=40:
                 alerts.append("정유소 원유 적체")
-            elif b.kind=="chemical_plant" and max(b.input_items.values(),default=0)>=40:
+            elif b.kind=="chemical_plant" and (max(b.input_items.values(),default=0)>=40 or max(b.input_fluids.values(),default=0)>=40):
                 alerts.append("화학공장 원료 적체")
             elif b.kind=="research_lab" and min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0))<1:
                 alerts.append("연구실 금속 원료 부족")
