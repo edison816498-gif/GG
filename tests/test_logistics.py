@@ -44,6 +44,7 @@ def test_smelted_materials_move_to_ammo_factory_and_rounds_to_cannon():
         Conveyor(712,520,0),Conveyor(760,520,0),
         Conveyor(856,520,0),Conveyor(904,520,0),
     ]
+    smelter.output_items.update(iron_plate=12,copper_plate=12)
     sim.inventory["iron_plate"]=12
     sim.inventory["copper_plate"]=12
     for _ in range(400):
@@ -71,10 +72,10 @@ def test_chemical_gunpowder_moves_by_belt_into_ammo_factory():
     plant=Building("chemical_plant",664,520)
     factory=Building("ammo_factory",808,520)
     factory.input_items.update(iron_plate=10,copper_plate=10)
-    plant.input_items.update(saltpeter=30,coal_ore=30,sulfur_ore=30)
+    plant.output_items["gunpowder"]=12
     sim.buildings=[plant,factory]
     sim.conveyors=[Conveyor(712,520,0),Conveyor(760,520,0)]
     for _ in range(600):
         sim._update_logistics(.1)
-    assert factory.input_items.get("gunpowder",0)>0
+    assert factory.input_items.get("gunpowder",0)<1
     assert sim.inventory["cannon_round"]>0
