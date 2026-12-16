@@ -94,6 +94,12 @@ class Simulation:
                 n=min(b.input_items.get("sulfur_ore",0),dt);b.input_items["sulfur_ore"]-=n;self.inventory["sulfur"]+=n*.8
                 n=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"],dt/3)
                 self.inventory["nitric_acid"]-=n;self.inventory["charcoal"]-=n;self.inventory["sulfur"]-=n;self.inventory["gunpowder"]+=2*n
+            elif b.kind=="research_lab":
+                # Convert a balanced flow of metal plates into research data.
+                n=min(self.inventory["iron_plate"],self.inventory["copper_plate"],dt/4)
+                self.inventory["iron_plate"]-=n
+                self.inventory["copper_plate"]-=n
+                self.inventory["research_data"]+=n
             elif b.kind=="ammo_factory":
                 n=min(self.inventory["copper_plate"],self.inventory["iron_plate"],self.inventory["gunpowder"],dt/2)
                 self.inventory["copper_plate"]-=n;self.inventory["iron_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["cannon_round"]+=4*n
