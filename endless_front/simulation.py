@@ -145,7 +145,7 @@ class Simulation:
         accepts={
             "smelter":{"iron_ore","copper_ore"},
             "refinery":{"crude_oil"},
-            "chemical_plant":{"saltpeter","coal_ore","sulfur_ore","nitric_acid","charcoal","sulfur"},
+            "chemical_plant":{"saltpeter","coal_ore","sulfur_ore","charcoal","sulfur"},
             "ammo_factory":{"iron_plate","copper_plate","gunpowder"},
             "research_lab":{"iron_plate","copper_plate"},
             "cannon_turret":{"cannon_round"},
@@ -161,8 +161,8 @@ class Simulation:
         sx,sy=belt.x-dx*BELT_LENGTH,belt.y-dy*BELT_LENGTH
         outputs={
             "smelter":("iron_plate","copper_plate"),
-            "chemical_plant":("nitric_acid","charcoal","sulfur","gunpowder"),
-            "refinery":("heavy_fuel","diesel","gasoline","petroleum_gas"),
+            "chemical_plant":("charcoal","sulfur","gunpowder"),
+            "refinery":(),
             "ammo_factory":("cannon_round","heavy_mg_round","mortar_shell"),
             "research_lab":("research_data",),
         }
@@ -248,12 +248,18 @@ class Simulation:
             nxt=self._belt_next(item.conveyor_index)
             if nxt is not None:item.conveyor_index=nxt;item.progress=0;continue
             receiver=self._belt_receiver(item.conveyor_index,item.kind)
-            if receiver:receiver.input_items[item.kind]=receiver.input_items.get(item.kind,0)+1;self.items.remove(item)
+            if receiver:
+                if receiver.kind=="refinery" and item.kind=="crude_oil":
+                    receiver.input_fluids["crude_oil"]=receiver.input_fluids.get("crude_oil",0)+1
+                else:
+                    receiver.input_items[item.kind]=receiver.input_items.get(item.kind,0)+1
+                self.items.remove(item)
             else:item.progress=BELT_LENGTH-.5
         for b in self.buildings:
             # Recipes consume machine-local buffers and produce machine-local outputs.
             if not b.powered:continue
             output_before=dict(b.output_items)
+            fluid_before=dict(b.output_fluids)
             if b.kind=="smelter":
                 for ore,plate in (("iron_ore","iron_plate"),("copper_ore","copper_plate")):
                     n=min(b.input_items.get(ore,0),1.6*dt)
@@ -261,25 +267,26 @@ class Simulation:
                         b.input_items[ore]-=n
                         b.output_items[plate]=b.output_items.get(plate,0)+n
             elif b.kind=="refinery":
-                n=min(b.input_items.get("crude_oil",0),dt)
+                n=min(b.input_fluids.get("crude_oil",0),dt)
                 if n>0:
-                    b.input_items["crude_oil"]-=n
+                    b.input_fluids["crude_oil"]-=n
                     for k,r in (("heavy_fuel",.4),("diesel",.4),("gasoline",.2),("petroleum_gas",.2)):
-                        b.output_items[k]=b.output_items.get(k,0)+n*r
+                        b.output_fluids[k]=b.output_fluids.get(k,0)+n*r
             elif b.kind=="chemical_plant":
-                recipes=(
-                    ({"saltpeter":2},{"nitric_acid":1},1/3),
-                    ({"coal_ore":1},{"charcoal":.8},1.0),
-                    ({"sulfur_ore":1},{"sulfur":.8},1.0),
-                    ({"nitric_acid":1,"charcoal":1,"sulfur":1},{"gunpowder":2},1/3),
-                )
-                for inputs,outputs,rate in recipes:
-                    amount=dt*rate
-                    for item,qty in inputs.items():
-                        amount=min(amount,b.input_items.get(item,0)/qty)
-                    if amount<=0:continue
-                    for item,qty in inputs.items():b.input_items[item]-=amount*qty
-                    for item,qty in outputs.items():b.output_items[item]=b.output_items.get(item,0)+amount*qty
+                amount=min(dt/3,b.input_items.get("saltpeter",0)/2,b.input_fluids.get("water",0))
+                if amount>0:
+                    b.input_items["saltpeter"]-=2*amount;b.input_fluids["water"]-=amount
+                    b.output_fluids["nitric_acid"]=b.output_fluids.get("nitric_acid",0)+amount
+                for raw,product in (("coal_ore","charcoal"),("sulfur_ore","sulfur")):
+                    amount=min(dt,b.input_items.get(raw,0))
+                    if amount>0:
+                        b.input_items[raw]-=amount
+                        b.output_items[product]=b.output_items.get(product,0)+amount*.8
+                amount=min(dt/3,b.input_fluids.get("nitric_acid",0),b.input_items.get("charcoal",0),b.input_items.get("sulfur",0))
+                if amount>0:
+                    b.input_fluids["nitric_acid"]-=amount
+                    b.input_items["charcoal"]-=amount;b.input_items["sulfur"]-=amount
+                    b.output_items["gunpowder"]=b.output_items.get("gunpowder",0)+2*amount
             elif b.kind=="research_lab":
                 n=min(b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0),dt/4)
                 if n>0:
@@ -301,6 +308,9 @@ class Simulation:
                     b.output_items[product]=b.output_items.get(product,0)+amount*yield_count
             for item,amount in b.output_items.items():
                 produced=amount-output_before.get(item,0)
+                if produced>0:self.inventory[item]=self.inventory.get(item,0)+produced
+            for item,amount in b.output_fluids.items():
+                produced=amount-fluid_before.get(item,0)
                 if produced>0:self.inventory[item]=self.inventory.get(item,0)+produced
         self.iron_plate=self.inventory["iron_plate"]
 
