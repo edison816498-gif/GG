@@ -119,7 +119,7 @@ class Renderer:
 
         # Mineral seams are rough, clustered outcrops rather than flat circles.
         dc={"iron":(126,137,137),"copper":(171,105,70),"saltpeter":(191,185,145),
-            "oil":(48,52,52),"coal":(39,42,42),"sulfur":(191,177,82)}
+            "oil":(48,52,52),"coal":(39,42,42),"sulfur":(191,177,82),"water":(68,132,172)}
         for d in world.deposits:
             if d.amount<=0: continue
             x,y=(d.x-ox)*zoom,(d.y-oy)*zoom
@@ -172,6 +172,16 @@ class Renderer:
         pygame.draw.rect(s,(64,72,68),(int(x-8*zoom),int(y-12*zoom),16*zoom,22*zoom))
         pygame.draw.line(s,(209,183,121),(x,y-22*zoom),(x,y-57*zoom),max(2,int(2*zoom)))
 
+        # Fluid pipes connect machines through a visible blue-grey network.
+        fluid_nodes=[b for b in sim.buildings if b.kind in ("pipe","fluid_tank","fluid_pump","water_pump","refinery","chemical_plant")]
+        for i,a in enumerate(fluid_nodes):
+            for b in fluid_nodes[i+1:]:
+                infrastructure=a.kind in ("pipe","fluid_tank","fluid_pump") or b.kind in ("pipe","fluid_tank","fluid_pump")
+                limit=72 if infrastructure else 92
+                if math.hypot(a.x-b.x,a.y-b.y)<=limit:
+                    ax,ay=(a.x-ox)*zoom,(a.y-oy)*zoom
+                    bx,by=(b.x-ox)*zoom,(b.y-oy)*zoom
+                    pygame.draw.line(s,(65,116,132),(ax,ay),(bx,by),max(2,int(5*zoom)))
         # Power cables visualize the active local electrical network.
         for i,a in enumerate(sim.buildings):
             if a.kind not in ("power_pole","burner_generator","solar_panel"):continue
