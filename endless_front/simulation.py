@@ -202,7 +202,8 @@ class Simulation:
                 if self.raid_spawn_timer<=0:
                     wave_index=max(0,self.current_raid_size-self.raid_remaining)
                     a=(self.elapsed*.73+wave_index*.52)%math.tau;bx,by=BASE_POS
-                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620,target_building=self._select_raid_target()))
+                    target=self._select_raid_target()
+                    self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620,target_building=target,strategic_target=target))
                     self.raid_remaining-=1
                     if self.raid_remaining>0:self.raid_spawn_timer=.85
                     else:self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
