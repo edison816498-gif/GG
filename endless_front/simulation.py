@@ -274,14 +274,17 @@ class Simulation:
             used_power=sum(b.power_demand for b in consumers if b.powered)
             total_generation=sum(max(0,g.power_output) for g in component if g.kind in ("burner_generator","solar_panel"))
             burner_generation=sum(max(0,g.power_output) for g in component if g.kind=="burner_generator")
-            if used_power>0 and total_generation>0 and burner_generation>0:
-                coal_needed=used_power/300.0*dt*(burner_generation/total_generation)
+            if burner_generation>0:
+                coal_needed=(used_power/300.0*dt*(burner_generation/total_generation)) if used_power>0 and total_generation>0 else 0.0
                 burners=[g for g in component if g.kind=="burner_generator"]
                 available=sum(g.input_items.get("coal_ore",0) for g in burners)
                 remaining=min(coal_needed,available)
                 for g in burners:
                     share=(g.input_items.get("coal_ore",0)/available) if available>0 else 0
                     g.input_items["coal_ore"]-=remaining*share
+            for g in component:
+                if g.kind in ("burner_generator","solar_panel"):
+                    g.power_output=(used_power*g.power_output/total_generation) if total_generation>0 else 0.0
 
     def _update_fluid_networks(self,dt):
         fluid_kinds={"pipe","fluid_tank","fluid_pump","water_pump","refinery","chemical_plant"}
