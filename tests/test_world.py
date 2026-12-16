@@ -73,3 +73,18 @@ def test_research_spending_updates_building_iron_balance():
     assert s.research("ballistics")
     assert s.inventory["iron_plate"]==0
     assert s.iron_plate==0
+
+def test_no_enemy_raid_before_pollution_threshold():
+    s=Simulation(World(41));s.update(120)
+    assert s.pollution<s.pollution_threshold and not s.enemies and s.spawn_timer is None
+
+def test_industrial_pollution_triggers_first_raid_after_threshold():
+    s=Simulation(World(41));s.pollution=s.pollution_threshold-.1;s.spawn_timer=None
+    s.update(.2)
+    assert s.pollution>=s.pollution_threshold and s.spawn_timer is not None and not s.enemies
+    s.update(8.1)
+    assert len(s.enemies)==1
+
+def test_idle_time_without_industry_does_not_create_pollution():
+    s=Simulation(World(41));s.buildings=[];s.update(600)
+    assert s.pollution==0

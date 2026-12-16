@@ -13,7 +13,7 @@ class Simulation:
         self.conveyors=[Conveyor(568,520,0),Conveyor(616,520,0)]
         self.items=[];self.enemies=[];self.bullets=[]
         self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell")}
-        self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.spawn_timer=8.0;self.kills=0
+        self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.kills=0
         self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
@@ -137,10 +137,34 @@ class Simulation:
                 alerts.append("박격포탄 부족")
         return list(dict.fromkeys(alerts))[:3]
 
+    def _pollution_rate(self):
+        rates={"miner":0.08,"smelter":0.16,"refinery":0.20,"chemical_plant":0.24,"ammo_factory":0.18,"research_lab":0.04}
+        total=0.0
+        for b in self.buildings:
+            if b.kind=="miner":
+                if self.nearest_deposit(b.x,b.y,65) is not None:total+=rates["miner"]
+            elif b.kind=="smelter":
+                if any(v>0 for v in b.input_items.values()):total+=rates["smelter"]
+            elif b.kind in ("refinery","chemical_plant"):
+                if any(v>0 for v in b.input_items.values()):total+=rates[b.kind]
+            elif b.kind=="ammo_factory":
+                if min(self.inventory["gunpowder"],self.inventory["iron_plate"],self.inventory["copper_plate"])>0:total+=rates[b.kind]
+            elif b.kind=="research_lab":
+                if min(self.inventory["iron_plate"],self.inventory["copper_plate"])>0:total+=rates[b.kind]
+        return total
+
     def update(self,dt):
-        self.elapsed+=dt;self._update_logistics(dt);self.spawn_timer-=dt
-        if self.spawn_timer<=0:
-            a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS;self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620));self.spawn_timer=max(3,11-self.elapsed/150)
+        self.elapsed+=dt
+        self._update_logistics(dt)
+        self.pollution+=self._pollution_rate()*dt
+        if self.pollution>=self.pollution_threshold:
+            if self.spawn_timer is None:self.spawn_timer=8.0
+            self.spawn_timer-=dt
+            if self.spawn_timer<=0:
+                a=(self.elapsed*.73)%math.tau;bx,by=BASE_POS
+                self.enemies.append(Enemy(bx+math.cos(a)*780,by+math.sin(a)*620))
+                self.spawn_timer=max(4.0,18.0-(self.pollution-self.pollution_threshold)/18.0)
+        else:self.spawn_timer=None
         for b in self.buildings:
             if b.kind not in ("turret","cannon_turret","heavy_machine_gun","mortar"):continue
             b.cooldown-=dt
