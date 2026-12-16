@@ -1,48 +1,43 @@
 from dataclasses import dataclass, field
-
 @dataclass
 class Building:
-    kind: str
-    x: float
-    y: float
-    progress: float = 0.0
-    hp: float = 250.0
-    cooldown: float = 0.0
-    stored: float = 0.0
-    input_ore: float = 0.0
-    input_items: dict = field(default_factory=dict)
-    output_kind: str = "iron_ore"
+    kind:str
+    x:float
+    y:float
+    progress:float=0.0
+    hp:float=250.0
+    cooldown:float=0.0
+    stored:float=0.0
+    input_ore:float=0.0
+    input_items:dict=field(default_factory=dict)
+    output_kind:str="iron_ore"
+    ammo:float=0.0
     @property
     def radius(self):
-        return {"miner": 27, "smelter": 31, "turret": 29, "refinery": 36}.get(self.kind, 24)
-
+        return {"miner":27,"smelter":31,"turret":29,"refinery":36,"chemical_plant":34,"ammo_factory":34,"cannon_turret":34}.get(self.kind,24)
 @dataclass
 class Conveyor:
-    x: float
-    y: float
-    direction: int = 0
+    x:float
+    y:float
+    direction:int=0
     @property
-    def vector(self):
-        return ((1,0),(0,1),(-1,0),(0,-1))[self.direction % 4]
-
+    def vector(self):return ((1,0),(0,1),(-1,0),(0,-1))[self.direction%4]
 @dataclass
 class ConveyorItem:
-    conveyor_index: int
-    progress: float = 0.0
-    kind: str = "iron_ore"
-
+    conveyor_index:int
+    progress:float=0.0
+    kind:str="iron_ore"
 @dataclass
 class Enemy:
-    x: float
-    y: float
-    hp: float = 65.0
-    speed: float = 34.0
-    attack_cd: float = 0.0
-
+    x:float
+    y:float
+    hp:float=65.0
+    speed:float=34.0
+    attack_cd:float=0.0
 @dataclass
 class Bullet:
-    x: float
-    y: float
-    target: Enemy
-    speed: float = 430.0
-    damage: float = 22.0
+    x:float
+    y:float
+    target:Enemy
+    speed:float=430.0
+    damage:float=22.0
