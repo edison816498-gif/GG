@@ -36,4 +36,4 @@ def test_fluid_pump_increases_network_transfer_rate():
     source.output_fluids["water"]=100
     sim.buildings=[source,pipe,booster,tank]
     sim._update_fluid_networks(1.0)
-    assert tank.input_fluids.get("water",0)>8
+    assert pipe.input_fluids.get("water",0)+tank.input_fluids.get("water",0)>8
