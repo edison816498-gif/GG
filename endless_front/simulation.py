@@ -135,7 +135,7 @@ class Simulation:
         sx,sy=belt.x-dx*BELT_LENGTH,belt.y-dy*BELT_LENGTH
         outputs={
             "smelter":("iron_plate","copper_plate"),
-            "chemical_plant":("gunpowder","nitric_acid"),
+            "chemical_plant":("gunpowder",),
             "refinery":("heavy_fuel","diesel","gasoline","petroleum_gas"),
             "ammo_factory":("cannon_round","heavy_mg_round","mortar_shell"),
         }
@@ -254,9 +254,9 @@ class Simulation:
             intermediates=min(self.inventory["nitric_acid"],self.inventory["charcoal"],self.inventory["sulfur"])>0
             return rates["chemical_plant"] if raw or intermediates else 0.0
         if b.kind=="ammo_factory":
-            cannon=min(self.inventory["gunpowder"],self.inventory["iron_plate"],self.inventory["copper_plate"])>0
-            heavy="heavy_mg_round" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["copper_plate"])>0
-            mortar="mortar_shell" in self.unlocked and min(self.inventory["gunpowder"],self.inventory["iron_plate"])>=3
+            cannon=min(b.input_items.get("gunpowder",0),b.input_items.get("iron_plate",0),b.input_items.get("copper_plate",0))>0
+            heavy="heavy_mg_round" in self.unlocked and min(b.input_items.get("gunpowder",0),b.input_items.get("copper_plate",0))>0
+            mortar="mortar_shell" in self.unlocked and min(b.input_items.get("gunpowder",0),b.input_items.get("iron_plate",0))>=3
             return rates["ammo_factory"] if cannon or heavy or mortar else 0.0
         if b.kind=="research_lab":
             return rates["research_lab"] if min(self.inventory["iron_plate"],self.inventory["copper_plate"])>0 else 0.0
