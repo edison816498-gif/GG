@@ -21,6 +21,7 @@ class Simulation:
         if not can_research(key,self.completed_research):self.message="선행 연구가 필요하거나 이미 완료한 연구입니다.";return False
         if not affordable(key,self.inventory):self.message="연구 자원이 부족합니다.";return False
         for item,n in RESEARCH[key].cost.items():self.inventory[item]-=n
+        self.iron_plate=self.inventory["iron_plate"]
         self.completed_research.add(key);self.unlocked.update(RESEARCH[key].unlocks);self.message="연구 완료: "+RESEARCH[key].name;return True
 
     def place(self,kind,x,y,direction=0):
