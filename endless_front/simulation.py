@@ -14,7 +14,7 @@ class Simulation:
         self.items=[];self.enemies=[];self.bullets=[]
         self.inventory={k:0.0 for k in ("iron_plate","copper_plate","crude_oil","heavy_fuel","diesel","gasoline","petroleum_gas","saltpeter","nitric_acid","coal_ore","charcoal","sulfur_ore","sulfur","gunpowder","cannon_round","research_data","heavy_mg_round","mortar_shell","water")}
         self.ore=0.0;self.iron_plate=0.0;self.base_hp=1000.0;self.elapsed=0.0;self.pollution=0.0;self.pollution_threshold=60.0;self.spawn_timer=None;self.pollution_cloud_decay=0.008;self.raid_remaining=0;self.raid_spawn_timer=0.0;self.current_raid_size=1;self.kills=0
-        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator","pipe","fluid_tank","fluid_pump","water_pump"}
+        self.completed_research=set();self.unlocked={"miner","conveyor","smelter","turret","research_lab","power_pole","burner_generator","pipe","fluid_tank","fluid_pump","water_pump","storage_chest"}
         self.message="채굴기 → 컨베이어 → 제련소 생산라인이 연결되어 있습니다."
 
     def _spend_stock(self,item,amount):
@@ -63,7 +63,7 @@ class Simulation:
             return x,y,False,"광물 매장지 위에 배치해야 합니다."
         if kind=="water_pump" and self.nearest_deposit(x,y,65,kind="water") is None:
             return x,y,False,"지하수 매장지 위에 배치해야 합니다."
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
         if kind not in costs:
             return x,y,False,"알 수 없는 건물입니다."
         if self.iron_plate<costs[kind]:
@@ -152,6 +152,7 @@ class Simulation:
             "heavy_machine_gun":{"heavy_mg_round"},
             "mortar":{"mortar_shell"},
             "burner_generator":{"coal_ore"},
+            "storage_chest":{"iron_ore","copper_ore","saltpeter","crude_oil","coal_ore","sulfur_ore","iron_plate","copper_plate","charcoal","sulfur","gunpowder","cannon_round","heavy_mg_round","mortar_shell","research_data"},
         }
         return next((v for v in self.buildings if kind in accepts.get(v.kind,set()) and v.input_items.get(kind,0)<60 and math.hypot(v.x-ex,v.y-ey)<=48),None)
 
@@ -168,6 +169,9 @@ class Simulation:
         }
         for building in self.buildings:
             if math.hypot(building.x-sx,building.y-sy)<=building.radius+16:
+                if building.kind=="storage_chest":
+                    for item,amount in building.input_items.items():
+                        if amount>=1:return building,item
                 for item in outputs.get(building.kind,()):
                     if building.output_items.get(item,0)>=1:
                         return building,item
@@ -291,8 +295,11 @@ class Simulation:
                 continue
             producer,item_kind=self._belt_source(i)
             if producer is not None:
-                producer.output_items[item_kind]-=1
-                self.inventory[item_kind]=max(0,self.inventory.get(item_kind,0)-1)
+                if producer.kind=="storage_chest":
+                    producer.input_items[item_kind]-=1
+                else:
+                    producer.output_items[item_kind]-=1
+                    self.inventory[item_kind]=max(0,self.inventory.get(item_kind,0)-1)
                 self.items.append(ConveyorItem(i,0.0,item_kind))
         for item in self.items[:]:
             belt=self.conveyors[item.conveyor_index];item.progress+=72*dt
