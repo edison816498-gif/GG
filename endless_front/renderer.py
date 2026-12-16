@@ -158,8 +158,27 @@ class Renderer:
                 sy=(gy-oy)*zoom
                 pygame.draw.line(grid_layer,(205,215,190,38),(0,sy),(s.get_width()-260,sy),1)
             s.blit(grid_layer,(0,0))
+        # Demolition preview highlights only the structure under the cursor.
+        if selected=="demolish" and preview is not None:
+            px,py,valid,reason,target=preview
+            if valid:
+                sx,sy=(px-ox)*zoom,(py-oy)*zoom
+                pygame.draw.circle(s,(245,78,66),(int(sx),int(sy)),max(18,int(35*zoom)),max(3,int(3*zoom)))
+                if isinstance(target,tuple):
+                    belt=target[2];dx,dy=belt.vector;half=BELT_LENGTH*.46*zoom
+                    pygame.draw.line(s,(245,78,66),(sx-dx*half,sy-dy*half),(sx+dx*half,sy+dy*half),max(4,int(23*zoom)))
+                text=self.small.render("철거 대상 · 클릭하여 철거",True,(255,226,220))
+            else:
+                text=self.small.render(reason,True,(255,220,215))
+            badge=pygame.Surface((text.get_width()+14,text.get_height()+8),pygame.SRCALPHA)
+            badge.fill((45,20,20,225))
+            mx,my=pygame.mouse.get_pos()
+            tx=min(max(8,mx+18),max(8,s.get_width()-badge.get_width()-8))
+            ty=min(max(205,my+18),max(205,s.get_height()-badge.get_height()-8))
+            s.blit(badge,(tx,ty));s.blit(text,(tx+7,ty+4))
+
         # Placement ghost: uses the same snapped coordinates and validation as the actual placement.
-        if selected and preview is not None:
+        if selected and selected!="demolish" and preview is not None:
             px,py,valid,reason=preview
             sx,sy=(px-ox)*zoom,(py-oy)*zoom
             tint=(92,225,132) if valid else (238,82,72)
@@ -248,4 +267,8 @@ class Renderer:
             s.blit(self.small.render("방향 회전  ·  "+orient,True,(240,224,180)),(x+22,613))
         pygame.draw.rect(s,(75,53,48),(x+12,650,236,38),border_radius=5)
         s.blit(self.small.render("선택 취소",True,(245,211,197)),(x+95,662))
-        s.blit(self.small.render("마우스 클릭 설치 · 우클릭 취소",True,(151,165,153)),(x+18,h-28))
+        demolish_bg=(112,48,42) if selected=="demolish" else (72,43,39)
+        pygame.draw.rect(s,demolish_bg,(x+12,700,236,40),border_radius=5)
+        if selected=="demolish": pygame.draw.rect(s,(255,145,120),(x+12,700,236,40),2,border_radius=5)
+        s.blit(self.small.render("철거 모드" if selected=="demolish" else "철거",True,(255,220,210)),(x+105,713))
+        s.blit(self.small.render("좌클릭 설치/철거 · 우클릭 취소",True,(151,165,153)),(x+18,h-28))
