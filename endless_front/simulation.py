@@ -170,6 +170,7 @@ class Simulation:
             producer,item_kind=self._belt_source(i)
             if producer is not None:
                 producer.output_items[item_kind]-=1
+                self.inventory[item_kind]=max(0,self.inventory.get(item_kind,0)-1)
                 self.items.append(ConveyorItem(i,0.0,item_kind))
         for item in self.items[:]:
             belt=self.conveyors[item.conveyor_index];item.progress+=72*dt
@@ -181,6 +182,7 @@ class Simulation:
             else:item.progress=BELT_LENGTH-.5
         for b in self.buildings:
             # Recipes consume machine-local buffers and produce machine-local outputs.
+            output_before=dict(b.output_items)
             if b.kind=="smelter":
                 for ore,plate in (("iron_ore","iron_plate"),("copper_ore","copper_plate")):
                     n=min(b.input_items.get(ore,0),1.6*dt)
@@ -226,6 +228,9 @@ class Simulation:
                     if amount<=0:continue
                     for item,qty in inputs.items():b.input_items[item]-=amount*qty
                     b.output_items[product]=b.output_items.get(product,0)+amount*yield_count
+            for item,amount in b.output_items.items():
+                produced=amount-output_before.get(item,0)
+                if produced>0:self.inventory[item]=self.inventory.get(item,0)+produced
         self.iron_plate=self.inventory["iron_plate"]
 
     def bottleneck_report(self):
