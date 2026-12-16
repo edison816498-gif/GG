@@ -151,3 +151,26 @@ def test_item_teleports_from_underground_entrance_to_exit():
     assert sim.items[0].conveyor_index==2
     sim._update_logistics(.8)
     assert sim.items[0].conveyor_index==3
+
+def test_inserter_transfers_belt_items_into_adjacent_machine():
+    sim=Simulation(World(seed=41))
+    inserter=Building("inserter",760,520,direction=0)
+    smelter=Building("smelter",808,520)
+    sim.buildings=[inserter,smelter]
+    sim.conveyors=[Conveyor(712,520,0)]
+    from endless_front.entities import ConveyorItem
+    sim.items=[ConveyorItem(0,0,"iron_ore")]
+    sim._update_logistics(.8)
+    assert smelter.output_items.get("iron_plate",0)>0
+
+def test_misoriented_inserter_blocks_machine_delivery():
+    sim=Simulation(World(seed=41))
+    inserter=Building("inserter",760,520,direction=2)
+    smelter=Building("smelter",808,520)
+    sim.buildings=[inserter,smelter]
+    sim.conveyors=[Conveyor(712,520,0)]
+    from endless_front.entities import ConveyorItem
+    sim.items=[ConveyorItem(0,0,"iron_ore")]
+    sim._update_logistics(.8)
+    assert sim.items and sim.items[0].progress<48
+    assert smelter.input_items.get("iron_ore",0)==0
