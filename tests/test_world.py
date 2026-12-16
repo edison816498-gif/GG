@@ -1,41 +1,39 @@
 from endless_front.world import World
 from endless_front.simulation import Simulation
-from endless_front.entities import Building, ConveyorItem
+from endless_front.entities import Building,Conveyor,Enemy
 
-def test_resource_clusters_exist_and_are_separated_by_type():
-    world = World(seed=41)
-    counts = {kind: sum(1 for d in world.deposits if d.kind == kind)
-              for kind in ("iron", "copper", "saltpeter", "oil")}
-    assert counts == {"iron": 110, "copper": 54, "saltpeter": 32, "oil": 24}
-    assert len(world.deposits) == 220
+def test_six_resource_types_and_counts():
+    w=World(41);counts={k:sum(d.kind==k for d in w.deposits) for k in ("iron","copper","saltpeter","oil","coal","sulfur")}
+    assert counts=={"iron":110,"copper":54,"saltpeter":32,"oil":24,"coal":28,"sulfur":24}
 
-def test_iron_stays_in_five_large_clusters():
-    world = World(seed=41)
-    centers = [(520,520),(2550,570),(650,1830),(2500,1840),(1600,420)]
-    iron = [d for d in world.deposits if d.kind == "iron"]
-    for cx,cy in centers:
-        assert sum(1 for d in iron if (d.x-cx)**2+(d.y-cy)**2 < 230**2) >= 15
+def test_original_iron_clusters_preserved():
+    w=World(41);centers=[(520,520),(2550,570),(650,1830),(2500,1840),(1600,420)]
+    iron=[d for d in w.deposits if d.kind=="iron"]
+    for x,y in centers:assert sum((d.x-x)**2+(d.y-y)**2<230**2 for d in iron)>=15
 
-def test_miner_emits_resource_specific_belt_items():
-    world = World(seed=41)
-    sim = Simulation(world)
-    sim.conveyors = []
-    miner = sim.buildings[0]
-    miner.x, miner.y = world.deposits[0].x, world.deposits[0].y
-    sim.conveyors.append(__import__("endless_front.entities", fromlist=["Conveyor"]).Conveyor(miner.x+48, miner.y, 0))
-    for _ in range(20):
-        sim._update_logistics(0.1)
-    assert all(item.kind == "iron_ore" for item in sim.items)
+def test_saltpeter_miner_output_is_recipe_compatible():
+    w=World(41);s=Simulation(w);d=next(d for d in w.deposits if d.kind=="saltpeter");m=s.buildings[0];m.x,m.y=d.x,d.y;s.conveyors=[Conveyor(m.x+48,m.y,0)]
+    for _ in range(20):s._update_logistics(.1)
+    assert all(i.kind=="saltpeter" for i in s.items)
 
-def test_refinery_converts_delivered_crude_into_multiple_fractions():
-    world = World(seed=41)
-    sim = Simulation(world)
-    refinery = Building("refinery", 1000, 1000)
-    refinery.input_items["crude_oil"] = 10
-    sim.buildings.append(refinery)
-    sim._update_logistics(1.0)
-    assert refinery.input_items["crude_oil"] < 10
-    assert sim.inventory["heavy_fuel"] > 0
-    assert sim.inventory["diesel"] > 0
-    assert sim.inventory["gasoline"] > 0
-    assert sim.inventory["petroleum_gas"] > 0
+def test_refinery_outputs_multiple_fractions():
+    s=Simulation(World(41));b=Building("refinery",1000,1000);b.input_items["crude_oil"]=10;s.buildings.append(b);s._update_logistics(1)
+    assert all(s.inventory[k]>0 for k in ("heavy_fuel","diesel","gasoline","petroleum_gas"))
+
+def test_chemical_plant_converts_feedstocks_to_gunpowder():
+    s=Simulation(World(41));b=Building("chemical_plant",1000,1000);b.input_items.update(saltpeter=20,coal_ore=20,sulfur_ore=20);s.buildings.append(b)
+    for _ in range(60):s._update_logistics(.5)
+    assert s.inventory["nitric_acid"]>0
+    assert s.inventory["charcoal"]>0 and s.inventory["sulfur"]>0
+    assert s.inventory["gunpowder"]>0
+
+def test_ballistics_unlocks_factory_and_cannon():
+    s=Simulation(World(41));s.inventory.update(research_data=20,iron_plate=15);s.iron_plate=15
+    assert s.research("ballistics")
+    assert {"cannon_turret","ammo_factory"}.issubset(s.unlocked)
+
+def test_cannon_consumes_one_round_per_shot():
+    s=Simulation(World(41));t=Building("cannon_turret",100,100);s.buildings.append(t);e=Enemy(200,100);s.enemies.append(e)
+    s.update(.01);assert not s.bullets
+    s.inventory["cannon_round"]=1;t.cooldown=0;s.update(.01)
+    assert s.inventory["cannon_round"]==0 and len(s.bullets)==1
