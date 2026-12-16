@@ -105,6 +105,27 @@ class Simulation:
                 self.inventory["copper_plate"]-=n;self.inventory["iron_plate"]-=n;self.inventory["gunpowder"]-=n;self.inventory["cannon_round"]+=4*n
         self.iron_plate=self.inventory["iron_plate"]
 
+    def bottleneck_report(self):
+        alerts=[]
+        if any(item.progress>=BELT_LENGTH-1 for item in self.items):
+            alerts.append("컨베이어 출구 정체")
+        for b in self.buildings:
+            if b.kind=="miner" and b.stored>=19 and self._miner_belt(b) is None:
+                alerts.append("채굴기 적재 초과")
+            elif b.kind=="smelter" and max(b.input_items.get("iron_ore",0),b.input_items.get("copper_ore",0))>=40:
+                alerts.append("제련소 투입 적체")
+            elif b.kind=="refinery" and b.input_items.get("crude_oil",0)>=40:
+                alerts.append("정유소 원유 적체")
+            elif b.kind=="chemical_plant" and max(b.input_items.values(),default=0)>=40:
+                alerts.append("화학공장 원료 적체")
+            elif b.kind=="research_lab" and min(self.inventory["iron_plate"],self.inventory["copper_plate"])<1:
+                alerts.append("연구실 금속 원료 부족")
+            elif b.kind=="ammo_factory" and min(self.inventory["iron_plate"],self.inventory["copper_plate"],self.inventory["gunpowder"])<1:
+                alerts.append("탄약공장 원료 부족")
+            elif b.kind=="cannon_turret" and self.inventory["cannon_round"]<1:
+                alerts.append("기관포탄 부족")
+        return list(dict.fromkeys(alerts))[:3]
+
     def update(self,dt):
         self.elapsed+=dt;self._update_logistics(dt);self.spawn_timer-=dt
         if self.spawn_timer<=0:
