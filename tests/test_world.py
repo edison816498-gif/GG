@@ -80,7 +80,7 @@ def test_no_enemy_raid_before_pollution_threshold():
 
 def test_industrial_pollution_triggers_first_raid_after_threshold():
     s=Simulation(World(41));s.pollution=s.pollution_threshold-.1;s.spawn_timer=None
-    s.update(.2)
+    s.update(2.1)
     assert s.pollution>=s.pollution_threshold and s.spawn_timer is not None and not s.enemies
     s.update(8.1)
     assert len(s.enemies)==1

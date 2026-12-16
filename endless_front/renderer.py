@@ -31,7 +31,7 @@ class Renderer:
         for b in sim.buildings:
             x,y=(b.x-ox)*zoom,(b.y-oy)*zoom;pygame.draw.circle(s,(28,32,31),(int(x),int(y)),int((b.radius+4)*zoom));pygame.draw.circle(s,colors.get(b.kind,(150,150,150)),(int(x),int(y)),max(2,int(b.radius*zoom)))
             if b.kind in ("turret","cannon_turret"):pygame.draw.line(s,(225,207,167),(x,y),(x+(34 if b.kind=="cannon_turret" else 26)*zoom,y-5*zoom),max(2,int(6*zoom)))
-        hud=pygame.Surface((s.get_width(),176),pygame.SRCALPHA);hud.fill((14,18,18,225));s.blit(hud,(0,0));v=sim.inventory
+        hud=pygame.Surface((s.get_width(),200),pygame.SRCALPHA);hud.fill((14,18,18,225));s.blit(hud,(0,0));v=sim.inventory
         lines=[f"ENDLESS FRONT | 철판 {v['iron_plate']:.0f} 구리판 {v['copper_plate']:.0f} | 기지 {sim.base_hp:.0f} | 격퇴 {sim.kills}",
         f"질산염 {v['saltpeter']:.0f} 화약 {v['gunpowder']:.1f} 기관포탄 {v['cannon_round']:.0f} 중기관총탄 {v['heavy_mg_round']:.0f} 박격포탄 {v['mortar_shell']:.0f}",
         f"연료 중유 {v['heavy_fuel']:.1f} 경유 {v['diesel']:.1f} 휘발유 {v['gasoline']:.1f} | 완료 연구 {len(sim.completed_research)}",
