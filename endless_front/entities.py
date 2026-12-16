@@ -25,7 +25,7 @@ class Building:
         self.power_output = {"solar_panel":16.0}.get(self.kind,0.0)
     @property
     def radius(self):
-        return {"miner":27,"smelter":31,"turret":29,"refinery":36,"chemical_plant":34,"ammo_factory":34,"cannon_turret":34,"heavy_machine_gun":30,"mortar":35,"research_lab":30,"burner_generator":38,"solar_panel":28,"power_pole":12,"water_pump":30,"pipe":10,"fluid_tank":25,"fluid_pump":18}.get(self.kind,24)
+        return {"miner":27,"smelter":31,"turret":29,"refinery":36,"chemical_plant":34,"ammo_factory":34,"cannon_turret":34,"heavy_machine_gun":30,"mortar":35,"research_lab":30,"burner_generator":38,"solar_panel":28,"power_pole":12,"water_pump":30,"pipe":10,"fluid_tank":25,"fluid_pump":18,"storage_chest":20}.get(self.kind,24)
 
 @dataclass
 class Conveyor:
