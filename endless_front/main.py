@@ -5,7 +5,7 @@ from .simulation import Simulation
 from .renderer import Renderer
 
 BUILDINGS = [
-    ("miner", "채굴기", 0), ("conveyor", "컨베이어", 2), ("splitter", "분배기", 12),
+    ("miner", "채굴기", 0), ("conveyor", "컨베이어", 2), ("splitter", "분배기", 12), ("underground_belt", "지하 벨트", 10),
     ("smelter", "제련소", 45), ("turret", "기관총 포탑", 65),
     ("refinery", "정유 시설", 80), ("chemical_plant", "화학 공장", 90),
     ("ammo_factory", "탄약 공장", 110), ("cannon_turret", "대포 포탑", 130),
@@ -35,7 +35,7 @@ def run():
                 if e.key==pygame.K_ESCAPE: selected=None;research_panel=False
                 elif e.key==pygame.K_t: research_panel=not research_panel;selected=None
                 elif research_panel and e.key in research_keys: sim.research(research_keys[e.key])
-                elif selected in ("conveyor","splitter") and e.key in (pygame.K_r,pygame.K_e,pygame.K_q):
+                elif selected in ("conveyor","splitter","underground_belt") and e.key in (pygame.K_r,pygame.K_e,pygame.K_q):
                     direction=(direction+(1 if e.key in (pygame.K_r,pygame.K_e) else -1))%4
             elif e.type==pygame.MOUSEWHEEL:
                 zoom=max(.55,min(1.6,zoom+e.y*.08))
@@ -46,8 +46,8 @@ def run():
                     else: selected=None
                 elif e.button==1:
                     if mx>=panel_x:
-                        if 92<=my<92+len(BUILDINGS)*25:
-                            index=(my-92)//25;kind,name,cost=BUILDINGS[index]
+                        if 92<=my<92+len(BUILDINGS)*23:
+                            index=(my-92)//23;kind,name,cost=BUILDINGS[index]
                             if kind in sim.unlocked: selected=kind;research_panel=False
                             else: sim.message=name+" 연구가 잠겨 있습니다."
                         elif 600<=my<644 and selected in ("conveyor","splitter"): direction=(direction+1)%4
