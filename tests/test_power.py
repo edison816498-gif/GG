@@ -38,3 +38,12 @@ def test_legacy_factory_runs_until_power_grid_is_installed():
     sim=Simulation(World(41))
     sim._update_power_networks(1.0)
     assert all(b.powered for b in sim.buildings)
+
+def test_solar_panel_generates_power_without_fuel():
+    sim=Simulation(World(41))
+    panel=Building("solar_panel",500,500)
+    lab=Building("research_lab",560,500)
+    sim.buildings=[panel,lab]
+    sim._update_power_networks(1.0)
+    assert panel.power_output==16
+    assert lab.powered
