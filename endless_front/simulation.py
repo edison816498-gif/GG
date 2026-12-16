@@ -39,15 +39,15 @@ class Simulation:
 
     def preview_place(self,kind,x,y,direction=0):
         """Return snapped placement coordinates, validity and a user-facing reason."""
-        if kind in ("conveyor","splitter","pipe"):
+        if kind in ("conveyor","splitter","underground_belt","pipe"):
             x=40+round((x-40)/BELT_LENGTH)*BELT_LENGTH
             y=40+round((y-40)/BELT_LENGTH)*BELT_LENGTH
-            if kind in ("conveyor","splitter"):
+            if kind in ("conveyor","splitter","underground_belt"):
                 if any(math.hypot(c.x-x,c.y-y)<BELT_LENGTH-4 for c in self.conveyors):
                     return x,y,False,"컨베이어가 너무 가깝습니다."
                 if any(math.hypot(b.x-x,b.y-y)<b.radius+10 for b in self.buildings):
                     return x,y,False,"건물과 겹칩니다."
-                cost=BELT_COST if kind=="conveyor" else 12
+                cost=BELT_COST if kind=="conveyor" else (12 if kind=="splitter" else 10)
             else:
                 if any(b.kind=="pipe" and math.hypot(b.x-x,b.y-y)<BELT_LENGTH-4 for b in self.buildings):
                     return x,y,False,"파이프가 너무 가깝습니다."
@@ -75,6 +75,25 @@ class Simulation:
         if not valid:
             self.message=reason
             return False
+        if kind=="underground_belt":
+            direction=direction%4;dx,dy=((1,0),(0,1),(-1,0),(0,-1))[direction]
+            entrance=None
+            for i,c in enumerate(self.conveyors):
+                if c.kind!="underground_in" or c.pair_index is not None or c.direction%4!=direction:continue
+                along=(x-c.x)*dx+(y-c.y)*dy
+                across=abs((x-c.x)*dy-(y-c.y)*dx)
+                if BELT_LENGTH<=along<=BELT_LENGTH*5 and across<12:
+                    entrance=i;break
+            self._spend_stock("iron_plate",10)
+            new_index=len(self.conveyors)
+            endpoint=Conveyor(x,y,direction,"underground_out" if entrance is not None else "underground_in")
+            if entrance is not None:
+                endpoint.pair_index=entrance
+                self.conveyors[entrance].pair_index=new_index
+                self.message="지하 벨트 출구 연결 완료"
+            else:self.message="지하 벨트 입구 설치 · 같은 방향으로 출구를 배치하세요"
+            self.conveyors.append(endpoint)
+            return True
         if kind in ("conveyor","splitter"):
             cost=BELT_COST if kind=="conveyor" else 12
             self._spend_stock("iron_plate",cost)
@@ -111,12 +130,18 @@ class Simulation:
             return False
         if isinstance(target,tuple):
             index=target[1]
+            removed=self.conveyors[index]
+            if removed.pair_index is not None and removed.pair_index<len(self.conveyors):
+                partner=self.conveyors[removed.pair_index]
+                partner.pair_index=None
+                if partner.kind=="underground_out":partner.kind="conveyor"
             self.conveyors.pop(index)
             self.items=[item for item in self.items if item.conveyor_index!=index]
             for item in self.items:
                 if item.conveyor_index>index:item.conveyor_index-=1
-            refund=6 if target[2].kind=="splitter" else 1
-            self.message=f"{'분배기' if target[2].kind=='splitter' else '컨베이어'} 철거 완료 · 철판 {refund}개 반환"
+            refund=6 if target[2].kind=="splitter" else (5 if target[2].kind in ("underground_in","underground_out") else 1)
+            label="분배기" if target[2].kind=="splitter" else ("지하 벨트" if target[2].kind.startswith("underground") else "컨베이어")
+            self.message=f"{label} 철거 완료 · 철판 {refund}개 반환"
         else:
             self.buildings.remove(target)
             costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25,"heavy_machine_gun":115,"mortar":125,"power_pole":8,"burner_generator":40,"solar_panel":65,"pipe":1,"fluid_tank":20,"fluid_pump":12,"water_pump":30,"storage_chest":20}
@@ -137,6 +162,8 @@ class Simulation:
         dist,i=min(choices);return i if dist<=70 else None
     def _belt_next(self,i):
         b=self.conveyors[i];dx,dy=b.vector;ex=b.x+dx*BELT_LENGTH;ey=b.y+dy*BELT_LENGTH
+        if b.kind=="underground_in":
+            return b.pair_index if b.pair_index is not None and b.pair_index<len(self.conveyors) else None
         if b.kind=="splitter":
             px,py=-dy,dx
             candidates=[j for j,c in enumerate(self.conveyors) if j!=i and min(math.hypot(c.x-ex-px*BELT_LENGTH,c.y-ey-py*BELT_LENGTH),math.hypot(c.x-ex+px*BELT_LENGTH,c.y-ey+py*BELT_LENGTH),math.hypot(c.x-ex,c.y-ey))<=15]
