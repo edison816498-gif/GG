@@ -99,7 +99,7 @@ def test_storage_chest_feeds_items_back_onto_a_conveyor():
     sim.conveyors=[Conveyor(712,520,0),Conveyor(760,520,0)]
     for _ in range(4):sim._update_logistics(.8)
     assert chest.input_items.get("iron_ore",0)<3
-    assert smelter.input_items.get("iron_ore",0)>0
+    assert smelter.output_items.get("iron_plate",0)>0
 
 def test_storage_chest_accepts_belt_deliveries():
     sim=Simulation(World(seed=41))
