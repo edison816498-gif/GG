@@ -10,7 +10,7 @@ def run():
     clock=pygame.time.Clock();world=World();sim=Simulation(world);renderer=Renderer(screen);camera=[WORLD_W/2-SCREEN_W/2,WORLD_H/2-SCREEN_H/2]
     zoom=1.0;selected=None;direction=0;panel=False;running=True
     research_keys={pygame.K_1:"ballistics",pygame.K_2:"heavy_weapons",pygame.K_3:"indirect_fire",pygame.K_4:"chemical_warfare",pygame.K_5:"oil_processing",pygame.K_6:"motorization",pygame.K_7:"industrial_mobilization"}
-    build_keys={pygame.K_1:"miner",pygame.K_2:"smelter",pygame.K_3:"turret",pygame.K_4:"conveyor",pygame.K_5:"refinery",pygame.K_6:"chemical_plant",pygame.K_7:"ammo_factory",pygame.K_8:"cannon_turret",pygame.K_KP1:"miner",pygame.K_KP2:"smelter",pygame.K_KP3:"turret",pygame.K_KP4:"conveyor",pygame.K_KP5:"refinery",pygame.K_KP6:"chemical_plant",pygame.K_KP7:"ammo_factory",pygame.K_KP8:"cannon_turret"}
+    build_keys={pygame.K_1:"miner",pygame.K_2:"smelter",pygame.K_3:"turret",pygame.K_4:"conveyor",pygame.K_5:"refinery",pygame.K_6:"chemical_plant",pygame.K_7:"ammo_factory",pygame.K_8:"cannon_turret",pygame.K_9:"research_lab",pygame.K_KP1:"miner",pygame.K_KP2:"smelter",pygame.K_KP3:"turret",pygame.K_KP4:"conveyor",pygame.K_KP5:"refinery",pygame.K_KP6:"chemical_plant",pygame.K_KP7:"ammo_factory",pygame.K_KP8:"cannon_turret",pygame.K_KP9:"research_lab"}
     while running:
         dt=min(clock.tick(FPS)/1000,0.05)
         for e in pygame.event.get():

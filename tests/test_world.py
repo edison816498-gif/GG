@@ -1,6 +1,6 @@
 from endless_front.world import World
 from endless_front.simulation import Simulation
-from endless_front.entities import Building,Conveyor,Enemy
+from endless_front.entities import Building,Conveyor,Enemy\nfrom endless_front.research import RESEARCH
 
 def test_six_resource_types_and_counts():
     w=World(41);counts={k:sum(d.kind==k for d in w.deposits) for k in ("iron","copper","saltpeter","oil","coal","sulfur")}
@@ -37,3 +37,15 @@ def test_cannon_consumes_one_round_per_shot():
     s.update(.01);assert not s.bullets
     s.inventory["cannon_round"]=1;t.cooldown=0;s.update(.01)
     assert s.inventory["cannon_round"]==0 and len(s.bullets)==1
+
+def test_research_lab_converts_metal_to_research_data():
+    s=Simulation(World(41));lab=Building("research_lab",1000,1000);s.buildings.append(lab)
+    s.inventory["iron_plate"]=5;s.inventory["copper_plate"]=5;s._update_logistics(4)
+    assert s.inventory["research_data"]==1
+    assert s.inventory["iron_plate"]==4 and s.inventory["copper_plate"]==4
+
+def test_ballistics_unlocks_chemical_chain_without_circular_dependency():
+    s=Simulation(World(41));s.inventory.update(research_data=20,iron_plate=15);s.iron_plate=15
+    assert s.research("ballistics")
+    assert "chemical_plant" in s.unlocked
+    assert "chemical_plant" not in RESEARCH["chemical_warfare"].unlocks

@@ -33,7 +33,7 @@ class Simulation:
         if kind not in self.unlocked:self.message="해당 건물은 연구로 잠금 해제해야 합니다.";return False
         if any(math.hypot(b.x-x,b.y-y)<b.radius+30 for b in self.buildings):self.message="다른 건물과 너무 가깝습니다.";return False
         if kind=="miner" and self.nearest_deposit(x,y,65) is None:self.message="자원 매장지 위에 채굴기를 배치해야 합니다.";return False
-        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130}
+        costs={"miner":0,"smelter":45,"turret":65,"refinery":80,"chemical_plant":90,"ammo_factory":110,"cannon_turret":130,"research_lab":25}
         if kind not in costs:return False
         if self.iron_plate<costs[kind]:self.message=f"철판이 부족합니다. 필요량: {costs[kind]}";return False
         self.iron_plate-=costs[kind];self.inventory["iron_plate"]=self.iron_plate;self.buildings.append(Building(kind,x,y));self.message=kind+" 설치 완료";return True
